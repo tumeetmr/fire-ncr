@@ -5,6 +5,7 @@ A non-conformance report (NCR) project built with plain HTML, CSS, and JavaScrip
 **Current status:** This repository contains the project structure and empty starter files. The pages, styles, and JavaScript still need to be implemented. The logo files are empty placeholders; replace them with real images before using them.
 
 ## Run locally
+asd
 
 There is no package installation or build step. Open the project folder in your editor and serve the root folder using a local HTTP server.
 
