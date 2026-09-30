@@ -1,3 +1,4 @@
 node_modules
 *.sqlite
 .issues-created.log
+.env
