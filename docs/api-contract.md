@@ -1,0 +1,660 @@
+# API contract — Prototype 1
+
+This is the list of every web address (endpoint) the frontend calls on the
+backend. The frontend and backend are written by different people at the same
+time, so **both sides code against this file**. If you need an endpoint that is
+not here, or a field that is missing, say so in the group chat **before** you
+write code against it. Then update this file in a pull request.
+
+Field names come from [data-model.md](data-model.md). If a name here and a name
+there disagree, data-model.md wins. Say so in the group chat so this file can be
+fixed.
+
+---
+
+## The two response shapes
+
+Every endpoint answers with one of these two shapes. You never have to guess.
+
+**It worked:**
+
+```json
+{ "ok": true, "data": { } }
+```
+
+`data` is an object or an array. Each endpoint below says which.
+
+**It did not work:**
+
+```json
+{ "ok": false, "errors": { "ncrSalesOrderNo": "Sales Order No. is required" } }
+```
+
+`errors` is an object. Each **key** is the name of the field that is wrong, and
+each **value** is a message you can show the user next to that field. When the
+problem is not about one field (for example, the NCR does not exist), the key
+is `_form`:
+
+```json
+{ "ok": false, "errors": { "_form": "NCR 57 was not found" } }
+```
+
+**How to call an endpoint from the frontend:**
+
+```js
+const response = await fetch("/api/ncrs?status=Active");
+const body = await response.json();
+
+if (body.ok) {
+  // use body.data
+} else {
+  // show body.errors next to the matching fields
+}
+```
+
+Check `body.ok`. Do not check the status code first. The status code only helps
+with debugging in the Network tab (F12).
+
+| Status code | Meaning |
+|---|---|
+| `200` | It worked. |
+| `201` | It worked and a new NCR was created (only `POST /api/ncrs`). |
+| `400` | You sent something wrong. See `errors`. |
+| `404` | The NCR, or the section name in the address, does not exist. |
+| `500` | The server crashed. Look at the terminal where you ran `npm start`. |
+
+---
+
+## Rules for every endpoint
+
+- **Field names** in JSON are the column names from data-model.md, exactly
+  (`ncrSalesOrderNo`, not `salesOrderNo` or `sales_order_no`).
+- **`:id` in an address is the NCR's `Id`**, the internal number (for example,
+  `/api/ncrs/12`). It is **not** the NCR number (`2026-001`). Every response
+  includes both.
+- **Dates** (`date` in the data model) are text in `"YYYY-MM-DD"` format, for
+  example `"2026-10-01"`.
+- **Date-times** (`datetime`) are text in ISO format in UTC, for example
+  `"2026-10-01T14:05:00Z"`. Use `new Date(value)` to read one.
+- **Yes / No fields** (`bit`) are `true` or `false` in JSON, not `1` or `0`.
+- **Empty fields** are `null`. They are never left out and never `""`.
+- **When you send JSON** (`POST` and `PATCH`), set the header
+  `Content-Type: application/json`.
+- **The server fills in** `Id`, `ncrNumber`, `ncrStatus`, `ncrCreatedAt`,
+  `ncrCreatedByUserId`, `ncrUpdatedAt`, `ncrUpdatedByUserId` and every history
+  row. If you send them, they are ignored.
+
+### Stage
+
+`ncrStage` tells you whose turn it is: `Quality`, `Engineering`, `Operations`,
+`Procurement` or `Quality Close-out` (the `ncr_stage` list). It is **not a
+column in the database**. The server works it out from the newest
+`NCRHistory` row (`hstToStage`) and adds it to every NCR it sends you. You can
+read it and filter by it, but you cannot send it.
+
+### Sections
+
+The `:section` in the section addresses is one of these words:
+
+| `:section` | Part of the form | Table | In Prototype 1? |
+|---|---|---|---|
+| `quality` | 1/ Quality Representative | `NCR` | Yes |
+| `engineering` | 2/ Engineering | `NCREngineering` | Yes |
+| `operations` | 3/ Purchasing | `NCROperations` | No, later sprint |
+| `procurement` | Buyer | `NCRProcurement` | No, later sprint |
+| `closure` | Re-inspection and close-out | `NCRClosure` | No, later sprint |
+
+Any other word returns `404`.
+
+---
+
+## Which page calls which endpoint
+
+Each page owner writes their name in this table. If your page is not here, add
+it.
+
+| Page | File | Endpoints it calls | Owner |
+|---|---|---|---|
+| Dashboard | `index.html` | `GET /api/stats`, `GET /api/ncrs?limit=5` | |
+| NCR history / search | `pages/ncr-history.html` | `GET /api/ncrs` (with filters), `GET /api/lookups` (for the filter dropdowns) | |
+| Create NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
+| NCR details | `pages/ncr-details.html` | `GET /api/ncrs/:id` | |
+| Edit NCR | `pages/ncr-edit.html` | `GET /api/ncrs/:id`, `GET /api/lookups`, `PATCH /api/ncrs/:id/sections/:section`, `POST /api/ncrs/:id/sections/:section/submit` | |
+
+---
+
+## Summary
+
+| Method | Address | What it does |
+|---|---|---|
+| `GET` | `/api/ncrs` | Get the list of NCRs, optionally filtered. |
+| `GET` | `/api/ncrs/:id` | Get one NCR with its engineering section and history. |
+| `POST` | `/api/ncrs` | Create a new NCR from the quality section. |
+| `PATCH` | `/api/ncrs/:id/sections/:section` | Save a half-finished section. No checking. |
+| `POST` | `/api/ncrs/:id/sections/:section/submit` | Finish a section. Checked; refused if fields are missing. |
+| `GET` | `/api/lookups` | Suppliers, products, users and fixed lists for dropdowns. |
+| `GET` | `/api/stats` | Numbers for the dashboard cards. |
+
+---
+
+## GET /api/ncrs
+
+Get the list of NCRs, newest first (by `ncrCreatedAt`).
+
+### What you send
+
+Nothing in the body. Every filter is optional and goes in the address. Leave
+out any filter you do not need. Filters combine with AND.
+
+| Filter | Example | What it does |
+|---|---|---|
+| `status` | `?status=Closed` | `Active` or `Closed`. |
+| `stage` | `?stage=Engineering` | Only NCRs at this stage. |
+| `search` | `?search=acme` | Matches any part of the NCR number, supplier name, product SAP number, product description, PO / Prod. No. or Sales Order No. Upper and lower case are treated the same. |
+| `supplierId` | `?supplierId=3` | Only NCRs for this supplier (`Supplier.Id`). |
+| `from` | `?from=2026-01-01` | `ncrQualityDate` on or after this date. |
+| `to` | `?to=2026-12-31` | `ncrQualityDate` on or before this date. |
+| `limit` | `?limit=5` | Return at most this many. Leave it out to get all of them. |
+
+Example: `GET /api/ncrs?status=Active&search=acme`
+
+Remember to encode what the user typed:
+`"/api/ncrs?search=" + encodeURIComponent(text)`.
+
+### What comes back
+
+`200`. `data` is an **array**. Each item is a short summary for a table row,
+not the full NCR. An empty result is `[]`, not an error.
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "Id": 12,
+      "ncrNumber": "2026-012",
+      "ncrStatus": "Active",
+      "ncrStage": "Engineering",
+      "ncrProcessType": "Supplier or Rec-Insp",
+      "supplier": { "Id": 3, "supName": "Acme Steel" },
+      "product": { "Id": 7, "prodSAPNumber": "004512", "prodDescription": "Vibrating screen side plate" },
+      "ncrPOProductionNo": "PO-44821",
+      "ncrSalesOrderNo": "SO-10233",
+      "ncrQuantityDefective": 4,
+      "ncrQualityDate": "2026-09-28",
+      "ncrCreatedAt": "2026-09-28T15:12:00Z",
+      "ncrUpdatedAt": "2026-09-29T09:40:00Z"
+    }
+  ]
+}
+```
+
+`supplier` is `null` for a `WIP (Production Order)` NCR.
+
+### Errors
+
+`400` if a filter has a bad value, for example `?status=Open` or
+`?from=yesterday`:
+
+```json
+{ "ok": false, "errors": { "status": "status must be Active or Closed" } }
+```
+
+---
+
+## GET /api/ncrs/:id
+
+Get one NCR with everything on it: the quality section, the engineering
+section and the history.
+
+### What you send
+
+Nothing. Put the NCR's `Id` in the address. Example: `GET /api/ncrs/12`.
+
+### What comes back
+
+`200`. `data` is **one object**.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "Id": 12,
+    "ncrNumber": "2026-012",
+    "ncrStatus": "Active",
+    "ncrStage": "Engineering",
+    "ncrProcessType": "Supplier or Rec-Insp",
+    "ncrSupplierId": 3,
+    "supplier": { "Id": 3, "supName": "Acme Steel" },
+    "ncrProductId": 7,
+    "product": { "Id": 7, "prodSAPNumber": "004512", "prodDescription": "Vibrating screen side plate" },
+    "ncrPOProductionNo": "PO-44821",
+    "ncrSalesOrderNo": "SO-10233",
+    "ncrQuantityReceived": 40,
+    "ncrQuantityDefective": 4,
+    "ncrDefectDescription": "Holes drilled 3 mm off centre on four plates.",
+    "ncrItemMarked": true,
+    "ncrEngineeringRequired": true,
+    "ncrQualityUserId": 2,
+    "qualityUser": { "Id": 2, "usrFirstName": "Sam", "usrLastName": "Lee" },
+    "ncrQualityDate": "2026-09-28",
+    "ncrArchivedDate": null,
+    "ncrCreatedAt": "2026-09-28T15:12:00Z",
+    "ncrCreatedByUserId": 2,
+    "ncrUpdatedAt": "2026-09-29T09:40:00Z",
+    "ncrUpdatedByUserId": 5,
+
+    "isoDocument": {
+      "isoDocumentNo": "OPS-00011",
+      "isoTitle": "Non-Conformance Report",
+      "isoAuthor": "L. Nicholls",
+      "isoDocumentDate": "2013-08-12",
+      "isoApprovedBy": "L. Pentland, Operations Manager",
+      "isoRevisionNo": "013",
+      "isoRevisionDate": "2020-07-14"
+    },
+
+    "engineering": {
+      "Id": 4,
+      "engNCRId": 12,
+      "engDisposition": "Rework",
+      "engDispositionSteps": null,
+      "engCustomerNotify": false,
+      "engDrawingUpdate": null,
+      "engOriginalRev": "B",
+      "engUpdatedRev": null,
+      "engRevisionDate": null,
+      "engEngineerUserId": 5,
+      "engineerUser": { "Id": 5, "usrFirstName": "Priya", "usrLastName": "Shah" },
+      "engDate": null
+    },
+
+    "history": [
+      {
+        "Id": 30,
+        "hstUserId": 2,
+        "user": { "Id": 2, "usrFirstName": "Sam", "usrLastName": "Lee" },
+        "hstAction": "Created",
+        "hstFromStage": null,
+        "hstToStage": "Quality",
+        "hstFromStatus": null,
+        "hstToStatus": "Active",
+        "hstTimestamp": "2026-09-28T15:12:00Z"
+      },
+      {
+        "Id": 31,
+        "hstUserId": 2,
+        "user": { "Id": 2, "usrFirstName": "Sam", "usrLastName": "Lee" },
+        "hstAction": "Section completed",
+        "hstFromStage": "Quality",
+        "hstToStage": "Engineering",
+        "hstFromStatus": null,
+        "hstToStatus": null,
+        "hstTimestamp": "2026-09-28T15:12:00Z"
+      }
+    ]
+  }
+}
+```
+
+Notes:
+
+- `supplier`, `product`, `qualityUser`, `engineerUser` and `user` are the
+  looked-up rows, so you can show names without a second call. The `...Id`
+  field next to each is the same number.
+- `engineering` is `null` when nobody has saved the engineering section yet,
+  and always `null` when `ncrEngineeringRequired` is `false`.
+- `history` is oldest first. It is never empty, because creating an NCR adds
+  a row.
+
+### Errors
+
+`404` if there is no NCR with that `Id`:
+
+```json
+{ "ok": false, "errors": { "_form": "NCR 57 was not found" } }
+```
+
+---
+
+## POST /api/ncrs
+
+Create a new NCR. You send the quality section (section 1/ of the form). The
+server checks it, gives it the next NCR number, and saves it.
+
+The quality columns cannot be empty in the database, so this call **is
+checked**. It works like the quality section's submit: the new NCR starts
+`Active` and moves to the `Engineering` stage. If `ncrEngineeringRequired` is
+`false`, it moves to `Operations` instead.
+
+### What you send
+
+```json
+{
+  "ncrProcessType": "Supplier or Rec-Insp",
+  "ncrSupplierId": 3,
+  "ncrProductId": 7,
+  "ncrPOProductionNo": "PO-44821",
+  "ncrSalesOrderNo": "SO-10233",
+  "ncrQuantityReceived": 40,
+  "ncrQuantityDefective": 4,
+  "ncrDefectDescription": "Holes drilled 3 mm off centre on four plates.",
+  "ncrItemMarked": true,
+  "ncrEngineeringRequired": true,
+  "ncrQualityUserId": 2,
+  "ncrQualityDate": "2026-09-28"
+}
+```
+
+What the server checks (these are also the checks for
+`POST /api/ncrs/:id/sections/quality/submit`):
+
+| Field | Rule |
+|---|---|
+| `ncrProcessType` | Required. `Supplier or Rec-Insp` or `WIP (Production Order)`. |
+| `ncrSupplierId` | Required when `ncrProcessType` is `Supplier or Rec-Insp`, and must be a real supplier. Must be `null` for `WIP (Production Order)`. |
+| `ncrProductId` | Required. Must be a real product. |
+| `ncrPOProductionNo` | Required. Up to 30 characters. |
+| `ncrSalesOrderNo` | Required. Up to 30 characters. |
+| `ncrQuantityReceived` | Required. Whole number, 1 or more. |
+| `ncrQuantityDefective` | Required. Whole number, 1 or more, and not more than `ncrQuantityReceived`. |
+| `ncrDefectDescription` | Required. |
+| `ncrItemMarked` | Required. `true` or `false`. |
+| `ncrEngineeringRequired` | Optional. `true` or `false`. Default `true`. |
+| `ncrQualityUserId` | Required. Must be a real, active user. |
+| `ncrQualityDate` | Required. `YYYY-MM-DD`. |
+
+### What comes back
+
+`201`. `data` is the **whole new NCR**, the same shape as
+`GET /api/ncrs/:id`, including the `Id` and the `ncrNumber` the server made.
+Use `data.Id` to go to the details page.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "Id": 13,
+    "ncrNumber": "2026-013",
+    "ncrStatus": "Active",
+    "ncrStage": "Engineering",
+    "...": "every other field, as in GET /api/ncrs/:id"
+  }
+}
+```
+
+### Errors
+
+`400` with one entry per wrong field. Nothing is saved.
+
+```json
+{
+  "ok": false,
+  "errors": {
+    "ncrSalesOrderNo": "Sales Order No. is required",
+    "ncrQuantityDefective": "Quantity Defective cannot be more than Quantity Received"
+  }
+}
+```
+
+---
+
+## PATCH /api/ncrs/:id/sections/:section
+
+Save a half-finished section so the user can come back to it later. **No
+checking**: missing fields are fine. It does not move the NCR to the next
+stage.
+
+### What you send
+
+Only the fields of that section. You can send some or all of them. Fields you
+leave out are not changed. To clear a field, send `null`.
+
+Example: `PATCH /api/ncrs/12/sections/engineering`
+
+```json
+{
+  "engDisposition": "Rework",
+  "engOriginalRev": "B"
+}
+```
+
+Fields for each section:
+
+- `quality`: the fields listed under `POST /api/ncrs`.
+- `engineering`: `engDisposition`, `engDispositionSteps`, `engCustomerNotify`,
+  `engDrawingUpdate`, `engOriginalRev`, `engUpdatedRev`, `engRevisionDate`,
+  `engEngineerUserId`, `engDate`.
+
+The first time you save `engineering`, the server creates the
+`NCREngineering` row. After that it updates the same row.
+
+### What comes back
+
+`200`. `data` is the **whole NCR**, the same shape as `GET /api/ncrs/:id`.
+Use it to refresh the page.
+
+The server also adds an `Updated` row to the history.
+
+### Errors
+
+"No checking" means missing fields are allowed. The server still refuses a
+save that the database cannot store. You get `400` when:
+
+- a field does not belong to this section, for example `ncrSalesOrderNo` sent
+  to `engineering`;
+- a value has the wrong type, for example `"ncrQuantityReceived": "lots"` or
+  `"engDate": "next week"`;
+- a value is not in its list, for example `"engDisposition": "Fix it"`;
+- you send `null` for a quality field. The quality columns are `NOT NULL`, so
+  they cannot be cleared once the NCR exists;
+- the NCR is `Closed`. Closed NCRs cannot be changed.
+
+```json
+{ "ok": false, "errors": { "engDisposition": "Disposition must be Use As Is, Repair, Rework or Scrap" } }
+```
+
+`404` if the NCR does not exist or the section name is not in the
+[sections table](#sections).
+
+---
+
+## POST /api/ncrs/:id/sections/:section/submit
+
+Finish a section. The server checks that every required field is filled in.
+If anything is missing, it refuses and saves nothing. If everything is fine,
+it saves the section and moves the NCR to the next stage.
+
+### What you send
+
+The same as `PATCH`: the fields of that section. Fields you leave out keep
+what was saved before. The check runs on the **saved values combined with
+what you sent**. If the user already saved half the section, you only need to
+send the rest.
+
+Example: `POST /api/ncrs/12/sections/engineering/submit`
+
+```json
+{
+  "engDisposition": "Rework",
+  "engDispositionSteps": "1. Plug and re-drill holes. 2. Re-inspect.",
+  "engCustomerNotify": false,
+  "engDrawingUpdate": false,
+  "engEngineerUserId": 5,
+  "engDate": "2026-09-30"
+}
+```
+
+What the server checks for `engineering`:
+
+| Field | Rule |
+|---|---|
+| `engDisposition` | Required. `Use As Is`, `Repair`, `Rework` or `Scrap`. |
+| `engDispositionSteps` | Required when `engDisposition` is `Repair` or `Rework`. |
+| `engEngineerUserId` | Required. Must be a real, active user. |
+| `engDate` | Required. `YYYY-MM-DD`. |
+| `engUpdatedRev` | Required when `engDrawingUpdate` is `true`. |
+| `engCustomerNotify`, `engDrawingUpdate`, `engOriginalRev`, `engRevisionDate` | Optional. Must be the right type if sent. |
+
+For `quality`, the checks are the table under `POST /api/ncrs`.
+
+What moves where:
+
+| Section submitted | Stage before | Stage after |
+|---|---|---|
+| `quality` | `Quality` | `Engineering`, or `Operations` if `ncrEngineeringRequired` is `false` |
+| `engineering` | `Engineering` | `Operations` |
+
+### What comes back
+
+`200`. `data` is the **whole NCR**, the same shape as `GET /api/ncrs/:id`,
+with the new `ncrStage`.
+
+The server adds a `Section completed` row to the history with
+`hstFromStage` and `hstToStage` filled in.
+
+### Errors
+
+`400` with one entry per missing or wrong field. Nothing is saved.
+
+```json
+{
+  "ok": false,
+  "errors": {
+    "engDispositionSteps": "Disposition steps are required for Repair or Rework",
+    "engDate": "Date is required"
+  }
+}
+```
+
+`400` with `_form` if the NCR is not at this section's stage or is `Closed`:
+
+```json
+{ "ok": false, "errors": { "_form": "This NCR is at the Operations stage, so the engineering section cannot be submitted" } }
+```
+
+`400` with `_form` if you submit `engineering` on an NCR where
+`ncrEngineeringRequired` is `false`.
+
+`404` if the NCR does not exist or the section name is not in the
+[sections table](#sections).
+
+---
+
+## GET /api/lookups
+
+Everything the dropdowns need, in one call. Call it once when the page loads.
+
+### What you send
+
+Nothing.
+
+### What comes back
+
+`200`. `data` is **one object** with a list for each dropdown. Suppliers and
+users are sorted by name. Products are sorted by SAP number. Only active users
+(`usrActive` is `true`) are included.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "suppliers": [
+      { "Id": 3, "supName": "Acme Steel" },
+      { "Id": 1, "supName": "Northern Castings" }
+    ],
+    "products": [
+      { "Id": 7, "prodSAPNumber": "004512", "prodDescription": "Vibrating screen side plate" }
+    ],
+    "users": [
+      {
+        "Id": 5,
+        "usrFirstName": "Priya",
+        "usrLastName": "Shah",
+        "usrEmail": "priya.shah@crossfire.example",
+        "groups": ["Engineering"]
+      },
+      {
+        "Id": 2,
+        "usrFirstName": "Sam",
+        "usrLastName": "Lee",
+        "usrEmail": "sam.lee@crossfire.example",
+        "groups": ["Quality", "Administrator"]
+      }
+    ],
+    "processTypes": ["Supplier or Rec-Insp", "WIP (Production Order)"],
+    "statuses": ["Active", "Closed"],
+    "stages": ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"],
+    "dispositions": ["Use As Is", "Repair", "Rework", "Scrap"]
+  }
+}
+```
+
+To fill the "Quality Representative's Name" dropdown, show only users whose
+`groups` contains `"Quality"`. For "Name of Engineer", show only
+`"Engineering"`.
+
+### Errors
+
+None expected. `500` only if the server breaks.
+
+---
+
+## GET /api/stats
+
+The numbers for the dashboard cards.
+
+### What you send
+
+Nothing.
+
+### What comes back
+
+`200`. `data` is **one object**. Archived NCRs (`ncrArchivedDate` is not
+empty) are not counted.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "total": 48,
+    "active": 17,
+    "closed": 31,
+    "openedThisMonth": 6,
+    "closedThisMonth": 4,
+    "byStage": {
+      "Quality": 2,
+      "Engineering": 9,
+      "Operations": 4,
+      "Procurement": 1,
+      "Quality Close-out": 1
+    }
+  }
+}
+```
+
+- `active` + `closed` = `total`.
+- `byStage` counts **active** NCRs only, so its numbers add up to `active`.
+  Every stage is always included, even when its count is `0`.
+- "This month" is the current calendar month on the server. `openedThisMonth`
+  uses `ncrCreatedAt`. `closedThisMonth` uses the `hstTimestamp` of the history
+  row where `hstToStatus` is `Closed`.
+
+### Errors
+
+None expected. `500` only if the server breaks.
+
+---
+
+## Open questions
+
+Answer these in the group chat, then update this file.
+
+1. **Who is the current user?** The server needs to know who is saving so it
+   can fill in `ncrCreatedByUserId`, `ncrUpdatedByUserId` and `hstUserId`, and
+   so it can check that people edit only their own group's section. Prototype 1
+   has no login yet. Until it does, the server uses one fixed demo user. Is
+   that acceptable?
+2. **Closing an NCR.** Prototype 1 has no endpoint to close an NCR, because the
+   close-out section is built in a later sprint. Do we need a temporary one
+   for the demo?
