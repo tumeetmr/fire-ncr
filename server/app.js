@@ -10,9 +10,6 @@ import statsRoutes from "./routes/stats.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(here, "..");
 
-// Load SMTP settings etc. from .env if there is one (it is gitignored)
-try { process.loadEnvFile(path.join(repoRoot, ".env")); } catch { /* no .env — use defaults */ }
-
 const app = Fastify({ logger: true });
 
 app.register(fastifyStatic, { root: repoRoot });
