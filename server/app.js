@@ -2,6 +2,9 @@ import Fastify from "fastify";
 import fastifyStatic from "@fastify/static";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import ncrRoutes from "./routes/ncrs.js";
+import lookupRoutes from "./routes/lookups.js";
+import statsRoutes from "./routes/stats.js";
 
 // server/app.js lives one level down, so the repo root is the parent folder
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -14,6 +17,10 @@ app.register(fastifyStatic, { root: repoRoot });
 app.get("/api/health", async () => {
   return { ok: true };
 });
+
+app.register(ncrRoutes);
+app.register(lookupRoutes);
+app.register(statsRoutes);
 
 app.listen({ port: 3000 }, (err, address) => {
   if (err) { console.error(err); process.exit(1); }
