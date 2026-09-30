@@ -1,0 +1,25 @@
+{
+  "name": "fire-ncr",
+  "version": "1.0.0",
+  "description": "A non-conformance report (NCR) project built with plain HTML, CSS, and JavaScript. The planned pages support creating, viewing, editing, and browsing reports.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "start": "node server/app.js",
+    "dev": "node --watch server/app.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git@github-tumeetmr:tumeetmr/Fire-NCR.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fastify/static": "^10.1.5",
+    "fastify": "^5.12.5"
+  }
+}
