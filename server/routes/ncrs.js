@@ -2,6 +2,8 @@
 // The fake NCRs below use the exact field names from docs/data-model.md and the
 // shapes from docs/api-contract.md, so the pages can be built against them now.
 
+import { ok, fail } from "../lib/respond.js";
+
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 
 const isoDocument = {
@@ -173,11 +175,11 @@ function findNcr(id) {
 }
 
 function notFound(reply, id) {
-  return reply.code(404).send({ ok: false, errors: { _form: `NCR ${id} was not found` } });
+  return reply.code(404).send(fail({ _form: `NCR ${id} was not found` }));
 }
 
 function sectionNotFound(reply, section) {
-  return reply.code(404).send({ ok: false, errors: { _form: `Section ${section} does not exist` } });
+  return reply.code(404).send(fail({ _form: `Section ${section} does not exist` }));
 }
 
 export default async function ncrRoutes(app) {
@@ -185,21 +187,21 @@ export default async function ncrRoutes(app) {
     // TODO: read from the database in B4 (only status and limit are faked here)
     const { status, limit } = request.query;
     if (status !== undefined && status !== "Active" && status !== "Closed") {
-      return reply.code(400).send({ ok: false, errors: { status: "status must be Active or Closed" } });
+      return reply.code(400).send(fail({ status: "status must be Active or Closed" }));
     }
 
     let list = [...fakeNcrs].sort((a, b) => b.ncrCreatedAt.localeCompare(a.ncrCreatedAt));
     if (status) list = list.filter((ncr) => ncr.ncrStatus === status);
     if (limit) list = list.slice(0, Number(limit));
 
-    return { ok: true, data: list.map(toSummary) };
+    return ok(list.map(toSummary));
   });
 
   app.get("/api/ncrs/:id", async (request, reply) => {
     // TODO: read from the database in B4
     const ncr = findNcr(request.params.id);
     if (!ncr) return notFound(reply, request.params.id);
-    return { ok: true, data: ncr };
+    return ok(ncr);
   });
 
   app.post("/api/ncrs", async (request, reply) => {
@@ -213,7 +215,7 @@ export default async function ncrRoutes(app) {
       ncrStage: "Engineering",
       engineering: null,
     };
-    return reply.code(201).send({ ok: true, data: newNcr });
+    return reply.code(201).send(ok(newNcr));
   });
 
   app.patch("/api/ncrs/:id/sections/:section", async (request, reply) => {
@@ -222,7 +224,7 @@ export default async function ncrRoutes(app) {
     const ncr = findNcr(id);
     if (!ncr) return notFound(reply, id);
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
-    return { ok: true, data: ncr };
+    return ok(ncr);
   });
 
   app.post("/api/ncrs/:id/sections/:section/submit", async (request, reply) => {
@@ -231,6 +233,6 @@ export default async function ncrRoutes(app) {
     const ncr = findNcr(id);
     if (!ncr) return notFound(reply, id);
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
-    return { ok: true, data: ncr };
+    return ok(ncr);
   });
 }

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import ncrRoutes from "./routes/ncrs.js";
 import lookupRoutes from "./routes/lookups.js";
 import statsRoutes from "./routes/stats.js";
+import { ok, fail } from "./lib/respond.js";
 
 // server/app.js lives one level down, so the repo root is the parent folder
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -15,7 +16,15 @@ const app = Fastify({ logger: true });
 app.register(fastifyStatic, { root: repoRoot });
 
 app.get("/api/health", async () => {
-  return { ok: true };
+  return ok(null);
+});
+
+// Catch-all: any crash answers with JSON instead of an HTML error page.
+// The real error goes to our terminal; the browser only gets a short message
+// (never send the raw error — it can leak file paths).
+app.setErrorHandler((error, request, reply) => {
+  request.log.error(error);
+  reply.status(500).send(fail({ server: "Something went wrong" }));
 });
 
 app.register(ncrRoutes);
