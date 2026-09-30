@@ -2,6 +2,8 @@
 // The fake NCRs below use the exact field names from docs/data-model.md and the
 // shapes from docs/api-contract.md, so the pages can be built against them now.
 
+import { notifyNextGroup } from "../services/email.js";
+
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 
 const isoDocument = {
@@ -168,6 +170,18 @@ function toSummary(ncr) {
   };
 }
 
+// Where the NCR goes after each section is submitted (docs/api-contract.md).
+// Closure is the last section, so nobody is emailed after it.
+function nextStage(ncr, section) {
+  switch (section) {
+    case "quality": return ncr.ncrEngineeringRequired === false ? "Operations" : "Engineering";
+    case "engineering": return "Operations";
+    case "operations": return "Procurement";
+    case "procurement": return "Quality Close-out";
+    default: return null;
+  }
+}
+
 function findNcr(id) {
   return fakeNcrs.find((ncr) => ncr.Id === Number(id));
 }
@@ -210,9 +224,10 @@ export default async function ncrRoutes(app) {
       Id: 14,
       ncrNumber: "2026-014",
       ncrStatus: "Active",
-      ncrStage: "Engineering",
       engineering: null,
     };
+    newNcr.ncrStage = nextStage(newNcr, "quality");
+    await notifyNextGroup(newNcr, newNcr.ncrStage, request.log);
     return reply.code(201).send({ ok: true, data: newNcr });
   });
 
@@ -231,6 +246,9 @@ export default async function ncrRoutes(app) {
     const ncr = findNcr(id);
     if (!ncr) return notFound(reply, id);
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
+
+    const stage = nextStage(ncr, section);
+    if (stage) await notifyNextGroup(ncr, stage, request.log);
     return { ok: true, data: ncr };
   });
 }
