@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import "./db/index.js"
 import fastifyStatic from "@fastify/static";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
