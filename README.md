@@ -1,243 +1,267 @@
 # Fire-NCR
 
-A non-conformance report (NCR) project built with plain HTML, CSS, and JavaScript. The planned pages support creating, viewing, editing, and browsing reports.
+[Read how we work](docs/how-we-work.md) before starting a task.
 
-**Current status:** This repository contains the project structure and empty starter files. The pages, styles, and JavaScript still need to be implemented. The logo files are empty placeholders; replace them with real images before using them.
+Fire-NCR is a CrossFire non-conformance report (NCR) web application. It is
+being built so quality inspectors can create, review, update, and close NCRs
+through a browser instead of maintaining them in Excel.
 
-## Run locally
-asd
+## Current status
 
-There is no package installation or build step. Open the project folder in your editor and serve the root folder using a local HTTP server.
+The repository currently contains:
 
-If Python 3 is installed, run this command from the project root:
+- A Node.js backend using Fastify.
+- A SQLite database schema, database connection, repository, and seed script.
+- Prototype API routes for NCRs, lookups, and dashboard statistics.
+- Frontend page, CSS, and JavaScript files that are still starter scaffolding.
+- Project requirements, data model, API contract, and team workflow documents.
+
+The API route files still contain prototype or sample responses in places. The
+frontend pages and shared styles/scripts need to be implemented against the API
+contract in [docs/api-contract.md](docs/api-contract.md).
+
+## Requirements
+
+Install these tools before working on the project:
+
+- Git
+- Node.js 20 or newer
+- npm, included with Node.js
+- GitHub CLI (`gh`) for the team workflow
+
+Check your versions with:
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+git --version
+node --version
+npm --version
+gh --version
 ```
 
-Open `http://localhost:8000` in your browser. Press `Ctrl+C` in the terminal to stop the server. Alternatively, use your editor's local server feature.
+## Run locally
 
-Use the server instead of double-clicking HTML files so JavaScript modules can load correctly. The pages will be blank until their content is added.
+From the project root:
+
+```sh
+npm install
+npm start
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser. Leave the
+server terminal running while you work. Stop it with `Ctrl+C`.
+
+The development watcher is also available:
+
+```sh
+npm run dev
+```
+
+To populate the local database with the seed data:
+
+```sh
+npm run seed
+```
+
+Do not open the HTML files by double-clicking them. The application needs to be
+served from `http://localhost:3000` so browser requests to `/api/...` work.
 
 ## Project structure
 
 ```text
 Fire-NCR/
-│
-├── index.html                    # Dashboard
-├── README.md                     # Setup instructions and team workflow
-├── .gitignore
-│
-├── pages/
-│   ├── ncr-create.html           # Quality Inspector creates an NCR
-│   ├── ncr-details.html          # View one report and its progress
-│   ├── ncr-edit.html             # Update an existing report
-│   ├── ncr-history.html          # Browse Active and Closed reports
-│   └── help.html                 # Instructions for users
+├── index.html                         # Dashboard entry page
+├── package.json                       # npm scripts and dependencies
+├── package-lock.json                  # Locked dependency versions
+├── README.md                          # Project setup and development guide
+├── .gitignore                         # Ignored local/generated files
 │
 ├── assets/
-│   ├── images/
-│   │   ├── crossfire-logo.png
-│   │   └── team-logo.png
-│   └── icons/
+│   └── images/
+│       ├── crossfire-logo.png
+│       ├── crossfire-logo-transparent.png
+│       └── team-logo.png
+│
+├── pages/
+│   ├── ncr-create.html                # Create an NCR
+│   ├── ncr-details.html               # View one NCR
+│   ├── ncr-edit.html                  # Edit an NCR
+│   ├── ncr-history.html               # Browse NCR history
+│   └── help.html                      # User help page
 │
 ├── css/
-│   ├── main.css                  # Imports the shared styles
-│   ├── variables.css             # Colours, spacing, fonts
-│   ├── base.css                  # Reset and default element styles
-│   ├── layout.css                # Header, sidebar, content, grid
-│   ├── components.css            # Buttons, inputs, tables, messages
-│   ├── print.css                 # Printed report styling
-│   │
+│   ├── main.css                       # Shared CSS entry point
+│   ├── variables.css                  # Shared design values
+│   ├── base.css                       # Base element styles
+│   ├── layout.css                     # Shared page layout
+│   ├── components.css                 # Reusable UI components
+│   ├── print.css                      # Print styles
 │   └── pages/
 │       ├── dashboard.css
-│       ├── ncr-form.css          # Shared by create and edit
+│       ├── ncr-form.css
 │       └── ncr-details.css
 │
 ├── js/
-│   ├── app.js                    # Shared page initialization
-│   │
+│   ├── app.js                         # Shared frontend initialization
 │   ├── components/
-│   │   ├── navigation.js         # Shared navigation
-│   │   └── notifications.js      # Success and error messages
-│   │
+│   │   ├── navigation.js
+│   │   └── notifications.js
 │   ├── pages/
-│   │   ├── dashboard.js          # Counts and recent NCRs
-│   │   ├── ncr-form.js           # Create/edit form behavior
-│   │   ├── ncr-details.js        # Display a selected NCR
-│   │   └── ncr-history.js        # Search, filter, and sort reports
-│   │
+│   │   ├── dashboard.js
+│   │   ├── ncr-details.js
+│   │   ├── ncr-form.js
+│   │   └── ncr-history.js
 │   ├── services/
-│   │   ├── ncr-service.js        # NCR create/read/update operations
-│   │   └── storage-service.js    # Browser storage access
-│   │
+│   │   ├── ncr-service.js
+│   │   └── storage-service.js
 │   ├── data/
-│   │   └── mock-data.js          # Sample NCRs, suppliers, and users
-│   │
+│   │   └── mock-data.js
 │   └── utils/
-│       ├── validation.js        # Reusable field checks
-│       └── formatters.js        # Date and display formatting
+│       ├── formatters.js
+│       └── validation.js
+│
+├── server/
+│   ├── app.js                         # Fastify server and static files
+│   ├── routes/                        # Web addresses/API endpoints
+│   │   ├── lookups.js
+│   │   ├── ncrs.js
+│   │   └── stats.js
+│   ├── db/                            # SQLite database code
+│   │   ├── index.js
+│   │   ├── ncr-repo.js
+│   │   ├── schema.sql
+│   │   └── seed.js
+│   └── lib/                           # Shared backend helpers
+│       └── respond.js
 │
 └── docs/
-    ├── requirements.md
-    ├── data-model.md
-    └── team-workflow.md
+    ├── requirements.md                # Product requirements
+    ├── data-model.md                  # Database and NCR fields
+    ├── api-contract.md                # Frontend/backend API contract
+    ├── how-we-work.md                 # Full team workflow
+    ├── team-workflow.md               # Branch and pull request rules
+    ├── images/                        # ERD diagrams
+    └── crossfire/                     # Source reference documents
 ```
 
-## Where to put your code
+The database file is created automatically at `server/db/firencr.sqlite` when
+the database module runs. It is ignored by Git and must not be committed.
 
-| Location | Responsibility |
-| --- | --- |
-| `index.html`, `pages/` | Page structure, semantic HTML, forms, and accessible labels. |
-| `css/variables.css` | Shared colours, font sizes, spacing, and other CSS custom properties. |
-| `css/base.css` | Reset rules and defaults for HTML elements. |
-| `css/layout.css` | Shared header, navigation, content areas, and responsive layout. |
-| `css/components.css` | Reusable buttons, form controls, tables, and messages. |
-| `css/pages/` | Styles specific to a page or the shared NCR form. |
-| `css/print.css` | Rules for printing reports. |
-| `js/app.js` | Shared initialization, such as navigation and common UI behaviour. |
-| `js/components/` | Reusable navigation and notification behaviour. |
-| `js/pages/` | Page-specific event listeners, rendering, and coordination. |
-| `js/services/ncr-service.js` | NCR operations and rules, independent of the page HTML. |
-| `js/services/storage-service.js` | Reading and writing browser storage. |
-| `js/data/mock-data.js` | Fictional sample reports, suppliers, and users. |
-| `js/utils/` | Reusable validation and formatting functions. |
-| `assets/` | Actual images and icons. |
-| `docs/` | Requirements, the agreed data model, and team conventions. |
+## Application flow
 
-Keep page code focused on the interface. A typical flow should be:
+The intended flow is:
 
 ```text
-HTML form → page script → validation → NCR service → storage service
+Browser page
+    -> fetch('/api/...')
+    -> Fastify route in server/routes/
+    -> database/repository code in server/db/
+    -> SQLite database
 ```
 
-The page script uses the result to update the interface or show a notification. Services and utilities should not query or modify the page DOM.
+Use the API response format documented in
+[docs/api-contract.md](docs/api-contract.md):
 
-## Build and connect a page
-
-1. Add the HTML structure to the relevant page.
-2. Link the shared stylesheet and any page-specific stylesheet.
-3. Load the shared JavaScript and the page script as modules.
-4. Add event listeners in the page script and call services for data operations.
-5. Check the page through the local server and inspect the browser console.
-
-For example, use this as a starting point for `pages/ncr-create.html`:
-
-```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create NCR | Fire-NCR</title>
-    <link rel="stylesheet" href="../css/main.css">
-    <link rel="stylesheet" href="../css/pages/ncr-form.css">
-    <link rel="stylesheet" href="../css/print.css" media="print">
-    <script type="module" src="../js/app.js"></script>
-    <script type="module" src="../js/pages/ncr-form.js"></script>
-  </head>
-  <body>
-    <header><!-- Shared header and navigation --></header>
-    <main>
-      <h1>Create NCR</h1>
-      <form id="ncr-form"><!-- Add labelled fields and a submit button --></form>
-    </main>
-  </body>
-</html>
+```json
+{ "ok": true, "data": {} }
 ```
 
-These examples are instructions to implement; the starter files do not contain this code yet.
+Errors use the same top-level shape with an `errors` object:
 
-### Relative paths
+```json
+{ "ok": false, "errors": { "_form": "A helpful message" } }
+```
 
-HTML asset paths are relative to the HTML file. JavaScript imports are relative to the importing JavaScript file. CSS imports and image URLs are relative to the stylesheet.
+The main API endpoints are:
 
-| Reference | From `index.html` | From a file in `pages/` |
+| Method | Endpoint | Purpose |
 | --- | --- | --- |
-| Shared CSS | `css/main.css` | `../css/main.css` |
-| Shared JavaScript | `js/app.js` | `../js/app.js` |
-| Dashboard link | `index.html` | `../index.html` |
-| Create page link | `pages/ncr-create.html` | `ncr-create.html` |
-| Logo image | `assets/images/crossfire-logo.png` | `../assets/images/crossfire-logo.png` |
+| `GET` | `/api/ncrs` | List NCRs with optional filters. |
+| `GET` | `/api/ncrs/:id` | Get one NCR and its details. |
+| `POST` | `/api/ncrs` | Create an NCR. |
+| `PATCH` | `/api/ncrs/:id/sections/:section` | Save a section. |
+| `POST` | `/api/ncrs/:id/sections/:section/submit` | Submit a section. |
+| `GET` | `/api/lookups` | Get dropdown and fixed-list values. |
+| `GET` | `/api/stats` | Get dashboard statistics. |
 
-When building shared navigation in JavaScript, account for both the root dashboard and the nested pages. Links inserted into HTML resolve against the current page, not the JavaScript file.
+## Where code belongs
 
-## CSS conventions
+- Put page structure and accessible form markup in `index.html` or `pages/`.
+- Put shared CSS in `css/` and page-specific CSS in `css/pages/`.
+- Put frontend page behavior in `js/pages/`.
+- Put reusable frontend UI behavior in `js/components/`.
+- Put API calls and frontend data coordination in `js/services/`.
+- Put validation and formatting helpers in `js/utils/`.
+- Put Fastify route handlers in `server/routes/`.
+- Put database access and repository logic in `server/db/`.
+- Put reusable backend response/helpers in `server/lib/`.
+- Put requirements and technical decisions in `docs/`.
 
-Use `css/main.css` to import the shared styles in this order. Keep these imports before any other CSS rules:
+Keep frontend code separate from backend code. Page scripts should call frontend
+services, frontend services should call the API, and route/database code should
+not query or modify the browser DOM.
 
-```css
-@import url("./variables.css");
-@import url("./base.css");
-@import url("./layout.css");
-@import url("./components.css");
-```
+## Frontend conventions
 
-Link page-specific styles after `main.css` in the HTML. Link `print.css` separately with `media="print"`, as shown above.
+- Use ES modules with explicit `.js` extensions in imports.
+- Use `addEventListener()` instead of inline event handlers.
+- Use `textContent` when displaying user-entered text.
+- Keep shared initialization in `js/app.js`.
+- Reuse `ncr-form.js` for both create and edit flows.
+- Put shared design values in `css/variables.css`.
+- Import shared styles through `css/main.css`.
+- Keep page-specific styles in `css/pages/`.
 
-- Define reusable design values in `variables.css` and reference them with `var(--property-name)`.
-- Use descriptive classes such as `.ncr-table`, `.form-field`, and `.button-primary`.
-- Move styles used on several pages into a shared stylesheet.
-- Use `ncr-form.css` for both create and edit pages.
-- Keep styles in CSS files rather than inline `style` attributes.
+## Backend and data conventions
 
-## JavaScript conventions
-
-Use ES modules with `export` and `import` to share functions. Include the `.js` extension and the correct relative path in imports.
-
-For example, after implementing and exporting a `getNcrById` function in `js/services/ncr-service.js`, import it from `js/pages/ncr-details.js` with:
-
-```js
-import { getNcrById } from "../services/ncr-service.js";
-```
-
-- Use `const` by default and `let` when a value changes.
-- Use `addEventListener()` instead of inline handlers such as `onclick`.
-- Initialize shared UI in `app.js`; initialize each page in its page script. Avoid attaching the same event listener in both.
-- Use `textContent` to display user-entered text.
-- Keep validation in `utils/validation.js` and display formatting in `utils/formatters.js`.
-- Reuse `ncr-form.js` for create and edit. Use an explicit page marker or report ID to select the mode.
-- Only load scripts relevant to the current page. The help page can use `app.js` alone unless it needs additional behaviour.
-
-## NCR data and browser storage
-
-Before implementing the forms and services, agree on the report fields, ID format, allowed statuses, and required values in `docs/data-model.md`. Keep mock data and all pages consistent with that model.
-
-For the browser-storage prototype:
-
-- Put all `localStorage` access in `storage-service.js`, including JSON serialization, parsing, and handling missing or invalid data.
-- Put create, read, and update operations in `ncr-service.js`. Page scripts should call that service instead of accessing storage directly.
-- Seed fictional mock data only when the storage key is absent. Do not overwrite saved edits or repopulate an intentionally empty report list on every refresh.
-- Pass a report ID in links such as `ncr-details.html?id=EXAMPLE-001` and read it with `URLSearchParams`. Show a helpful message if it is missing or unknown.
-- Keep the server address and port consistent while developing: browser storage is tied to the origin and browser profile. It does not synchronize between team members or devices, and clearing browser data removes it.
-
-## Suggested development order
-
-1. Record the required features in `docs/requirements.md` and the report shape in `docs/data-model.md`.
-2. Build the shared colours, typography, layout, navigation, and components.
-3. Implement mock data, storage access, and NCR service operations.
-4. Build the create form and validation, then reuse the form for editing.
-5. Build report details and history, including missing-report and empty-list states.
-6. Build dashboard counts and recent reports from the same service data.
-7. Add help content, print styles, and responsive refinements.
+- Use the field names and rules in [docs/data-model.md](docs/data-model.md).
+- Use the request and response shapes in
+  [docs/api-contract.md](docs/api-contract.md).
+- Keep database access in `server/db/` rather than inside page code.
+- Do not commit `node_modules` or `*.sqlite` files.
+- Keep the server on port `3000` during development so all team members use
+  the same browser origin.
 
 ## Team workflow
 
-- Use a branch for each feature, for example `feature/ncr-create`.
-- Agree on shared function names, data fields, and CSS classes before splitting related work.
-- Coordinate changes to shared files such as `app.js`, `main.css`, and the services.
-- Keep commits focused and describe what changed.
-- Review and test changes before merging into the team's main branch.
-- Record team-specific decisions in `docs/team-workflow.md` and update this README when the structure or setup changes.
+Read [docs/how-we-work.md](docs/how-we-work.md) for the complete workflow. The
+essential rules are:
+
+1. Pick one GitHub issue and leave a comment saying you are starting it.
+2. Update `main`, then create one branch for that issue:
+
+   ```sh
+   git checkout main
+   git pull
+   git checkout -b feature/N2-quality-fields
+   ```
+
+   Replace `N2-quality-fields` with your issue code and a short description.
+3. Make and test the change on that branch.
+4. Commit with the issue code at the beginning of the message, then push:
+
+   ```sh
+   git add .
+   git commit -m "N2: add the quality section fields"
+   git push -u origin feature/N2-quality-fields
+   ```
+
+5. Open one pull request for the issue and include `Closes #<issue-number>` in
+   the description:
+
+   ```sh
+   gh pr create --fill
+   ```
+
+Another team member must review and approve the pull request before it is
+merged. Never push directly to `main`.
 
 ## Before finishing a feature
 
-There are no automated tests configured yet. Check the implemented behaviour manually:
+There is no automated test script configured yet. At minimum:
 
-- Open the affected pages directly and through navigation; check for missing files and console errors.
-- Try valid input, invalid input, and missing required values.
-- Create a report, find it in history, open its details, edit it, and refresh to verify persistence.
-- Check dashboard counts against the stored reports.
-- Check empty lists and missing or unknown report IDs.
-- Test keyboard navigation, visible focus, form labels, and narrow screen layouts.
-- Check print preview after implementing report printing.
+- Run the server and check the affected page in the browser.
+- Check the browser console for errors.
+- Test valid input, invalid input, and missing required values.
+- Check the relevant API request and response in the browser Network tab.
+- Test keyboard navigation, visible focus, labels, and narrow layouts.
+- Confirm the pull request has been reviewed and approved.
