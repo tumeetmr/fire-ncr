@@ -1,10 +1,23 @@
-// TODO: replace everything in this file with real database reads/writes in B4.
-// The fake NCRs below use the exact field names from docs/data-model.md and the
-// shapes from docs/api-contract.md, so the pages can be built against them now.
+// TODO: replace the rest of this file with real database reads/writes in B4.
+// GET /api/ncrs already reads the database. The fake NCRs below use the exact
+// field names from docs/data-model.md and the shapes from docs/api-contract.md,
+// so the pages can be built against them now.
 
 import { ok, fail } from "../lib/respond.js";
+import { listNcrs } from "../db/ncr-repo.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
+const STATUSES = ["Active", "Closed"];
+const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
+const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
+const WHOLE_NUMBER = /^[1-9]\d*$/;
+
+// A real calendar date in YYYY-MM-DD form (so 2026-02-30 is refused)
+function isDate(text) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const date = new Date(text);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
+}
 
 const isoDocument = {
   isoDocumentNo: "OPS-00011",
@@ -151,25 +164,6 @@ const fakeNcrs = [
   },
 ];
 
-// The list endpoint returns a short summary per NCR, not the whole thing
-function toSummary(ncr) {
-  return {
-    Id: ncr.Id,
-    ncrNumber: ncr.ncrNumber,
-    ncrStatus: ncr.ncrStatus,
-    ncrStage: ncr.ncrStage,
-    ncrProcessType: ncr.ncrProcessType,
-    supplier: ncr.supplier,
-    product: ncr.product,
-    ncrPOProductionNo: ncr.ncrPOProductionNo,
-    ncrSalesOrderNo: ncr.ncrSalesOrderNo,
-    ncrQuantityDefective: ncr.ncrQuantityDefective,
-    ncrQualityDate: ncr.ncrQualityDate,
-    ncrCreatedAt: ncr.ncrCreatedAt,
-    ncrUpdatedAt: ncr.ncrUpdatedAt,
-  };
-}
-
 function findNcr(id) {
   return fakeNcrs.find((ncr) => ncr.Id === Number(id));
 }
@@ -184,17 +178,21 @@ function sectionNotFound(reply, section) {
 
 export default async function ncrRoutes(app) {
   app.get("/api/ncrs", async (request, reply) => {
-    // TODO: read from the database in B4 (only status and limit are faked here)
-    const { status, limit } = request.query;
-    if (status !== undefined && status !== "Active" && status !== "Closed") {
-      return reply.code(400).send(fail({ status: "status must be Active or Closed" }));
-    }
+    // Only the filters below are read — anything else in the address is ignored
+    const { status, stage, processType, supplierId, search, from, to, limit } = request.query;
 
-    let list = [...fakeNcrs].sort((a, b) => b.ncrCreatedAt.localeCompare(a.ncrCreatedAt));
-    if (status) list = list.filter((ncr) => ncr.ncrStatus === status);
-    if (limit) list = list.slice(0, Number(limit));
+    const errors = {};
+    if (status && !STATUSES.includes(status)) errors.status = "status must be Active or Closed";
+    if (stage && !STAGES.includes(stage)) errors.stage = `stage must be one of: ${STAGES.join(", ")}`;
+    if (processType && !PROCESS_TYPES.includes(processType)) errors.processType = `processType must be one of: ${PROCESS_TYPES.join(", ")}`;
+    if (supplierId && !WHOLE_NUMBER.test(supplierId)) errors.supplierId = "supplierId must be a whole number above 0";
+    if (from && !isDate(from)) errors.from = "from must be a date like 2026-01-31";
+    if (to && !isDate(to)) errors.to = "to must be a date like 2026-12-31";
+    if (limit && !WHOLE_NUMBER.test(limit)) errors.limit = "limit must be a whole number above 0";
+    if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
-    return ok(list.map(toSummary));
+    const rows = listNcrs({ status, stage, processType, supplierId, search, from, to, limit });
+    return ok(rows);
   });
 
   app.get("/api/ncrs/:id", async (request, reply) => {

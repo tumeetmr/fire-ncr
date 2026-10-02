@@ -14,7 +14,14 @@ const repoRoot = path.join(here, "..");
 
 const app = Fastify({ logger: true });
 
-app.register(fastifyStatic, { root: repoRoot });
+// Only the website files are public — never server/, docs/, node_modules or the .sqlite file
+const publicDirs = ["/pages/", "/css/", "/js/", "/assets/"];
+
+app.register(fastifyStatic, {
+  root: repoRoot,
+  allowedPath: (pathName) =>
+    pathName === "/" || pathName === "/index.html" || publicDirs.some((dir) => pathName.startsWith(dir)),
+});
 
 app.get("/api/health", async () => {
   return ok(null);
