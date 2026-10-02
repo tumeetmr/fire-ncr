@@ -7,6 +7,12 @@ const suppliers = [
     ["Precision Components"],
     ["Westland Fasteners"],
     ["Summit Fabrication"],
+    ["Acme Fasteners"],
+    ["Northern Steel Supply"],
+    ["Lakeshore Coatings"],
+    ["Bot & Nut Co."],
+    ["Niagara Castings"],
+    ["Welland Polymers"],
 ];
 
 // == PRODUCTS
@@ -17,6 +23,16 @@ const products = [
     ["009105", "Crusher jaw mounting bracket"],
     ["006420", "Hydraulic manifold block"],
     ["003318", "Discharge chute assembly"],
+    ["100146", "Grade 8 flange bolts"],
+    ["100245", "Stainless hex nuts"],
+    ["200132", "Hot-rolled steel plate"],
+    ["200269", "Structural angle iron"],
+    ["300154", "Industrial powder coating"],
+    ["300201", "Protective epoxy primer"],
+    ["400139", "Lock nuts"],
+    ["400276", "Spring washers"],
+    ["500143", "Cast bearing housing"],
+    ["600132", "UHMW wear strips"],
 ];
 
 // == USERS
@@ -26,6 +42,11 @@ const users = [
     ["Marcus", "Cole", "marcus.cole@example.com", 1],
     ["Dana", "Reed", "dana.reed@example.com", 1],
     ["Alex", "Morgan", "alex.morgan@example.com", 1],
+    ["Kayden", "Foreman", "Kayden.F@FireNCR.com", 0],
+    ["Tumenbayar", "Enkhbat", "Tummee.E@FireNCR.com", 1],
+    ["Nathan", "chirone", "Nathan.C@FireNCR.com", 0],
+    ["Nomuun", "lastname", "Nommun.L@FireNCR.com", 0],
+    ["Jack", "Torrence", "Jack.T@FireNCR.com", 1],
 ];
 
 // == NCR TEMPLATES
