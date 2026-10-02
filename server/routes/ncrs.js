@@ -189,6 +189,9 @@ export default async function ncrRoutes(app) {
     if (status !== undefined && status !== "Active" && status !== "Closed") {
       return reply.code(400).send(fail({ status: "status must be Active or Closed" }));
     }
+    if (limit !== undefined && !/^[1-9]\d*$/.test(limit)) {
+      return reply.code(400).send(fail({ limit: "limit must be a whole number above 0" }));
+    }
 
     let list = [...fakeNcrs].sort((a, b) => b.ncrCreatedAt.localeCompare(a.ncrCreatedAt));
     if (status) list = list.filter((ncr) => ncr.ncrStatus === status);
