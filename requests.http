@@ -1,0 +1,14 @@
+# Quick API checks. Start the server first (npm start), then in VS Code install
+# the "REST Client" extension and click "Send Request" above any request.
+
+### All NCRs — should return all twelve seeded NCRs
+GET http://localhost:3000/api/ncrs
+
+### Only the closed NCRs
+GET http://localhost:3000/api/ncrs?status=Closed
+
+### An unknown filter is ignored — should still return the full list
+GET http://localhost:3000/api/ncrs?nonsense=1
+
+### Failure case: a bad value for a real filter gives a 400 with a message
+GET http://localhost:3000/api/ncrs?status=Open
