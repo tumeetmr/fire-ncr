@@ -74,6 +74,7 @@ form (section 1/ on page 1) plus the audit columns.
 | ncrQualityDate | date | Yes | Form "Date" next to the Quality Rep's name (`AE16`, yellow). |
 | ncrStatus | enum `ncr_status` | Yes | `Active` or `Closed`. Default `Active`. See rule 2. |
 | ncrArchivedDate | datetime | No | Set when the NCR is compressed and archived (client: every 5 years). Empty until then. |
+| ncrReplacementId | int | No | FK → `NCR.Id`. When a closed NCR is replaced, points to the new NCR. |
 | ncrCreatedAt | datetime | Yes | **Audit — missing from the ERD, see below.** Set by the server on insert. Never changes. |
 | ncrCreatedByUserId | int | Yes | **Audit — missing from the ERD.** FK → `User.Id`. Who created the NCR. |
 | ncrUpdatedAt | datetime | Yes | **Audit — missing from the ERD.** Set by the server on every save. Equals `ncrCreatedAt` on insert. |

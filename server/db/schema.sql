@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS ncr (
     ncrQualityDate DATE NOT NULL,
     ncrStatus TEXT NOT NULL DEFAULT 'Active' CHECK (ncrStatus IN ('Active', 'Closed')),
     ncrArchivedDate DATETIME,
+    ncrReplacementId INTEGER,
     ncrCreatedAt DATETIME NOT NULL,
     ncrCreatedByUserId INTEGER NOT NULL,
     ncrUpdatedAt DATETIME NOT NULL,
@@ -81,7 +82,8 @@ CREATE TABLE IF NOT EXISTS ncr (
     FOREIGN KEY (ncrProductId) REFERENCES product(Id),
     FOREIGN KEY (ncrQualityUserId) REFERENCES app_user(Id),
     FOREIGN KEY (ncrCreatedByUserId) REFERENCES app_user(Id),
-    FOREIGN KEY (ncrUpdatedByUserId) REFERENCES app_user(Id)
+    FOREIGN KEY (ncrUpdatedByUserId) REFERENCES app_user(Id),
+    FOREIGN KEY (ncrReplacementId) REFERENCES ncr(Id)
 );
 
 CREATE TABLE IF NOT EXISTS ncr_engineering (

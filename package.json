@@ -8,7 +8,8 @@
   },
   "scripts": {
     "start": "node server/app.js",
-    "dev": "node --watch server/app.js"
+    "dev": "node --watch server/app.js",
+    "seed": "node server/db/seed.js"
   },
   "repository": {
     "type": "git",
