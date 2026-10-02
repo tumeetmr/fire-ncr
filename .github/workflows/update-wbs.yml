@@ -1,0 +1,54 @@
+name: Update WBS
+
+on:
+  issues:
+    types: [opened, closed, reopened, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
+jobs:
+  update-wbs:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install spreadsheet library
+        run: python -m pip install openpyxl
+
+      - name: Get all GitHub issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --state all --limit 200 \
+            --json number,title,assignees,milestone,state > tasks.json
+
+      - name: Generate WBS
+        run: python scripts/generate-wbs.py
+
+      - name: Create or update WBS pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "S9: automatically update WBS"
+          title: "S9: Update WBS from GitHub issues"
+          body: |
+            Automatically generated WBS update from the current GitHub issue list.
+
+            This PR was created by the WBS workflow after an issue change.
+          branch: automation/update-wbs
+          delete-branch: true
+          add-paths: |
+            docs/wbs.xlsx
