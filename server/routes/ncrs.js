@@ -4,7 +4,7 @@
 // so the pages can be built against them now.
 
 import { ok, fail } from "../lib/respond.js";
-import { listNcrs } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById } from "../db/ncr-repo.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 const STATUSES = ["Active", "Closed"];
@@ -178,7 +178,6 @@ function sectionNotFound(reply, section) {
 
 export default async function ncrRoutes(app) {
   app.get("/api/ncrs", async (request, reply) => {
-    // Only the filters below are read — anything else in the address is ignored
     const { status, stage, processType, supplierId, search, from, to, limit } = request.query;
 
     const errors = {};
@@ -196,10 +195,9 @@ export default async function ncrRoutes(app) {
   });
 
   app.get("/api/ncrs/:id", async (request, reply) => {
-    // TODO: read from the database in B4
-    const ncr = findNcr(request.params.id);
-    if (!ncr) return notFound(reply, request.params.id);
-    return ok(ncr);
+    const row = getNcrById(request.params.id);
+    if (!row) return notFound(reply, request.params.id);
+    return ok(row);
   });
 
   app.post("/api/ncrs", async (request, reply) => {
