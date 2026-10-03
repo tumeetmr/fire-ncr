@@ -1,0 +1,32 @@
+:root {
+
+    /* Brand colours */
+    --navy: #173451;
+    --sky: #5897C9;
+
+    /* General colours */
+    --page-bg: #F4F6F8;
+    --surface: #FFFFFF;
+    --border: #D5D8DE;
+    --text: #182733;
+    --text-muted: #586B7A;
+    
+    /* Form colours */
+    --field-required: #FFF8C5;
+    --field-optional: #E3EDF7;
+    --field-readonly: #EEF0F2;
+    
+    /* Status colours */
+    --error: #C62828;
+    --success: #2E7D32;
+    
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 16px;
+    --space-4: 24px;
+    --space-5: 32px;
+    
+    /* Border radius */
+    --radius: 6px;
+}
