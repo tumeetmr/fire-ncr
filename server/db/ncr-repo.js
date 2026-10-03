@@ -4,7 +4,7 @@ import { db } from "./index.js";
 // == Access Methods for NCR DB
 
 // == Stage is not a column — it is the hstToStage of the newest history row that has one
-const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
+export const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
                     WHERE hstNCRId = ncr.Id AND hstToStage IS NOT NULL
                     ORDER BY hstTimestamp DESC, Id DESC LIMIT 1)`;
 

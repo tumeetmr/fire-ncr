@@ -617,28 +617,26 @@ empty) are not counted.
 {
   "ok": true,
   "data": {
-    "total": 48,
-    "active": 17,
-    "closed": 31,
-    "openedThisMonth": 6,
-    "closedThisMonth": 4,
+    "activeCount": 17,
+    "closedCount": 31,
     "byStage": {
       "Quality": 2,
       "Engineering": 9,
       "Operations": 4,
       "Procurement": 1,
       "Quality Close-out": 1
-    }
+    },
+    "averageTurnaroundDays": 6.1
   }
 }
 ```
 
-- `active` + `closed` = `total`.
-- `byStage` counts **active** NCRs only, so its numbers add up to `active`.
+- `byStage` counts **active** NCRs only, so its numbers add up to `activeCount`.
   Every stage is always included, even when its count is `0`.
-- "This month" is the current calendar month on the server. `openedThisMonth`
-  uses `ncrCreatedAt`. `closedThisMonth` uses the `hstTimestamp` of the history
-  row where `hstToStatus` is `Closed`.
+- `averageTurnaroundDays` is the average of (closed date − `ncrCreatedAt`) in
+  days, rounded to 1 decimal, over closed NCRs only. The closed date is the
+  `hstTimestamp` of the history row where `hstToStatus` is `Closed`.
+  It is `null` when there are no closed NCRs yet (the page shows a dash).
 
 ### Errors
 
