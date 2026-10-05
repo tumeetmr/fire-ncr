@@ -2,7 +2,27 @@ import { db } from "./index.js";
 
 
 // == Access Methods for NCR DB
-
+const ncr_defaults = {
+    ncrNumber: "2026-000", 
+    ncrIsoDocumentId: 1,
+    ncrProcessType: "Supplier or Rec-Insp",
+    ncrSupplierId: 1,
+    ncrProductId: 1,
+    ncrPOProductionNo: "PO-0000",
+    ncrSalesOrderNo: "SO-0000",
+    ncrQuantityReceived: 1,
+    ncrQuantityDefective: 1,
+    ncrDefectDescription: "Placeholder NCR",
+    ncrItemMarked: 0,
+    ncrEngineeringRequired: 0,
+    ncrQualityUserId: 1,
+    ncrQualityDate: "2026-01-01",
+    ncrStatus: "Active",
+    ncrCreatedAt: "2026-01-01T00:00:00Z",
+    ncrCreatedByUserId: 1,
+    ncrUpdatedAt: "2026-01-01T00:00:00Z",
+    ncrUpdatedByUserId: 1,
+};
 // == Stage is not a column — it is the hstToStage of the newest history row that has one
 const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
                     WHERE hstNCRId = ncr.Id AND hstToStage IS NOT NULL
@@ -52,18 +72,52 @@ export function getNcrById(id) {
     return db.prepare(sql).get({ id });
 }
 
-// == INSERTS a NCR into the DB takes a NCR object (keys match the ncr columns) and returns the last inserted row id
-export function InsertNcr(ncr) {
-    const sql = `INSERT INTO ncr (ncrNumber, ncrIsoDocumentId, ncrProcessType, ncrSupplierId, ncrProductId, ncrPOProductionNo, ncrSalesOrderNo, ncrQuantityReceived, ncrQuantityDefective, ncrDefectDescription, ncrItemMarked, ncrEngineeringRequired, ncrQualityUserId, ncrQualityDate, ncrStatus, ncrCreatedAt, ncrCreatedByUserId, ncrUpdatedAt, ncrUpdatedByUserId)
-                 VALUES (@ncrNumber, @ncrIsoDocumentId, @ncrProcessType, @ncrSupplierId, @ncrProductId, @ncrPOProductionNo, @ncrSalesOrderNo, @ncrQuantityReceived, @ncrQuantityDefective, @ncrDefectDescription, @ncrItemMarked, @ncrEngineeringRequired, @ncrQualityUserId, @ncrQualityDate, @ncrStatus, @ncrCreatedAt, @ncrCreatedByUserId, @ncrUpdatedAt, @ncrUpdatedByUserId)`;
-    const result = db.prepare(sql).run(ncr);
-    return result.lastInsertRowid;
+// == Used when building to generate a New NCR number (UNQIUE)
+export function getNextNcrNumber() {
+    const year = new Date().getUTCFullYear();
+    const lastNumber = GetLastNumberForYear(year);
+    const nextSequence = lastNumber ? Number(lastNumber.split("-")[1]) + 1 : 1;
+    return `${year}-${String(nextSequence).padStart(3, "0")}`;
 }
 
-// == Updates an Existsing NCR takes a NCR object (keys match the ncr columns) as a argument and returns the number of rows updated
-export function UpdateNcr(id, ncr) {
-    const sql = `UPDATE ncr SET ncrProcessType = @ncrProcessType, ncrSupplierId = @ncrSupplierId, ncrProductId = @ncrProductId, ncrPOProductionNo = @ncrPOProductionNo, ncrSalesOrderNo = @ncrSalesOrderNo, ncrQuantityReceived = @ncrQuantityReceived, ncrQuantityDefective = @ncrQuantityDefective, ncrDefectDescription = @ncrDefectDescription, ncrItemMarked = @ncrItemMarked, ncrEngineeringRequired = @ncrEngineeringRequired, ncrQualityUserId = @ncrQualityUserId, ncrQualityDate = @ncrQualityDate, ncrStatus = @ncrStatus, ncrUpdatedAt = @ncrUpdatedAt, ncrUpdatedByUserId = @ncrUpdatedByUserId WHERE Id = @id`;
-    const result = db.prepare(sql).run({ ...ncr, id });
+// == Inserts an NCR using schema-matched values and returns its row id
+export function InsertNcr(ncrData = {}) {
+    const sql = `INSERT INTO ncr (ncrNumber, ncrIsoDocumentId, ncrProcessType, ncrSupplierId, ncrProductId, ncrPOProductionNo, ncrSalesOrderNo, ncrQuantityReceived, ncrQuantityDefective, ncrDefectDescription, ncrItemMarked, ncrEngineeringRequired, ncrQualityUserId, ncrQualityDate, ncrStatus, ncrCreatedAt, ncrCreatedByUserId, ncrUpdatedAt, ncrUpdatedByUserId)
+                 VALUES (@ncrNumber, @ncrIsoDocumentId, @ncrProcessType, @ncrSupplierId, @ncrProductId, @ncrPOProductionNo, @ncrSalesOrderNo, @ncrQuantityReceived, @ncrQuantityDefective, @ncrDefectDescription, @ncrItemMarked, @ncrEngineeringRequired, @ncrQualityUserId, @ncrQualityDate, @ncrStatus, @ncrCreatedAt, @ncrCreatedByUserId, @ncrUpdatedAt, @ncrUpdatedByUserId)`;
+    if(Object.keys(ncrData).length === 0){
+        return db.prepare(sql).run(ncr_defaults)
+    }
+    // == ADD VALIDATION FOR NON EXISTSTANT TABLES
+
+    return db.prepare(sql).run(ncrData)
+}
+
+// == Updates Exisiting NCR if None updates nothing
+export function UpdateNcr(id, ncrData = {}) {
+
+    const sql = `UPDATE ncr SET ncrProcessType = @ncrProcessType, 
+    ncrSupplierId = @ncrSupplierId, 
+    ncrProductId = @ncrProductId,
+    ncrPOProductionNo = @ncrPOProductionNo, 
+    ncrSalesOrderNo = @ncrSalesOrderNo, 
+    ncrQuantityReceived = @ncrQuantityReceived, 
+    ncrQuantityDefective = @ncrQuantityDefective, 
+    ncrDefectDescription = @ncrDefectDescription, 
+    ncrItemMarked = @ncrItemMarked, 
+    ncrEngineeringRequired = @ncrEngineeringRequired, 
+    ncrQualityUserId = @ncrQualityUserId, 
+    ncrQualityDate = @ncrQualityDate, 
+    ncrStatus = @ncrStatus, 
+    ncrUpdatedAt = @ncrUpdatedAt, 
+    ncrUpdatedByUserId = 
+    @ncrUpdatedByUserId 
+    WHERE Id = @id`;
+
+    if(Object.keys(ncrData) === 0){
+        return "No Data";
+    }
+    let result = db.prepare(sql).run(ncrData)
+
     return result.changes;
 }
 
@@ -74,3 +128,5 @@ export function GetLastNumberForYear(year) {
     const result = db.prepare(sql).get({ year: String(year) });
     return result ? result.ncrNumber : null;
 }
+
+console.log(InsertNcr());
