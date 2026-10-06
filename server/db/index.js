@@ -6,7 +6,11 @@ import { fileURLToPath } from "node:url"
 
 
 const here = path.dirname(fileURLToPath(import.meta.url)); // == Determines where to save DB file
-const dbFile = path.join(here, "firencr.sqlite"); // == Names the DB file
+// == Names the DB file. Vercel only allows writing to /tmp, so the DB lives there when deployed
+// == (/tmp is temporary: data resets on cold starts and redeploys)
+// == DB_FILE overrides it (the tests use ":memory:" so they never touch the real file)
+const dbFile = process.env.DB_FILE
+	?? (process.env.VERCEL ? "/tmp/firencr.sqlite" : path.join(here, "firencr.sqlite"));
 
 export const db = new Database(dbFile); // == Creates a new DB Object
 db.pragma("foreign_keys = ON");

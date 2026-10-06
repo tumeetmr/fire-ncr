@@ -69,55 +69,57 @@ served from `http://localhost:3000` so browser requests to `/api/...` work.
 
 ```text
 Fire-NCR/
-├── index.html                         # Dashboard entry page
+├── server.js                          # Vercel entrypoint (loads server/app.js)
 ├── package.json                       # npm scripts and dependencies
 ├── package-lock.json                  # Locked dependency versions
 ├── README.md                          # Project setup and development guide
 ├── .gitignore                         # Ignored local/generated files
 │
-├── assets/
-│   └── images/
-│       ├── crossfire-logo.png
-│       ├── crossfire-logo-transparent.png
-│       └── team-logo.png
-│
-├── pages/
-│   ├── ncr-create.html                # Create an NCR
-│   ├── ncr-details.html               # View one NCR
-│   ├── ncr-edit.html                  # Edit an NCR
-│   ├── ncr-history.html               # Browse NCR history
-│   └── help.html                      # User help page
-│
-├── css/
-│   ├── main.css                       # Shared CSS entry point
-│   ├── variables.css                  # Shared design values
-│   ├── base.css                       # Base element styles
-│   ├── layout.css                     # Shared page layout
-│   ├── components.css                 # Reusable UI components
-│   ├── print.css                      # Print styles
-│   └── pages/
-│       ├── dashboard.css
-│       ├── ncr-form.css
-│       └── ncr-details.css
-│
-├── js/
-│   ├── app.js                         # Shared frontend initialization
-│   ├── components/
-│   │   ├── navigation.js
-│   │   └── notifications.js
+├── public/                            # Website files (served by Vercel's CDN)
+│   ├── index.html                         # Dashboard entry page
+│   ├── assets/
+│   │   └── images/
+│   │       ├── crossfire-logo.png
+│   │       ├── crossfire-logo-transparent.png
+│   │       └── team-logo.png
+│   │
 │   ├── pages/
-│   │   ├── dashboard.js
-│   │   ├── ncr-details.js
-│   │   ├── ncr-form.js
-│   │   └── ncr-history.js
-│   ├── services/
-│   │   ├── ncr-service.js
-│   │   └── storage-service.js
-│   ├── data/
-│   │   └── mock-data.js
-│   └── utils/
-│       ├── formatters.js
-│       └── validation.js
+│   │   ├── ncr-create.html                # Create an NCR
+│   │   ├── ncr-details.html               # View one NCR
+│   │   ├── ncr-edit.html                  # Edit an NCR
+│   │   ├── ncr-history.html               # Browse NCR history
+│   │   └── help.html                      # User help page
+│   │
+│   ├── css/
+│   │   ├── main.css                       # Shared CSS entry point
+│   │   ├── variables.css                  # Shared design values
+│   │   ├── base.css                       # Base element styles
+│   │   ├── layout.css                     # Shared page layout
+│   │   ├── components.css                 # Reusable UI components
+│   │   ├── print.css                      # Print styles
+│   │   └── pages/
+│   │       ├── dashboard.css
+│   │       ├── ncr-form.css
+│   │       └── ncr-details.css
+│   │
+│   ├── js/
+│   │   ├── app.js                         # Shared frontend initialization
+│   │   ├── components/
+│   │   │   ├── navigation.js
+│   │   │   └── notifications.js
+│   │   ├── pages/
+│   │   │   ├── dashboard.js
+│   │   │   ├── ncr-details.js
+│   │   │   ├── ncr-form.js
+│   │   │   └── ncr-history.js
+│   │   ├── services/
+│   │   │   ├── ncr-service.js
+│   │   │   └── storage-service.js
+│   │   ├── data/
+│   │   │   └── mock-data.js
+│   │   └── utils/
+│   │       ├── formatters.js
+│   │       └── validation.js
 │
 ├── server/
 │   ├── app.js                         # Fastify server and static files

@@ -8,20 +8,20 @@ import lookupRoutes from "./routes/lookups.js";
 import statsRoutes from "./routes/stats.js";
 import { ok, fail } from "./lib/respond.js";
 
-// server/app.js lives one level down, so the repo root is the parent folder
+// On Vercel the database starts empty on every cold start, so fill it with the sample data
+// (seed.js seeds on import and skips if NCRs already exist)
+if (process.env.VERCEL) {
+  await import("./db/seed.js");
+}
+
+// The website files live in public/ (one level up from server/).
+// On Vercel, public/ is served by the CDN; locally, this plugin serves it.
 const here = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.join(here, "..");
+const publicRoot = path.join(here, "..", "public");
 
 const app = Fastify({ logger: true });
 
-// Only the website files are public — never server/, docs/, node_modules or the .sqlite file
-const publicDirs = ["/pages/", "/css/", "/js/", "/assets/"];
-
-app.register(fastifyStatic, {
-  root: repoRoot,
-  allowedPath: (pathName) =>
-    pathName === "/" || pathName === "/index.html" || publicDirs.some((dir) => pathName.startsWith(dir)),
-});
+app.register(fastifyStatic, { root: publicRoot });
 
 app.get("/api/health", async () => {
   return ok(null);
