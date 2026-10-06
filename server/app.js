@@ -1,4 +1,3 @@
-import Fastify from "fastify";
 import "./db/index.js"
 import fastifyStatic from "@fastify/static";
 import path from "node:path";
@@ -19,27 +18,23 @@ if (process.env.VERCEL) {
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicRoot = path.join(here, "..", "public");
 
-const app = Fastify({ logger: true });
+// Adds everything to the Fastify instance that server.js creates.
+export default async function registerApp(app) {
+  app.register(fastifyStatic, { root: publicRoot });
 
-app.register(fastifyStatic, { root: publicRoot });
+  app.get("/api/health", async () => {
+    return ok(null);
+  });
 
-app.get("/api/health", async () => {
-  return ok(null);
-});
+  // Catch-all: any crash answers with JSON instead of an HTML error page.
+  // The real error goes to our terminal; the browser only gets a short message
+  // (never send the raw error — it can leak file paths).
+  app.setErrorHandler((error, request, reply) => {
+    request.log.error(error);
+    reply.status(500).send(fail({ server: "Something went wrong" }));
+  });
 
-// Catch-all: any crash answers with JSON instead of an HTML error page.
-// The real error goes to our terminal; the browser only gets a short message
-// (never send the raw error — it can leak file paths).
-app.setErrorHandler((error, request, reply) => {
-  request.log.error(error);
-  reply.status(500).send(fail({ server: "Something went wrong" }));
-});
-
-app.register(ncrRoutes);
-app.register(lookupRoutes);
-app.register(statsRoutes);
-
-app.listen({ port: 3000 }, (err, address) => {
-  if (err) { console.error(err); process.exit(1); }
-  console.log(`Server running at ${address}`);
-});
+  app.register(ncrRoutes);
+  app.register(lookupRoutes);
+  app.register(statsRoutes);
+}

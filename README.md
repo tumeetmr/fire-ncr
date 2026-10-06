@@ -70,7 +70,7 @@ served from `http://localhost:3000` so browser requests to `/api/...` work.
 
 ```text
 Fire-NCR/
-├── server.js                          # Vercel entrypoint (loads server/app.js)
+├── server.js                          # Entrypoint: creates Fastify, registers server/app.js
 ├── package.json                       # npm scripts and dependencies
 ├── package-lock.json                  # Locked dependency versions
 ├── README.md                          # Project setup and development guide
