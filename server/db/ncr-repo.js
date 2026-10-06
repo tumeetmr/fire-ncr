@@ -128,5 +128,3 @@ export function GetLastNumberForYear(year) {
     const result = db.prepare(sql).get({ year: String(year) });
     return result ? result.ncrNumber : null;
 }
-
-console.log(InsertNcr());

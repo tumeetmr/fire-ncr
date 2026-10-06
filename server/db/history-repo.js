@@ -37,4 +37,3 @@ export function listHistoryForNCR(ncrid) {
     }));
 }
 
-console.log(listHistoryForNCR(1));
