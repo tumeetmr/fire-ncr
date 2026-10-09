@@ -95,23 +95,16 @@ export function InsertNcr(ncrData = {}) {
 // == Updates Exisiting NCR if None updates nothing
 export function UpdateNcr(id, ncrData = {}) {
 
-    const sql = `UPDATE ncr SET ncrProcessType = @ncrProcessType, 
-    ncrSupplierId = @ncrSupplierId, 
-    ncrProductId = @ncrProductId,
-    ncrPOProductionNo = @ncrPOProductionNo, 
-    ncrSalesOrderNo = @ncrSalesOrderNo, 
-    ncrQuantityReceived = @ncrQuantityReceived, 
-    ncrQuantityDefective = @ncrQuantityDefective, 
-    ncrDefectDescription = @ncrDefectDescription, 
-    ncrItemMarked = @ncrItemMarked, 
-    ncrEngineeringRequired = @ncrEngineeringRequired, 
-    ncrQualityUserId = @ncrQualityUserId, 
-    ncrQualityDate = @ncrQualityDate, 
-    ncrStatus = @ncrStatus, 
-    ncrUpdatedAt = @ncrUpdatedAt, 
-    ncrUpdatedByUserId = 
-    @ncrUpdatedByUserId 
-    WHERE Id = @id`;
+    const keys = Object.keys(ncrData).filter(k => Object.keys(ncr_defaults).includes(k)) // Filters based on ncr_defaults if none returns Error
+
+    if(keys.length === 0){
+        return {"OK" : false, "Data" : "No Keys Match Supported"}
+    }
+
+    const UpdateClause = keys.map(k => `${k} = @${k}`).join(', ') // == Creates Dynamic Query from taken Data
+
+    const sql = `UPDATE ncr SET ${UpdateClause}
+    WHERE Id = ${id}`;
 
     if(Object.keys(ncrData) === 0){
         return "No Data";
@@ -129,4 +122,3 @@ export function GetLastNumberForYear(year) {
     return result ? result.ncrNumber : null;
 }
 
-console.log(InsertNcr());

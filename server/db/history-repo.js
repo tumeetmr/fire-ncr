@@ -36,5 +36,3 @@ export function listHistoryForNCR(ncrid) {
         user: userId === null ? null : { Id: userId, usrFirstName, usrLastName },
     }));
 }
-
-console.log(listHistoryForNCR(1));
