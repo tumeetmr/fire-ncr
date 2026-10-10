@@ -56,3 +56,48 @@
         opacity: 0.5;
         cursor: not-allowed;
     }
+
+
+
+    /* Table styling */
+    .ncr-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .ncr-table th,
+    .ncr-table td {
+        padding: var(--space-2);
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+    }
+
+    /* Keep the table header visible while scrolling */
+    .ncr-table thead th {
+        position: sticky;
+        top: 0;
+        background: var(--surface);
+        z-index: 1;
+    }
+
+    /* Highlight a row when the mouse is over it */
+    .ncr-table tbody tr:hover {
+        background: var(--page-bg);
+    }
+
+    /* Make sortable column headers look clickable */
+    .ncr-table th.sortable {
+        cursor: pointer;
+    }
+
+    .ncr-table th.sortable:hover {
+        color: var(--navy);
+    }
+
+    /* Empty table message */
+    .ncr-table .empty-state {
+        text-align: center;
+        color: var(--text-muted);
+        padding: var(--space-4);
+    }
