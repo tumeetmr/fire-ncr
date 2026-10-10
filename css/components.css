@@ -56,3 +56,47 @@
         opacity: 0.5;
         cursor: not-allowed;
     }
+
+
+    /* Form field layout */
+    .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+    }
+
+    /* Required fields */
+    .form-field.is-required input {
+        background: var(--field-required);
+    }
+
+    .form-field.is-required label::after {
+        content: " *";
+        color: var(--error);
+    }
+
+    /* Optional fields */
+    .form-field.is-optional input {
+        background: var(--field-optional);
+    }
+
+    /* Read-only fields */
+    .form-field.is-readonly input {
+        background: var(--field-readonly);
+    }
+
+    /* Error fields */
+    .form-field.has-error input {
+        border: 2px solid var(--error);
+    }
+
+    .form-field .error {
+        color: var(--error);
+        font-size: 12px;
+    }
+
+    /* Helper text */
+    .form-field .helper-text {
+        color: var(--text-muted);
+        font-size: 12px;
+    }
