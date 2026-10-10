@@ -25,7 +25,7 @@ check each one:
 
 ```sh
 git --version      # any version is fine
-node --version     # must say v20 or higher
+node --version     # must say v22 or higher (LTS)
 gh --version       # the GitHub command-line tool
 ```
 

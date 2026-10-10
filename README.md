@@ -34,7 +34,7 @@ their frontend pages.
 Install these tools before working on the project:
 
 - Git
-- Node.js 20 or newer
+- Node.js v22 or higher (LTS)
 - npm, included with Node.js
 - GitHub CLI (`gh`) for the team workflow
 
@@ -46,6 +46,10 @@ node --version
 npm --version
 gh --version
 ```
+
+> **Note:** Keep your working copy outside OneDrive/iCloud folders (for example,
+> clone it into `~/code/Fire-NCR`). Cloud syncing can lock the SQLite database
+> file while the server is using it.
 
 ## Run locally
 

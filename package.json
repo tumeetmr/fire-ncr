@@ -2,7 +2,7 @@
   "name": "fire-ncr",
   "version": "1.0.0",
   "description": "A non-conformance report (NCR) project built with plain HTML, CSS, and JavaScript. The planned pages support creating, viewing, editing, and browsing reports.",
-  "main": "index.js",
+  "main": "server/app.js",
   "directories": {
     "doc": "docs"
   },
@@ -19,6 +19,9 @@
   "author": "",
   "license": "ISC",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "@fastify/static": "^10.1.5",
     "better-sqlite3": "^13.0.3",
