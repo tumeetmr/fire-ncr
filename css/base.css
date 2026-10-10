@@ -1,0 +1,36 @@
+/* Apply consistent sizing to all elements and their pseudo-elements */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* Set the default styles for the whole page */
+body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--text);
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 14px;
+}
+
+/* Set the standard size for main page headings */
+h1 {
+    font-size: 24px;
+}
+
+/* Set the standard size for section headings */
+h2 {
+    font-size: 18px;
+}
+
+/* Use the shared sky blue colour for links */
+a {
+    color: var(--sky);
+}
+
+/* Show a visible outline when an element receives keyboard focus */
+:focus-visible {
+    outline: 2px solid var(--sky);
+    outline-offset: 2px;
+}
