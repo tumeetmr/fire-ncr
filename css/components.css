@@ -1,0 +1,58 @@
+
+/* Shared styles for all buttons */
+.button-primary,
+.button-secondary,
+.button-danger {
+    /* Keep buttons at least 40px tall */
+    min-height: 40px;
+    /* Use the project's shared spacing and rounded corners */
+    padding: var(--space-3);
+    border-radius: var(--radius);
+    /* Make the text easy to read */
+    font: inherit;
+    cursor: pointer;
+}
+
+/* Primary button: navy background and white text */
+.button-primary {
+    background: var(--navy);
+    color: white;
+    border: 1px solid var(--navy);
+}
+
+/* Secondary button: white background and navy border */
+.button-secondary {
+    background: white;
+    color: var(--navy);
+    border: 1px solid var(--navy);
+}
+
+/* Danger button: white background and red border */
+.button-danger {
+    background: white;
+    color: var(--error);
+    border: 1px solid var(--error);
+}
+
+    /* Make it obvious when the mouse is over a button */
+    .button-primary:hover,
+    .button-secondary:hover,
+    .button-danger:hover {
+        filter: brightness(0.92);
+    }
+
+    /* Show a visible outline when using the keyboard */
+    .button-primary:focus-visible,
+    .button-secondary:focus-visible,
+    .button-danger:focus-visible {
+        outline: 2px solid var(--sky);
+        outline-offset: 2px;
+    }
+
+    /* Make the disabled buttons look unavailable and prevent clicking */
+    .button-primary:disabled,
+    .button-secondary:disabled,
+    .button-danger:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
