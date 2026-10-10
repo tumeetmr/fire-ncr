@@ -8,17 +8,26 @@ through a browser instead of maintaining them in Excel.
 
 ## Current status
 
-The repository currently contains:
+This checkout contains a working Node.js/Fastify backend prototype and a
+partially started frontend.
 
-- A Node.js backend using Fastify.
-- A SQLite database schema, database connection, repository, and seed script.
-- Prototype API routes for NCRs, lookups, and dashboard statistics.
-- Frontend page, CSS, and JavaScript files that are still starter scaffolding.
-- Project requirements, data model, API contract, and team workflow documents.
+The backend currently includes:
 
-The API route files still contain prototype or sample responses in places. The
-frontend pages and shared styles/scripts need to be implemented against the API
-contract in [docs/api-contract.md](docs/api-contract.md).
+- A Fastify server that serves the repository and exposes the API.
+- A SQLite schema and database connection.
+- Database repositories for NCRs, lookups, history, and dashboard statistics.
+- A seed script with sample NCR data.
+- API routes for health checks, NCRs, lookups, and statistics.
+
+The frontend currently includes a designed dashboard/landing page in
+`index.html`, API client/service helpers, and page files for the planned NCR
+workflows. Several page, CSS, and JavaScript files are still scaffolding.
+
+The NCR list and dashboard statistic routes read from the database. Some NCR
+create, update, and section-submission behavior is still marked TODO in
+`server/routes/ncrs.js`. Check
+[docs/api-contract.md](docs/api-contract.md) before implementing those routes or
+their frontend pages.
 
 ## Requirements
 
@@ -56,24 +65,30 @@ The development watcher is also available:
 npm run dev
 ```
 
-To populate the local database with the seed data:
+To populate the local SQLite database with the sample records:
 
 ```sh
 npm run seed
 ```
 
-Do not open the HTML files by double-clicking them. The application needs to be
-served from `http://localhost:3000` so browser requests to `/api/...` work.
+The server uses port `3000`. Do not open the HTML files by double-clicking
+them; the browser must load the application from the server so requests to
+`/api/...` work.
 
 ## Project structure
 
 ```text
 Fire-NCR/
-├── index.html                         # Dashboard entry page
+├── index.html                         # Dashboard/landing page
 ├── package.json                       # npm scripts and dependencies
 ├── package-lock.json                  # Locked dependency versions
 ├── README.md                          # Project setup and development guide
+├── requests.http                      # Quick API checks for REST Client
 ├── .gitignore                         # Ignored local/generated files
+│
+├── .github/
+│   └── workflows/
+│       └── update-wbs.yml             # WBS update automation
 │
 ├── assets/
 │   └── images/
@@ -97,6 +112,7 @@ Fire-NCR/
 │   ├── print.css                      # Print styles
 │   └── pages/
 │       ├── dashboard.css
+│       ├── landing.css
 │       ├── ncr-form.css
 │       └── ncr-details.css
 │
@@ -107,11 +123,13 @@ Fire-NCR/
 │   │   └── notifications.js
 │   ├── pages/
 │   │   ├── dashboard.js
+│   │   ├── landing.js
 │   │   ├── ncr-details.js
 │   │   ├── ncr-form.js
 │   │   └── ncr-history.js
 │   ├── services/
-│   │   ├── ncr-service.js
+│   │   ├── api-client.js              # Fetch wrapper for API requests
+│   │   ├── ncr-service.js             # NCR API operations
 │   │   └── storage-service.js
 │   ├── data/
 │   │   └── mock-data.js
@@ -125,13 +143,19 @@ Fire-NCR/
 │   │   ├── lookups.js
 │   │   ├── ncrs.js
 │   │   └── stats.js
-│   ├── db/                            # SQLite database code
-│   │   ├── index.js
+│   ├── db/                            # SQLite database and repositories
+│   │   ├── index.js                   # Opens DB and applies schema
+│   │   ├── history-repo.js
+│   │   ├── lookup-repo.js
 │   │   ├── ncr-repo.js
 │   │   ├── schema.sql
-│   │   └── seed.js
-│   └── lib/                           # Shared backend helpers
-│       └── respond.js
+│   │   ├── seed.js
+│   │   └── stats-repo.js
+│   └── lib/
+│       └── respond.js                 # Shared API response helpers
+│
+├── scripts/
+│   └── generate-wbs.py                # Generates docs/wbs.xlsx
 │
 └── docs/
     ├── requirements.md                # Product requirements
@@ -139,49 +163,58 @@ Fire-NCR/
     ├── api-contract.md                # Frontend/backend API contract
     ├── how-we-work.md                 # Full team workflow
     ├── team-workflow.md               # Branch and pull request rules
+    ├── wbs.xlsx                      # Work breakdown structure
     ├── images/                        # ERD diagrams
     └── crossfire/                     # Source reference documents
 ```
 
-The database file is created automatically at `server/db/firencr.sqlite` when
-the database module runs. It is ignored by Git and must not be committed.
+The SQLite file is created automatically at
+`server/db/firencr.sqlite` when the database module runs. It is ignored by
+Git through `*.sqlite` and must not be committed.
 
 ## Application flow
 
-The intended flow is:
+The intended request flow is:
 
 ```text
 Browser page
     -> fetch('/api/...')
     -> Fastify route in server/routes/
-    -> database/repository code in server/db/
+    -> repository in server/db/
     -> SQLite database
 ```
 
-Use the API response format documented in
-[docs/api-contract.md](docs/api-contract.md):
+Use the field names and rules in
+[docs/data-model.md](docs/data-model.md), and use the request and response
+shapes in [docs/api-contract.md](docs/api-contract.md).
+
+Successful responses use:
 
 ```json
 { "ok": true, "data": {} }
 ```
 
-Errors use the same top-level shape with an `errors` object:
+Errors use:
 
 ```json
 { "ok": false, "errors": { "_form": "A helpful message" } }
 ```
 
-The main API endpoints are:
+## API endpoints
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
+| `GET` | `/api/health` | Check that the server is running. |
 | `GET` | `/api/ncrs` | List NCRs with optional filters. |
 | `GET` | `/api/ncrs/:id` | Get one NCR and its details. |
 | `POST` | `/api/ncrs` | Create an NCR. |
 | `PATCH` | `/api/ncrs/:id/sections/:section` | Save a section. |
 | `POST` | `/api/ncrs/:id/sections/:section/submit` | Submit a section. |
-| `GET` | `/api/lookups` | Get dropdown and fixed-list values. |
+| `GET` | `/api/lookups` | Get suppliers, products, users, and fixed lists. |
 | `GET` | `/api/stats` | Get dashboard statistics. |
+
+The API routes are prototype work. In particular, inspect the TODO comments in
+`server/routes/ncrs.js` before relying on create, update, or submit behavior.
 
 ## Where code belongs
 
@@ -193,7 +226,7 @@ The main API endpoints are:
 - Put validation and formatting helpers in `js/utils/`.
 - Put Fastify route handlers in `server/routes/`.
 - Put database access and repository logic in `server/db/`.
-- Put reusable backend response/helpers in `server/lib/`.
+- Put reusable backend response helpers in `server/lib/`.
 - Put requirements and technical decisions in `docs/`.
 
 Keep frontend code separate from backend code. Page scripts should call frontend
@@ -210,6 +243,8 @@ not query or modify the browser DOM.
 - Put shared design values in `css/variables.css`.
 - Import shared styles through `css/main.css`.
 - Keep page-specific styles in `css/pages/`.
+- Use `js/services/api-client.js` for requests instead of calling `fetch`
+  directly throughout page scripts.
 
 ## Backend and data conventions
 
@@ -220,6 +255,7 @@ not query or modify the browser DOM.
 - Do not commit `node_modules` or `*.sqlite` files.
 - Keep the server on port `3000` during development so all team members use
   the same browser origin.
+- Use `requests.http` for quick manual API checks after starting the server.
 
 ## Team workflow
 
@@ -263,5 +299,6 @@ There is no automated test script configured yet. At minimum:
 - Check the browser console for errors.
 - Test valid input, invalid input, and missing required values.
 - Check the relevant API request and response in the browser Network tab.
+- Use `requests.http` for relevant endpoint checks.
 - Test keyboard navigation, visible focus, labels, and narrow layouts.
 - Confirm the pull request has been reviewed and approved.
