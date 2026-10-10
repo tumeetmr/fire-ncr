@@ -1,0 +1,42 @@
+
+/* Main page frame using CSS Grid */
+.app {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    grid-template-rows: 56px 1fr;
+    grid-template-areas:
+        "topbar topbar"
+        "sidebar content";
+    min-height: 100vh;
+}
+
+/* Top navigation bar */
+.app__topbar {
+    grid-area: topbar;
+    background: var(--navy);
+    color: white;
+}
+
+/* Sidebar navigation */
+.app__sidebar {
+    grid-area: sidebar;
+    background: var(--page-bg);
+    border-right: 1px solid var(--border);
+}
+
+/* Main page content */
+.app__content {
+    grid-area: content;
+    padding: var(--space-4);
+}
+
+/* Stack the sidebar above the content on smaller screens */
+@media (max-width: 900px) {
+    .app {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "topbar"
+            "sidebar"
+            "content";
+    }
+}
