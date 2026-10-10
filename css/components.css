@@ -83,7 +83,7 @@
 
     /* Highlight a row when the mouse is over it */
     .ncr-table tbody tr:hover {
-        background: var(--page-bg);
+        background: var(--row-hover);
     }
 
     /* Make sortable column headers look clickable */
