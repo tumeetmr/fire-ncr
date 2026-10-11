@@ -1,0 +1,60 @@
+/* Dashboard page. Phones first: everything in one column. */
+
+/* Title and "New NCR" button; the button drops below the title if
+   there is not enough room */
+.dashboard__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+    .dashboard__header h1 {
+        margin: 0;
+    }
+
+/* Full-width button is easier to tap on a phone */
+.dashboard__header .button-primary {
+    flex: 1 1 100%;
+}
+
+.dashboard__table-section {
+    margin-bottom: var(--space-4);
+}
+
+/* Summary cards: as many columns as fit, at least 150px each */
+.dashboard__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--space-3);
+}
+
+.card {
+    padding: var(--space-3);
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+}
+
+    .card h3 {
+        margin: 0 0 var(--space-2);
+        color: var(--text-muted);
+        font-size: var(--font-size-base);
+        font-weight: var(--font-weight-normal);
+    }
+
+.card__value {
+    margin: 0;
+    color: var(--navy);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+}
+
+/* Wider screens: the button sits beside the title */
+@media (min-width: 600px) {
+    .dashboard__header .button-primary {
+        flex: none;
+    }
+}

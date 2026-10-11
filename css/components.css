@@ -3,14 +3,24 @@
 .button-primary,
 .button-secondary,
 .button-danger {
-    /* Keep buttons at least 40px tall */
-    min-height: 40px;
+    /* Keep buttons big enough to tap on a phone */
+    min-height: var(--touch-target);
     /* Use the project's shared spacing and rounded corners */
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius);
     /* Make the text easy to read */
     font: inherit;
     cursor: pointer;
+}
+
+/* Links styled as buttons, such as "New NCR" */
+a.button-primary,
+a.button-secondary,
+a.button-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
 }
 
 /* Primary button: navy background and white text */
@@ -143,6 +153,21 @@
 
 
 
+    /* Wide tables scroll sideways inside this box on small screens
+       instead of stretching the whole page */
+    .table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+    }
+
+        .table-scroll .ncr-table th,
+        .table-scroll .ncr-table td {
+            white-space: nowrap;
+        }
+
     /* Table styling */
     .ncr-table {
         width: 100%;
@@ -177,6 +202,17 @@
 
     .ncr-table th.sortable:hover {
         color: var(--navy);
+    }
+
+    /* Sort buttons look like plain header text but stay easy to tap */
+    .ncr-table .sort-btn {
+        min-height: var(--touch-target);
+        padding: 0;
+        border: none;
+        background: none;
+        color: inherit;
+        font-weight: var(--font-weight-bold);
+        cursor: pointer;
     }
 
     /* Empty table message */
@@ -278,6 +314,7 @@
     position: fixed;
     bottom: var(--space-3);
     left: var(--space-3);
+    right: var(--space-3);
     max-width: 360px;
     padding: var(--space-3);
     background: var(--surface);

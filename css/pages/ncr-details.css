@@ -1,0 +1,59 @@
+/* NCR details page. Phones first: header pieces stack. */
+
+nav[aria-label="Breadcrumb"] {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-sm);
+}
+
+.page-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+    .page-header h1 {
+        margin: 0;
+    }
+
+    .page-header p {
+        margin: var(--space-1) 0 0;
+        color: var(--text-muted);
+    }
+
+/* Action buttons share the width evenly so they are easy to tap */
+.page-actions {
+    display: flex;
+    gap: var(--space-2);
+    width: 100%;
+}
+
+    .page-actions button {
+        flex: 1;
+    }
+
+#quality-data p {
+    margin: 0 0 var(--space-2);
+}
+
+/* Wider screens: title on the left, status and actions on the right */
+@media (min-width: 700px) {
+    .page-header {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+        .page-header > div:first-child {
+            flex: 1;
+        }
+
+    .page-actions {
+        width: auto;
+    }
+
+        .page-actions button {
+            flex: none;
+        }
+}

@@ -18,6 +18,9 @@
     --field-required: #FFF8C5;
     --field-optional: #E3EDF7;
     --field-readonly: #EEF0F2;
+
+    /* Table colours */
+    --row-hover: #F0F5FA;
     
     /* Status colours */
     --error: #C62828;
@@ -49,4 +52,10 @@
     --border-width: 1px;
     --accent-width: 4px;
     --focus-ring-width: 2px;
+
+    /* Smallest comfortable size for anything tapped on a touch screen */
+    --touch-target: 44px;
+
+    /* Phones zoom in on form fields with text smaller than 16px */
+    --font-size-input: 16px;
 }
