@@ -1,3 +1,3 @@
-import { renderNavigation } from "./components/navigation.js";
+import { renderNavigation } from "../components/navigation.js";
 
 renderNavigation();

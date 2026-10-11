@@ -11,7 +11,7 @@ export function renderNavigation() {
 
         <nav class="app__sidebar" aria-label="Main navigation">
             <a href="#main" class="skip-link">Skip to main content</a>
-            <a href="/index.html">Dashboard</a>
+            <a href="/pages/dashboard.html">Dashboard</a>
             <a href="/pages/ncr-history.html">NCR list</a>
             <a href="/pages/ncr-create.html">New NCR</a>
             <a href="/pages/help.html">Help</a>
