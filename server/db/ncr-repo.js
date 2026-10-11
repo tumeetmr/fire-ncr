@@ -92,24 +92,40 @@ export function InsertNcr(ncrData = {}) {
     return db.prepare(sql).run(ncrData)
 }
 
-// == Updates Exisiting NCR if None updates nothing
-export function UpdateNcr(id, ncrData = {}) {
+// == Audit columns the server sets itself, never taken from ncrData
+const ncr_audit_keys = ["ncrCreatedAt", "ncrCreatedByUserId", "ncrUpdatedAt", "ncrUpdatedByUserId"];
 
-    const keys = Object.keys(ncrData).filter(k => Object.keys(ncr_defaults).includes(k)) // Filters based on ncr_defaults if none returns Error
+// == Updates an existing NCR and returns the number of changed rows (0 when there is nothing to update)
+export function UpdateNcr(id, ncrData = {}, userId) {
 
-    if(keys.length === 0){
-        return {"OK" : false, "Data" : "No Keys Match Supported"}
+    // == Only keep known columns, minus the audit ones
+    const keys = Object.keys(ncrData).filter(k => k in ncr_defaults && !ncr_audit_keys.includes(k))
+
+    if(isNaN(id)){
+        return {"ok" : false, "errors" : {"UpdateError" : "ID must be a number"}};
     }
 
-    const UpdateClause = keys.map(k => `${k} = @${k}`).join(', ') // == Creates Dynamic Query from taken Data
+    // == Determines if the Object has Any keys if none return
+    if(keys.length === 0){
+        return {"ok" : false, "errors" : {"UpdateError" : "Cannot Update NCR Fields Missing"}};
+    }
+
+    // == Finds and Picks from the ncrData object based on the keys found 
+    const picked = Object.fromEntries(keys.map(k => [k, ncrData[k]]))
+
+    console.log(picked)
+
+    // == ADDED: Audit tracking as required
+    picked.ncrUpdatedAt = new Date().toISOString();
+    picked.ncrUpdatedByUserId = Number(userId);
+
+    const UpdateClause = Object.keys(picked).map(k => `${k} = @${k}`).join(', ') // == Creates Dynamic Query from picked Data
 
     const sql = `UPDATE ncr SET ${UpdateClause}
-    WHERE Id = ${id}`;
+    WHERE Id = @Id`;
 
-    if(Object.keys(ncrData) === 0){
-        return "No Data";
-    }
-    let result = db.prepare(sql).run(ncrData)
+    // == FIXED: Removed SQL Injection Code and replaced with proper usage
+    const result = db.prepare(sql).run({ ...picked, Id: Number(id) })
 
     return result.changes;
 }
@@ -121,4 +137,3 @@ export function GetLastNumberForYear(year) {
     const result = db.prepare(sql).get({ year: String(year) });
     return result ? result.ncrNumber : null;
 }
-
