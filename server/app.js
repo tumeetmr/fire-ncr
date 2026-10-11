@@ -39,7 +39,12 @@ app.register(ncrRoutes);
 app.register(lookupRoutes);
 app.register(statsRoutes);
 
-app.listen({ port: 3000 }, (err, address) => {
-  if (err) { console.error(err); process.exit(1); }
-  console.log(`Server running at ${address}`);
-});
+// On Vercel, api/index.js hands requests to the app, so we only listen locally
+if (!process.env.VERCEL) {
+  app.listen({ port: 3000 }, (err, address) => {
+    if (err) { console.error(err); process.exit(1); }
+    console.log(`Server running at ${address}`);
+  });
+}
+
+export default app;
