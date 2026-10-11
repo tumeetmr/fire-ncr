@@ -15,3 +15,18 @@ export function quantitiesAreValid(received, defective) {
   if (r < 0 || d < 0) return false;
   return d <= r;
 }
+
+
+
+export const REQUIRED_FIELDS = {
+  quality: [
+    "ncrNumber", "ncrIsoDocumentId", "ncrProcessType", "ncrProductId",
+    "ncrPOProductionNo", "ncrSalesOrderNo", "ncrQuantityReceived",
+    "ncrQuantityDefective", "ncrDefectDescription", "ncrItemMarked",
+    "ncrEngineeringRequired", "ncrQualityUserId", "ncrQualityDate", "ncrStatus",
+    "ncrCreatedAt", "ncrCreatedByUserId", "ncrUpdatedAt", "ncrUpdatedByUserId"
+  ],
+  engineering: [
+    "engDisposition", "engDispositionSteps", "engEngineerUserId", "engDate"
+  ]
+};
