@@ -152,6 +152,7 @@ out any filter you do not need. Filters combine with AND.
 | `stage` | `?stage=Engineering` | Only NCRs at this stage. |
 | `search` | `?search=acme` | Matches any part of the NCR number, supplier name, product SAP number, product description, PO / Prod. No. or Sales Order No. Upper and lower case are treated the same. |
 | `supplierId` | `?supplierId=3` | Only NCRs for this supplier (`Supplier.Id`). |
+| `processType` | `?processType=WIP%20(Production%20Order)` | `Supplier or Rec-Insp` or `WIP (Production Order)`. |
 | `from` | `?from=2026-01-01` | `ncrQualityDate` on or after this date. |
 | `to` | `?to=2026-12-31` | `ncrQualityDate` on or before this date. |
 | `limit` | `?limit=5` | Return at most this many. Leave it out to get all of them. |
