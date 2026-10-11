@@ -28,3 +28,19 @@ const PROCESS = {
 
 // == Exports Process label same as Sateglabel gets Process if avaliable
 export const processTypeLabel = (k) => PROCESS[k] ?? k;
+
+// == Whole days between two ISO dates (end defaults to now)
+export function daysBetween(startIso, endIso) {
+    if (!startIso) return null;
+    const start = new Date(startIso);
+    const end = endIso ? new Date(endIso) : new Date();
+    return Math.floor((end - start) / 86400000);   // ms in a day
+}
+
+// == Turns a day count into readable words ("1 day", not "1 days")
+export function formatDuration(days) {
+    if (days === null || days === undefined) return "—";
+    if (days === 0) return "Today";
+    if (days === 1) return "1 day";
+    return `${days} days`;
+}
