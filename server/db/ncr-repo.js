@@ -1,6 +1,5 @@
 import { db } from "./index.js";
 
-
 // == Access Methods for NCR DB
 const ncr_defaults = {
     ncrNumber: "2026-000", 
@@ -23,6 +22,7 @@ const ncr_defaults = {
     ncrUpdatedAt: "2026-01-01T00:00:00Z",
     ncrUpdatedByUserId: 1,
 };
+
 // == Stage is not a column — it is the hstToStage of the newest history row that has one
 export const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
                     WHERE hstNCRId = ncr.Id AND hstToStage IS NOT NULL
@@ -44,6 +44,7 @@ export function listNcrs({ status, stage, processType, supplierId, search, from,
                      OR product.prodDescription LIKE @q OR ncr.ncrPOProductionNo LIKE @q OR ncr.ncrSalesOrderNo LIKE @q)`);
         params.q = `%${search}%`;
     }
+
     if (limit) params.limit = Number(limit);
 
     const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,
@@ -87,8 +88,9 @@ export function InsertNcr(ncrData = {}) {
     if(Object.keys(ncrData).length === 0){
         return db.prepare(sql).run(ncr_defaults)
     }
-    // == ADD VALIDATION FOR NON EXISTSTANT TABLES
 
+    // == ADD VALIDATION FOR NON EXISTSTANT TABLES
+    
     return db.prepare(sql).run(ncrData)
 }
 
@@ -113,8 +115,6 @@ export function UpdateNcr(id, ncrData = {}, userId) {
     // == Finds and Picks from the ncrData object based on the keys found 
     const picked = Object.fromEntries(keys.map(k => [k, ncrData[k]]))
 
-    console.log(picked)
-
     // == ADDED: Audit tracking as required
     picked.ncrUpdatedAt = new Date().toISOString();
     picked.ncrUpdatedByUserId = Number(userId);
@@ -129,7 +129,6 @@ export function UpdateNcr(id, ncrData = {}, userId) {
 
     return result.changes;
 }
-
 
 // == Selects Highest NCR Number for a given year, returns null if none found (USED BY TUMEE FOR RANDOM NUMBER GEN)
 export function GetLastNumberForYear(year) {

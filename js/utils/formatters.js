@@ -1,4 +1,3 @@
-
 export function formatDate(iso) {
     if (!iso) return "—";
     const d = new Date(iso);
@@ -8,14 +7,14 @@ export function formatDate(iso) {
 
 // == Formates User name
 export const formatUserName = (u) =>
-  u ? `${u.first_name} ${u.last_name}` : "—";
+  u ? `${u.usrFirstName} ${u.usrLastName}` : "—";
 
 
 // == Defines NCR Stages
 const STAGES = {
   quality: "Quality", engineering: "Engineering",
   operations: "Operations", procurement: "Procurement",
-  closure: "Quality close-out"
+  closure: "Quality Close-out"
 };
 
 // == Exports a StageLebel to be used based on K given if avaliable
