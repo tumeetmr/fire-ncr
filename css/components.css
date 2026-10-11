@@ -185,3 +185,98 @@
         color: var(--text-muted);
         padding: var(--space-4);
     }
+
+
+/* Status badges */
+.badge {
+    display: inline-block;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.badge-active {
+    background: #DCEAF7;
+    color: #173451;
+}
+
+.badge-closed {
+    background: #E8F5E9;
+    color: #2E7D32;
+}
+
+/* Stage chips */
+.chip {
+    display: inline-block;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.chip-quality {
+    background: #4F81BD;
+}
+
+.chip-engineering {
+    background: #9BBB59;
+    color: #182733;
+}
+
+.chip-operations {
+    background: #F79646;
+    color: #182733;
+}
+
+.chip-procurement {
+    background: #7F7F7F;
+}
+
+/* Alert messages */
+.alert {
+    padding: var(--space-3);
+    margin-bottom: var(--space-3);
+    border-radius: var(--radius);
+    border: 1px solid;
+}
+
+.alert-info {
+    background: #E3EDF7;
+    color: #173451;
+    border-color: #5897C9;
+}
+
+.alert-success {
+    background: #E8F5E9;
+    color: #2E7D32;
+    border-color: #2E7D32;
+}
+
+.alert-warning {
+    background: #FFF8C5;
+    color: #664D03;
+    border-color: #D6A800;
+}
+
+.alert-error {
+    background: #FDECEC;
+    color: #C62828;
+    border-color: #C62828;
+}
+
+/* Toast message */
+.toast {
+    position: fixed;
+    bottom: var(--space-3);
+    left: var(--space-3);
+    max-width: 360px;
+    padding: var(--space-3);
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+}
