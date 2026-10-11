@@ -23,13 +23,12 @@ export function insertHistory(row) {
     return result.lastInsertRowid;
 }
 
-
 export function listHistoryForNCR(ncrid) {
     const sql = `SELECT h.*, u.Id AS userId, u.usrFirstName, u.usrLastName
                  FROM ncr_history h
                  LEFT JOIN app_user u ON u.Id = h.hstUserId
                  WHERE h.hstNCRId = @ncrId
-                 ORDER BY h.hstTimestamp DESC, h.Id DESC`;
+                 ORDER BY h.hstTimestamp ASC, h.Id ASC`;
 
     return db.prepare(sql).all({ ncrId: ncrid }).map(({ userId, usrFirstName, usrLastName, ...row }) => ({
         ...row,
