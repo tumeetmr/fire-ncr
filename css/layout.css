@@ -2,7 +2,7 @@
 /* Main page frame using CSS Grid */
 .app {
     display: grid;
-    grid-template-columns: 240px 1fr;
+    grid-template-columns: 240px minmax(0, 1fr);
     grid-template-rows: 56px 1fr;
     grid-template-areas:
         "topbar topbar"
@@ -13,30 +13,82 @@
 /* Top navigation bar */
 .app__topbar {
     grid-area: topbar;
+    display: flex;
+    align-items: center;
+    padding: 0 var(--space-4);
     background: var(--navy);
     color: white;
 }
 
+    .app__topbar a {
+        color: white;
+        font-size: 18px;
+        font-weight: bold;
+        text-decoration: none;
+    }
+
 /* Sidebar navigation */
 .app__sidebar {
     grid-area: sidebar;
-    background: var(--page-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--surface);
     border-right: 1px solid var(--border);
 }
 
-/* Main page content */
+    .app__sidebar a {
+        display: block;
+        padding: var(--space-2);
+        border-radius: var(--radius);
+        color: var(--navy);
+        text-decoration: none;
+    }
+
+        .app__sidebar a:hover,
+        .app__sidebar a.is-active {
+            background: var(--field-optional);
+        }
+
 .app__content {
     grid-area: content;
+    min-width: 0;
     padding: var(--space-4);
 }
+
+/* Keep the skip link hidden until keyboard-focused */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+}
+
+    .skip-link:focus {
+        left: var(--space-2);
+        top: var(--space-2);
+        z-index: 1000;
+        padding: var(--space-2);
+        background: white;
+        color: var(--navy);
+    }
 
 /* Stack the sidebar above the content on smaller screens */
 @media (max-width: 900px) {
     .app {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 56px auto 1fr;
         grid-template-areas:
             "topbar"
             "sidebar"
             "content";
+    }
+
+    .app__sidebar {
+        flex-direction: row;
+        flex-wrap: wrap;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
     }
 }
