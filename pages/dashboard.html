@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Fire-NCR</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/pages/dashboard.css">
+    <link rel="stylesheet" href="../css/print.css" media="print">
+    <link rel="stylesheet" href="../css/layout.css">
+    <script type="module" src="../js/app.js"></script>
+    <script type="module" src="../js/pages/dashboard.js"></script>
+</head>
+<body>
+    <div class="app">
+        <header class="app__topbar"><!-- Shared header --></header>
+        <nav class="app__sidebar" aria-label="Main"><!-- Shared navigation --></nav>
+        <main id="main" class="app__content">
+            
+            <div class="dashboard__header">
+                <h1>Dashboard</h1>
+                <a href="ncr-create.html" class="btn btn--primary">New NCR</a>
+            </div>
+            <section class="dashboard__table-section">
+                <h2>Recent NCRs</h2>
+                <table id="recent-ncrs-table" class="table">
+                    <thead>
+                        <tr>
+                            <th>NCR #</th>
+                            <th>ISO Doc #</th>
+                            <th>Supplier Name</th>
+                            <th>Current Section</th>
+                            <th>Status</th>
+                            <th>Date Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-ncrs-tbody">
+                        <!-- Filled by dashboard.js script -->
+                    </tbody>
+                </table>
+            </section>
+            
+            <section class="dashboard__cards" aria-label="Summary Cards">
+                <div class="card">
+                    <h3>Active NCRs</h3>
+                    <p id="card-active-ncrs" class="card__value">12</p>
+                </div>
+                <div class="card">
+                    <h3>With Quality</h3>
+                    <p id="card-with-quality" class="card__value">4</p>
+                </div>
+                <div class="card">
+                    <h3>With Engineering</h3>
+                    <p id="card-with-engineering" class="card__value">2</p>
+                </div>
+                <div class="card">
+                    <h3>With Operations</h3>
+                    <p id="card-with-operations" class="card__value">3</p>
+                </div>
+                <div class="card">
+                    <h3>With Procurement</h3>
+                    <p id="card-with-procurement" class="card__value">3</p>
+                </div>
+                <div class="card">
+                    <h3>Average Turnaround</h3>
+                    <p id="card-avg-turnaround" class="card__value">4.5 days</p>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
