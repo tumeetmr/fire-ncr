@@ -1,4 +1,3 @@
-
 import { getNcrById } from "../services/ncr-service.js";
 
 // Get the NCR ID from the URL (example: ncr-details.html?id=5)
