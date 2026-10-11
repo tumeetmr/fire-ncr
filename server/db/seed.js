@@ -58,7 +58,7 @@ const ncrs = [
         events: [
             { age: 22, user: "sam.lee@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 21, user: "sam.lee@example.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 18, user: "priya.shah@example.com", action: "Disposition started", to: "Engineering" },
+            { age: 18, user: "priya.shah@example.com", action: "Updated", to: "Engineering" },
         ],
     },
     {
@@ -112,7 +112,7 @@ const ncrs = [
         events: [
             { age: 14, user: "sam.lee@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 13, user: "sam.lee@example.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 11, user: "priya.shah@example.com", action: "Rework disposition recorded", to: "Engineering" },
+            { age: 11, user: "priya.shah@example.com", action: "Updated", to: "Engineering" },
         ],
     },
     {
@@ -132,7 +132,7 @@ const ncrs = [
         defect: "Protective coating is chipped on two plates; drawing and dimensions remain conforming.", marked: 1, engineering: 0, qualityUser: "sam.lee@example.com", status: "Closed",
         events: [
             { age: 10, user: "sam.lee@example.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 9, user: "sam.lee@example.com", action: "Containment completed", to: "Quality" },
+            { age: 9, user: "sam.lee@example.com", action: "Updated", to: "Quality" },
             { age: 7, user: "marcus.cole@example.com", action: "Closed", from: "Quality", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
@@ -154,7 +154,7 @@ const ncrs = [
         events: [
             { age: 6, user: "sam.lee@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 5, user: "sam.lee@example.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 3, user: "priya.shah@example.com", action: "Repair assessment started", to: "Engineering" },
+            { age: 3, user: "priya.shah@example.com", action: "Updated", to: "Engineering" },
         ],
     },
     {
@@ -164,7 +164,7 @@ const ncrs = [
         events: [
             { age: 5, user: "alex.morgan@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 4, user: "alex.morgan@example.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 2, user: "priya.shah@example.com", action: "Replacement NCR raised", to: "Engineering" },
+            { age: 2, user: "priya.shah@example.com", action: "Updated", to: "Engineering" },
             { age: 1, user: "sam.lee@example.com", action: "Closed", from: "Engineering", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
@@ -175,7 +175,7 @@ const ncrs = [
         events: [
             { age: 2, user: "sam.lee@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 1, user: "sam.lee@example.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 0, user: "priya.shah@example.com", action: "Replacement review started", to: "Engineering" },
+            { age: 0, user: "priya.shah@example.com", action: "Updated", to: "Engineering" },
         ],
     },
 ];
