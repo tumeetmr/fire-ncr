@@ -83,7 +83,7 @@ them; the browser must load the application from the server so requests to
 
 ```text
 Fire-NCR/
-├── index.html                         # Dashboard/landing page
+├── index.html                         # Landing page
 ├── package.json                       # npm scripts and dependencies
 ├── package-lock.json                  # Locked dependency versions
 ├── README.md                          # Project setup and development guide
@@ -98,9 +98,11 @@ Fire-NCR/
 │   └── images/
 │       ├── crossfire-logo.png
 │       ├── crossfire-logo-transparent.png
+│       ├── favicon.png
 │       └── team-logo.png
 │
 ├── pages/
+│   ├── dashboard.html                 # Dashboard
 │   ├── ncr-create.html                # Create an NCR
 │   ├── ncr-details.html               # View one NCR
 │   ├── ncr-edit.html                  # Edit an NCR
@@ -156,7 +158,9 @@ Fire-NCR/
 │   │   ├── seed.js
 │   │   └── stats-repo.js
 │   └── lib/
-│       └── respond.js                 # Shared API response helpers
+│       ├── audit.js
+│       ├── respond.js                 # Shared API response helpers
+│       └── validation.js
 │
 ├── scripts/
 │   └── generate-wbs.py                # Generates docs/wbs.xlsx
@@ -167,7 +171,9 @@ Fire-NCR/
     ├── api-contract.md                # Frontend/backend API contract
     ├── how-we-work.md                 # Full team workflow
     ├── team-workflow.md               # Branch and pull request rules
-    ├── wbs.xlsx                      # Work breakdown structure
+    ├── lean-ux-canvas.md
+    ├── wbs.xlsx                       # Work breakdown structure
+    ├── deliverables/
     ├── images/                        # ERD diagrams
     └── crossfire/                     # Source reference documents
 ```
