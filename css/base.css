@@ -10,18 +10,18 @@ body {
     margin: 0;
     background: var(--page-bg);
     color: var(--text);
-    font-family: Inter, system-ui, sans-serif;
-    font-size: 14px;
+    font-family: var(--font-family);
+    font-size: var(--font-size-base);
 }
 
 /* Set the standard size for main page headings */
 h1 {
-    font-size: 24px;
+    font-size: var(--font-size-xl);
 }
 
 /* Set the standard size for section headings */
 h2 {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
 }
 
 /* Use the shared sky blue colour for links */
@@ -31,6 +31,6 @@ a {
 
 /* Show a visible outline when an element receives keyboard focus */
 :focus-visible {
-    outline: 2px solid var(--sky);
-    outline-offset: 2px;
+    outline: var(--focus-ring-width) solid var(--sky);
+    outline-offset: var(--focus-ring-width);
 }

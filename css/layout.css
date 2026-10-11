@@ -1,9 +1,8 @@
-
 /* Main page frame using CSS Grid */
 .app {
     display: grid;
-    grid-template-columns: 240px minmax(0, 1fr);
-    grid-template-rows: 56px 1fr;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    grid-template-rows: var(--topbar-height) 1fr;
     grid-template-areas:
         "topbar topbar"
         "sidebar content";
@@ -17,17 +16,19 @@
     align-items: center;
     padding: 0 var(--space-4);
     background: var(--navy);
-    color: white;
+    color: var(--on-navy);
+    border-bottom: var(--border-width) solid var(--sky);
 }
 
     .app__topbar a {
-        color: white;
-        font-size: 18px;
-        font-weight: bold;
+        color: var(--on-navy);
+        font-size: var(--font-size-lg);
+        font-weight: var(--font-weight-bold);
+        letter-spacing: var(--letter-spacing-brand);
         text-decoration: none;
     }
 
-/* Sidebar navigation */
+/* Sidebar navigation, kept in view on long pages */
 .app__sidebar {
     grid-area: sidebar;
     display: flex;
@@ -36,20 +37,33 @@
     gap: var(--space-2);
     padding: var(--space-4);
     background: var(--surface);
-    border-right: 1px solid var(--border);
+    border-right: var(--border-width) solid var(--border);
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: calc(100vh - var(--topbar-height));
 }
 
+    /* Transparent accent so links don't shift when one becomes active */
     .app__sidebar a {
         display: block;
         padding: var(--space-2);
+        border-left: var(--accent-width) solid transparent;
         border-radius: var(--radius);
         color: var(--navy);
+        font-weight: var(--font-weight-normal);
         text-decoration: none;
     }
 
-        .app__sidebar a:hover,
+        .app__sidebar a:hover {
+            background: var(--field-optional);
+        }
+
+        /* Current page: sky accent and heavier text, unlike a plain hover */
         .app__sidebar a.is-active {
             background: var(--field-optional);
+            border-left: var(--accent-width) solid var(--sky);
+            font-weight: var(--font-weight-bold);
         }
 
 .app__content {
@@ -58,37 +72,48 @@
     padding: var(--space-4);
 }
 
-/* Keep the skip link hidden until keyboard-focused */
+/* Keep the skip link off-screen until keyboard-focused */
 .skip-link {
     position: absolute;
-    left: -9999px;
+    left: var(--space-2);
     top: 0;
+    z-index: 1000;
+    padding: var(--space-2);
+    background: var(--surface);
+    color: var(--navy);
+    transform: translateY(-200%);
 }
 
     .skip-link:focus {
-        left: var(--space-2);
         top: var(--space-2);
-        z-index: 1000;
-        padding: var(--space-2);
-        background: white;
-        color: var(--navy);
+        transform: none;
     }
 
 /* Stack the sidebar above the content on smaller screens */
 @media (max-width: 900px) {
     .app {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: 56px auto 1fr;
+        grid-template-rows: var(--topbar-height) auto 1fr;
         grid-template-areas:
             "topbar"
             "sidebar"
             "content";
     }
 
+    /* One even strip of links that scrolls sideways instead of wrapping */
     .app__sidebar {
+        position: static;
+        height: auto;
         flex-direction: row;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        overflow-x: auto;
         border-right: none;
-        border-bottom: 1px solid var(--border);
+        border-bottom: var(--border-width) solid var(--border);
     }
+
+        .app__sidebar a {
+            flex: 1 0 auto;
+            text-align: center;
+            white-space: nowrap;
+        }
 }

@@ -10,7 +10,6 @@ export function renderNavigation() {
         </header>
 
         <nav class="app__sidebar" aria-label="Main navigation">
-            <a href="#main" class="skip-link">Skip to main content</a>
             <a href="/pages/dashboard.html">Dashboard</a>
             <a href="/pages/ncr-history.html">NCR list</a>
             <a href="/pages/ncr-create.html">New NCR</a>
@@ -23,6 +22,7 @@ export function renderNavigation() {
     app.querySelectorAll(".app__sidebar a").forEach(link => {
         if (link.pathname === currentPath) {
             link.classList.add("is-active");
+            link.setAttribute("aria-current", "page");
         }
     });
 
@@ -33,4 +33,11 @@ export function renderNavigation() {
     }
 
     document.body.prepend(app);
+
+    // The skip link must be the very first thing in <body>, before the frame
+    const skipLink = document.createElement("a");
+    skipLink.href = "#main";
+    skipLink.className = "skip-link";
+    skipLink.textContent = "Skip to main content";
+    document.body.prepend(skipLink);
 }
