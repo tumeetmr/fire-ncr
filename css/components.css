@@ -186,6 +186,13 @@
         padding: var(--space-4);
     }
 
+    /* "Replaced by 2026-019" under an NCR number */
+    .ncr-table .replaced-by {
+        display: block;
+        color: var(--text-muted);
+        font-size: 11px;
+    }
+
 
 /* Status badges */
 .badge {

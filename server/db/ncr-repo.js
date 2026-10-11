@@ -51,19 +51,29 @@ export function listNcrs({ status, stage, processType, supplierId, search, from,
                         supplier.Id AS supId, supplier.supName,
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
                         ncr.ncrPOProductionNo, ncr.ncrSalesOrderNo, ncr.ncrQuantityDefective,
-                        ncr.ncrQualityDate, ncr.ncrCreatedAt, ncr.ncrUpdatedAt
+                        ncr.ncrQualityDate, ncr.ncrCreatedAt, ncr.ncrUpdatedAt,
+                        qualityUser.Id AS usrId, qualityUser.usrFirstName, qualityUser.usrLastName,
+                        replacement.Id AS repId, replacement.ncrNumber AS repNumber,
+                        (SELECT hstTimestamp FROM ncr_history
+                         WHERE hstNCRId = ncr.Id AND hstToStatus = 'Closed'
+                         ORDER BY hstTimestamp DESC, Id DESC LIMIT 1) AS ncrClosedAt
                  FROM ncr
                  LEFT JOIN supplier ON supplier.Id = ncr.ncrSupplierId
                  JOIN product ON product.Id = ncr.ncrProductId
+                 JOIN app_user AS qualityUser ON qualityUser.Id = ncr.ncrQualityUserId
+                 LEFT JOIN ncr AS replacement ON replacement.Id = ncr.ncrReplacementId
                  ${where.length ? "WHERE " + where.join(" AND ") : ""}
                  ORDER BY ncr.ncrCreatedAt DESC
                  ${limit ? "LIMIT @limit" : ""}`;
 
     // == Reshape each flat row into the summary shape from docs/api-contract.md
-    return db.prepare(sql).all(params).map(({ supId, supName, prodId, prodSAPNumber, prodDescription, ...row }) => ({
+    return db.prepare(sql).all(params).map(({ supId, supName, prodId, prodSAPNumber, prodDescription,
+                                                usrId, usrFirstName, usrLastName, repId, repNumber, ...row }) => ({
         ...row,
         supplier: supId === null ? null : { Id: supId, supName },
         product: { Id: prodId, prodSAPNumber, prodDescription },
+        qualityUser: { Id: usrId, usrFirstName, usrLastName },
+        replacement: repId === null ? null : { Id: repId, ncrNumber: repNumber },
     }));
 }
 

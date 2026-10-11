@@ -184,13 +184,24 @@ not the full NCR. An empty result is `[]`, not an error.
       "ncrQuantityDefective": 4,
       "ncrQualityDate": "2026-09-28",
       "ncrCreatedAt": "2026-09-28T15:12:00Z",
-      "ncrUpdatedAt": "2026-09-29T09:40:00Z"
+      "ncrUpdatedAt": "2026-09-29T09:40:00Z",
+      "ncrClosedAt": null,
+      "qualityUser": { "Id": 2, "usrFirstName": "Sam", "usrLastName": "Lee" },
+      "replacement": null
     }
   ]
 }
 ```
 
 `supplier` is `null` for a `WIP (Production Order)` NCR.
+
+`qualityUser` is the person who raised the NCR (`ncrQualityUserId`).
+
+`ncrClosedAt` is when the NCR was closed (from its history), or `null` while
+it is still active.
+
+`replacement` is `null` unless the NCR was replaced. Then it is the new NCR:
+`{ "Id": 19, "ncrNumber": "2026-019" }`.
 
 ### Errors
 
