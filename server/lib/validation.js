@@ -15,7 +15,3 @@ export function quantitiesAreValid(received, defective) {
   if (r < 0 || d < 0) return false;
   return d <= r;
 }
-
-
-
-console.log(quantitiesAreValid(40, 50));
