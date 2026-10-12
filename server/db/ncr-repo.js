@@ -140,6 +140,28 @@ export function UpdateNcr(id, ncrData = {}, userId) {
     return result.changes;
 }
 
+// == Columns of ncr_engineering that can be saved (engNCRId comes from the address, never the body)
+const engineering_keys = ["engDisposition", "engDispositionSteps", "engCustomerNotify", "engDrawingUpdate",
+    "engOriginalRev", "engUpdatedRev", "engRevisionDate", "engEngineerUserId", "engDate"];
+
+// == Creates the NCR's engineering row the first time, then updates only the fields sent
+export function SaveNcrEngineering(ncrId, engData = {}) {
+    const picked = Object.fromEntries(Object.keys(engData)
+        .filter(k => engineering_keys.includes(k))
+        .map(k => [k, engData[k]]));
+    const keys = Object.keys(picked);
+
+    const UpdateClause = keys.length
+        ? `DO UPDATE SET ${keys.map(k => `${k} = excluded.${k}`).join(', ')}`
+        : "DO NOTHING";
+
+    const sql = `INSERT INTO ncr_engineering (engNCRId${keys.map(k => `, ${k}`).join('')})
+                 VALUES (@engNCRId${keys.map(k => `, @${k}`).join('')})
+                 ON CONFLICT (engNCRId) ${UpdateClause}`;
+
+    return db.prepare(sql).run({ ...picked, engNCRId: Number(ncrId) }).changes;
+}
+
 // == Selects Highest NCR Number for a given year, returns null if none found (USED BY TUMEE FOR RANDOM NUMBER GEN)
 export function GetLastNumberForYear(year) {
     const sql = `SELECT ncrNumber FROM ncr WHERE ncrNumber LIKE @year || '-%' ORDER BY ncrNumber DESC LIMIT 1`;
