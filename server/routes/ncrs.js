@@ -5,11 +5,10 @@ import { db } from "../db/index.js";
 import { listNcrs, getNcrById, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
-import { SECTION_STAGE, nextStage } from "../lib/stages.js";
+import { STAGES, SECTION_STAGE, nextStage } from "../lib/workflow.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 const STATUSES = ["Active", "Closed"];
-const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
 const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
 const DISPOSITIONS = ["Use As Is", "Repair", "Rework", "Scrap"];
 const WHOLE_NUMBER = /^[1-9]\d*$/;
@@ -229,7 +228,7 @@ export default async function ncrRoutes(app) {
     const errors = section === "quality" ? qualityErrors(merged, sent) : engineeringErrors(merged, sent);
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
-    const toStage = nextStage(section, merged);
+    const toStage = nextStage(fromStage, merged);
 
     // Save and history in one transaction: the history row is what moves the stage,
     // so the NCR can never move on without its data being saved too
