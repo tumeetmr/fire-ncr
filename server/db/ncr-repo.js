@@ -83,6 +83,18 @@ export function getNcrById(id) {
     return db.prepare(sql).get({ id });
 }
 
+// == Returns the NCR's current stage (newest history row with a hstToStage), or undefined if none
+export function getNcrStage(id) {
+    const sql = `SELECT ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = @id`;
+    return db.prepare(sql).get({ id: Number(id) })?.ncrStage ?? undefined;
+}
+
+// == Returns the NCR's engineering row, or undefined if it has not been started
+export function getNcrEngineering(ncrId) {
+    const sql = "SELECT * FROM ncr_engineering WHERE engNCRId = @ncrId";
+    return db.prepare(sql).get({ ncrId: Number(ncrId) });
+}
+
 // == Used when building to generate a New NCR number (UNQIUE)
 export function getNextNcrNumber() {
     const year = new Date().getUTCFullYear();
