@@ -5,11 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NCR Log | Fire-NCR</title>
     <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/pages/ncr-history.css">
     <script type="module" src="../js/app.js"></script>
+    <script type="module" src="../js/pages/ncr-history.js"></script>
 </head>
 <body>
+<main id="main">
 <!-- Filter Bar Section -->
 <div class="filter-bar">
+  <h1>NCR log</h1>
   <!-- Search Box -->
   <div class="filter-group">
     <label for="search-input" class="visually-hidden">Search Non-Conformance Reports</label>
@@ -37,7 +41,7 @@
   <!-- Process Select -->
   <div class="filter-group">
     <label for="process-select">Process</label>
-    <select id="process-select" name="process">
+    <select id="process-select" name="processType">
       <option value="">All Processes</option>
       <!-- Script will populate options dynamically -->
     </select>
@@ -56,7 +60,8 @@
   <button type="button" id="clear-filters-btn" class="btn-clear">Clear filters</button>
 </div>
 
-<!-- Data Table Section -->
+<!-- Data Table Section: scrolls sideways on small screens -->
+<div class="table-scroll">
 <table class="ncr-table">
   <thead>
     <tr>
@@ -77,6 +82,7 @@
     <!-- Left empty intentionally. JavaScript will populate the rows dynamically. -->
   </tbody>
 </table>
-
+</div>
+</main>
 </body>
 </html>

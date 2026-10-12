@@ -5,7 +5,7 @@
 
 import { ok, fail } from "../lib/respond.js";
 import { listNcrs, getNcrById } from "../db/ncr-repo.js";
-import { appendHistory } from "../lib/audit.js";
+import { appendHistory, ACTIONS } from "../lib/audit.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 const STATUSES = ["Active", "Closed"];
@@ -216,7 +216,7 @@ export default async function ncrRoutes(app) {
       engineering: null,
     };
     // TODO B4: once the NCR is really inserted, log it with its new Id:
-    // appendHistory({ ncrId: newId, userId: CURRENT_USER_ID, action: "created", toStage: "Quality", toStatus: "Active" });
+    // appendHistory({ ncrId: newId, userId: CURRENT_USER_ID, action: ACTIONS.created, toStage: "Quality", toStatus: "Active" });
     return reply.code(201).send(ok(newNcr));
   });
 
@@ -228,7 +228,7 @@ export default async function ncrRoutes(app) {
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
     // Only log against NCRs that are really in the database (some fake ones are not)
     if (getNcrById(id)) {
-      appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: "saved" });
+      appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.updated });
     }
     return ok(ncr);
   });
@@ -242,7 +242,7 @@ export default async function ncrRoutes(app) {
     // TODO B4: pass fromStage/toStage once submit really moves the stage.
     // Stage is read from the newest history row with a toStage, so never log a move that did not happen.
     if (getNcrById(id)) {
-      appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: "submitted" });
+      appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.sectionCompleted });
     }
     return ok(ncr);
   });

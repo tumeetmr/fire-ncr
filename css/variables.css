@@ -4,6 +4,9 @@
     --navy: #173451;
     --sky: #5897C9;
 
+    /* Brand text on dark backgrounds */
+    --on-navy: #FFFFFF;
+
     /* General colours */
     --page-bg: #F4F6F8;
     --surface: #FFFFFF;
@@ -15,6 +18,9 @@
     --field-required: #FFF8C5;
     --field-optional: #E3EDF7;
     --field-readonly: #EEF0F2;
+
+    /* Table colours */
+    --row-hover: #F0F5FA;
     
     /* Status colours */
     --error: #C62828;
@@ -29,4 +35,27 @@
     
     /* Border radius */
     --radius: 6px;
+
+    /* Typography */
+    --font-family: Inter, system-ui, sans-serif;
+    --font-size-sm: 12px;
+    --font-size-base: 14px;
+    --font-size-lg: 18px;
+    --font-size-xl: 24px;
+    --font-weight-normal: 400;
+    --font-weight-bold: 700;
+    --letter-spacing-brand: 0.02em;
+
+    /* Layout */
+    --topbar-height: 56px;
+    --sidebar-width: 240px;
+    --border-width: 1px;
+    --accent-width: 4px;
+    --focus-ring-width: 2px;
+
+    /* Smallest comfortable size for anything tapped on a touch screen */
+    --touch-target: 44px;
+
+    /* Phones zoom in on form fields with text smaller than 16px */
+    --font-size-input: 16px;
 }

@@ -1,4 +1,3 @@
-
 export function formatDate(iso) {
     if (!iso) return "—";
     const d = new Date(iso);
@@ -8,14 +7,14 @@ export function formatDate(iso) {
 
 // == Formates User name
 export const formatUserName = (u) =>
-  u ? `${u.first_name} ${u.last_name}` : "—";
+  u ? `${u.usrFirstName} ${u.usrLastName}` : "—";
 
 
 // == Defines NCR Stages
 const STAGES = {
   quality: "Quality", engineering: "Engineering",
   operations: "Operations", procurement: "Procurement",
-  closure: "Quality close-out"
+  closure: "Quality Close-out"
 };
 
 // == Exports a StageLebel to be used based on K given if avaliable
@@ -29,3 +28,19 @@ const PROCESS = {
 
 // == Exports Process label same as Sateglabel gets Process if avaliable
 export const processTypeLabel = (k) => PROCESS[k] ?? k;
+
+// == Whole days between two ISO dates (end defaults to now)
+export function daysBetween(startIso, endIso) {
+    if (!startIso) return null;
+    const start = new Date(startIso);
+    const end = endIso ? new Date(endIso) : new Date();
+    return Math.floor((end - start) / 86400000);   // ms in a day
+}
+
+// == Turns a day count into readable words ("1 day", not "1 days")
+export function formatDuration(days) {
+    if (days === null || days === undefined) return "—";
+    if (days === 0) return "Today";
+    if (days === 1) return "1 day";
+    return `${days} days`;
+}

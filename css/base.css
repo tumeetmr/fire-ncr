@@ -10,18 +10,67 @@ body {
     margin: 0;
     background: var(--page-bg);
     color: var(--text);
-    font-family: Inter, system-ui, sans-serif;
-    font-size: 14px;
+    font-family: var(--font-family);
+    font-size: var(--font-size-base);
 }
 
 /* Set the standard size for main page headings */
 h1 {
-    font-size: 24px;
+    font-size: var(--font-size-xl);
 }
 
 /* Set the standard size for section headings */
 h2 {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
+}
+
+/* Keep images and media inside their container on small screens */
+img,
+svg,
+video {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Form controls use the page font, fill their container on phones,
+   and are big enough that phones don't zoom in when they are tapped */
+input,
+select,
+textarea,
+button {
+    font: inherit;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    width: 100%;
+    max-width: 100%;
+    min-height: var(--touch-target);
+    padding: var(--space-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    font-size: var(--font-size-input);
+}
+
+/* Long words and IDs wrap instead of pushing the page sideways */
+p,
+h1,
+h2,
+h3,
+li,
+dd {
+    overflow-wrap: break-word;
+}
+
+/* Hide text visually but keep it for screen readers */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 /* Use the shared sky blue colour for links */
@@ -31,6 +80,6 @@ a {
 
 /* Show a visible outline when an element receives keyboard focus */
 :focus-visible {
-    outline: 2px solid var(--sky);
-    outline-offset: 2px;
+    outline: var(--focus-ring-width) solid var(--sky);
+    outline-offset: var(--focus-ring-width);
 }

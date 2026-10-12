@@ -3,33 +3,43 @@
 .button-primary,
 .button-secondary,
 .button-danger {
-    /* Keep buttons at least 40px tall */
-    min-height: 40px;
+    /* Keep buttons big enough to tap on a phone */
+    min-height: var(--touch-target);
     /* Use the project's shared spacing and rounded corners */
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius);
     /* Make the text easy to read */
     font: inherit;
     cursor: pointer;
 }
 
+/* Links styled as buttons, such as "New NCR" */
+a.button-primary,
+a.button-secondary,
+a.button-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
 /* Primary button: navy background and white text */
 .button-primary {
     background: var(--navy);
-    color: white;
+    color: var(--on-navy);
     border: 1px solid var(--navy);
 }
 
 /* Secondary button: white background and navy border */
 .button-secondary {
-    background: white;
+    background: var(--surface);
     color: var(--navy);
     border: 1px solid var(--navy);
 }
 
 /* Danger button: white background and red border */
 .button-danger {
-    background: white;
+    background: var(--surface);
     color: var(--error);
     border: 1px solid var(--error);
 }
@@ -66,7 +76,9 @@
     }
 
     /* Required fields */
-    .form-field.is-required input {
+    .form-field.is-required input,
+    .form-field.is-required select,
+    .form-field.is-required textarea {
         background: var(--field-required);
     }
 
@@ -76,29 +88,35 @@
     }
 
     /* Optional fields */
-    .form-field.is-optional input {
+    .form-field.is-optional input,
+    .form-field.is-optional select,
+    .form-field.is-optional textarea {
         background: var(--field-optional);
     }
 
     /* Read-only fields */
-    .form-field.is-readonly input {
+    .form-field.is-readonly input,
+    .form-field.is-readonly select,
+    .form-field.is-readonly textarea {
         background: var(--field-readonly);
     }
 
     /* Error fields */
-    .form-field.has-error input {
+    .form-field.has-error input,
+    .form-field.has-error select,
+    .form-field.has-error textarea {
         border: 2px solid var(--error);
     }
 
     .form-field .error {
         color: var(--error);
-        font-size: 12px;
+        font-size: var(--font-size-sm);
     }
 
     /* Helper text */
     .form-field .helper-text {
         color: var(--text-muted);
-        font-size: 12px;
+        font-size: var(--font-size-sm);
     }
 
 
@@ -138,10 +156,25 @@
     }
     .choice-pair.has-error .error-message {
         color: var(--error);
-        font-size: 12px;
+        font-size: var(--font-size-sm);
     }
 
 
+
+    /* Wide tables scroll sideways inside this box on small screens
+       instead of stretching the whole page */
+    .table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+    }
+
+        .table-scroll .ncr-table th,
+        .table-scroll .ncr-table td {
+            white-space: nowrap;
+        }
 
     /* Table styling */
     .ncr-table {
@@ -179,11 +212,29 @@
         color: var(--navy);
     }
 
+    /* Sort buttons look like plain header text but stay easy to tap */
+    .ncr-table .sort-btn {
+        min-height: var(--touch-target);
+        padding: 0;
+        border: none;
+        background: none;
+        color: inherit;
+        font-weight: var(--font-weight-bold);
+        cursor: pointer;
+    }
+
     /* Empty table message */
     .ncr-table .empty-state {
         text-align: center;
         color: var(--text-muted);
         padding: var(--space-4);
+    }
+
+    /* "Replaced by 2026-019" under an NCR number */
+    .ncr-table .replaced-by {
+        display: block;
+        color: var(--text-muted);
+        font-size: 11px;
     }
 
 
@@ -192,18 +243,18 @@
     display: inline-block;
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius);
-    font-size: 12px;
-    font-weight: bold;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
 }
 
 .badge-active {
     background: #DCEAF7;
-    color: #173451;
+    color: var(--navy);
 }
 
 .badge-closed {
     background: #E8F5E9;
-    color: #2E7D32;
+    color: var(--success);
 }
 
 /* Stage chips */
@@ -211,9 +262,9 @@
     display: inline-block;
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius);
-    color: #FFFFFF;
-    font-size: 12px;
-    font-weight: bold;
+    color: var(--on-navy);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
 }
 
 .chip-quality {
@@ -222,12 +273,12 @@
 
 .chip-engineering {
     background: #9BBB59;
-    color: #182733;
+    color: var(--text);
 }
 
 .chip-operations {
     background: #F79646;
-    color: #182733;
+    color: var(--text);
 }
 
 .chip-procurement {
@@ -243,27 +294,27 @@
 }
 
 .alert-info {
-    background: #E3EDF7;
-    color: #173451;
-    border-color: #5897C9;
+    background: var(--field-optional);
+    color: var(--navy);
+    border-color: var(--sky);
 }
 
 .alert-success {
     background: #E8F5E9;
-    color: #2E7D32;
-    border-color: #2E7D32;
+    color: var(--success);
+    border-color: var(--success);
 }
 
 .alert-warning {
-    background: #FFF8C5;
+    background: var(--field-required);
     color: #664D03;
     border-color: #D6A800;
 }
 
 .alert-error {
     background: #FDECEC;
-    color: #C62828;
-    border-color: #C62828;
+    color: var(--error);
+    border-color: var(--error);
 }
 
 /* Toast message */
@@ -271,6 +322,7 @@
     position: fixed;
     bottom: var(--space-3);
     left: var(--space-3);
+    right: var(--space-3);
     max-width: 360px;
     padding: var(--space-3);
     background: var(--surface);

@@ -1,6 +1,5 @@
 import Fastify from "fastify";
 import "./db/index.js"
-import fastifyStatic from "@fastify/static";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ncrRoutes from "./routes/ncrs.js";
@@ -17,11 +16,16 @@ const app = Fastify({ logger: true });
 // Only the website files are public — never server/, docs/, node_modules or the .sqlite file
 const publicDirs = ["/pages/", "/css/", "/js/", "/assets/"];
 
-app.register(fastifyStatic, {
-  root: repoRoot,
-  allowedPath: (pathName) =>
-    pathName === "/" || pathName === "/index.html" || publicDirs.some((dir) => pathName.startsWith(dir)),
-});
+// On Vercel the CDN serves the website files, so the static plugin is only loaded locally.
+// (It also can't load on Vercel: it require()s content-disposition, which is ESM-only.)
+if (!process.env.VERCEL) {
+  const { default: fastifyStatic } = await import("@fastify/static");
+  app.register(fastifyStatic, {
+    root: repoRoot,
+    allowedPath: (pathName) =>
+      pathName === "/" || pathName === "/index.html" || publicDirs.some((dir) => pathName.startsWith(dir)),
+  });
+}
 
 app.get("/api/health", async () => {
   return ok(null);
@@ -39,7 +43,12 @@ app.register(ncrRoutes);
 app.register(lookupRoutes);
 app.register(statsRoutes);
 
-app.listen({ port: 3000 }, (err, address) => {
-  if (err) { console.error(err); process.exit(1); }
-  console.log(`Server running at ${address}`);
-});
+// On Vercel, api/index.js hands requests to the app, so we only listen locally
+if (!process.env.VERCEL) {
+  app.listen({ port: 3000 }, (err, address) => {
+    if (err) { console.error(err); process.exit(1); }
+    console.log(`Server running at ${address}`);
+  });
+}
+
+export default app;

@@ -1,80 +1,89 @@
-.dashboard__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-3);
-  margin-top: var(--space-4);
+/* Dashboard page: page header, recent NCRs table and summary cards. */
+
+.dashboard-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
 }
 
-/* Base Card Styling */
-.dashboard__cards .card {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  position: relative;
+    .dashboard-header h1 {
+        margin: 0;
+    }
+
+/* Recent NCRs table */
+.dashboard-table-section {
+    margin-bottom: var(--space-5);
 }
 
-/* Visual layout reordering */
-.dashboard__cards .card h3 {
-  order: 2; /* Pushes the label below the value */
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-  margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+    .dashboard-table-section h2 {
+        margin-top: 0;
+        margin-bottom: var(--space-3);
+    }
+
+/* Summary cards: as many per row as fit, no media queries needed */
+.dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-4);
 }
 
-.dashboard__cards .card__value {
-  order: 1; /* Pulls the number above the label */
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.2;
-  margin: 0 0 var(--space-1) 0;
-  color: var(--text);
+.card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4);
+    background-color: var(--surface);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
 }
 
-/* Stage Indicator Dots */
+    /* The label comes first in the HTML for screen readers, but shows under the number */
+    .card h3 {
+        order: 2;
+        margin: 0;
+        font-size: var(--font-size-base);
+        font-weight: var(--font-weight-normal);
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
 
-/* Creates a baseline for indicator dots */
-.dashboard__cards .card::before {   
-  content: "";
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: transparent; /* No indicator for total/average cards */
+.card-value {
+    order: 1;
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.2;
+    color: var(--text);
 }
 
-/* Section Status Colours */
-.dashboard__cards .card:has(#card-with-quality)::before {
-  background-color: #4F81BD;
+/* Coloured dot in the corner of each stage card, matching the stage chips */
+.card-stage::before {
+    content: "";
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
 }
 
-.dashboard__cards .card:has(#card-with-engineering)::before {
-  background-color: #9BBB59;
+.card-quality::before {
+    background-color: #4F81BD;
 }
 
-.dashboard__cards .card:has(#card-with-operations)::before {
-  background-color: #F79646;
+.card-engineering::before {
+    background-color: #9BBB59;
 }
 
-.dashboard__cards .card:has(#card-with-procurement)::before {
-  background-color: #7F7F7F;
+.card-operations::before {
+    background-color: #F79646;
 }
 
-/*Recent NCRs Table Section*/
-
-.dashboard__table-section {
-  margin-bottom: var(--space-5);
-}
-
-.dashboard__table-section h2 {
-  color: var(--text);
-  margin-top: 0;
-  margin-bottom: var(--space-3);
+.card-procurement::before {
+    background-color: #7F7F7F;
 }

@@ -1,27 +1,30 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NCR 2026-014 | Fire-NCR</title>
+    <title>NCR Details | Fire-NCR</title>
     <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/pages/ncr-details.css">
     <script type="module" src="../js/app.js"></script>
+    <script type="module" src="../js/pages/ncr-details.js"></script>
 </head>
 <body>
     <main id="main">
         <nav aria-label="Breadcrumb">
             <a href="/pages/ncr-history.html">NCR Log</a>
             <span aria-hidden="true"> / </span>
-            <span>NCR 2026-014</span>
+            <span id="breadcrumb-number">NCR Details</span>
         </nav>
 
         <header class="page-header">
             <div>
-                <h1>NCR 2026-014</h1>
+                <h1 id="ncr-number">NCR Details</h1>
                 <p>Non-Conformance Report Details</p>
             </div>
 
-            <span class="badge badge-active">Open</span>
+            <span id="ncr-status" class="badge badge-active">Loading...</span>
 
             <div class="page-actions">
                 <button type="button" class="button-secondary">Edit</button>
@@ -29,12 +32,16 @@
             </div>
         </header>
 
+        <p id="loading-message" role="status">Loading NCR...</p>
+        <p id="error-message" role="alert" hidden></p>
+
         <section id="stage-tracker" aria-labelledby="stage-heading">
             <h2 id="stage-heading">Stage Tracker</h2>
         </section>
 
         <section id="quality-section" aria-labelledby="quality-heading">
             <h2 id="quality-heading">Quality Information</h2>
+            <div id="quality-data"></div>
         </section>
 
         <section id="history" aria-labelledby="history-heading">

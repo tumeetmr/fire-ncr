@@ -3,10 +3,11 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
-
-
 const here = path.dirname(fileURLToPath(import.meta.url)); // == Determines where to save DB file
-const dbFile = path.join(here, "firencr.sqlite"); // == Names the DB file
+// == Vercel can only write to /tmp, so the DB lives there (it resets on cold starts)
+const dbFile = process.env.VERCEL
+	? "/tmp/firencr.sqlite"
+	: path.join(here, "firencr.sqlite"); // == Names the DB file
 
 export const db = new Database(dbFile); // == Creates a new DB Object
 db.pragma("foreign_keys = ON");

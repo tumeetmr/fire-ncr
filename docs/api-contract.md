@@ -152,6 +152,7 @@ out any filter you do not need. Filters combine with AND.
 | `stage` | `?stage=Engineering` | Only NCRs at this stage. |
 | `search` | `?search=acme` | Matches any part of the NCR number, supplier name, product SAP number, product description, PO / Prod. No. or Sales Order No. Upper and lower case are treated the same. |
 | `supplierId` | `?supplierId=3` | Only NCRs for this supplier (`Supplier.Id`). |
+| `processType` | `?processType=WIP%20(Production%20Order)` | `Supplier or Rec-Insp` or `WIP (Production Order)`. |
 | `from` | `?from=2026-01-01` | `ncrQualityDate` on or after this date. |
 | `to` | `?to=2026-12-31` | `ncrQualityDate` on or before this date. |
 | `limit` | `?limit=5` | Return at most this many. Leave it out to get all of them. |
@@ -183,13 +184,24 @@ not the full NCR. An empty result is `[]`, not an error.
       "ncrQuantityDefective": 4,
       "ncrQualityDate": "2026-09-28",
       "ncrCreatedAt": "2026-09-28T15:12:00Z",
-      "ncrUpdatedAt": "2026-09-29T09:40:00Z"
+      "ncrUpdatedAt": "2026-09-29T09:40:00Z",
+      "ncrClosedAt": null,
+      "qualityUser": { "Id": 2, "usrFirstName": "Sam", "usrLastName": "Lee" },
+      "replacement": null
     }
   ]
 }
 ```
 
 `supplier` is `null` for a `WIP (Production Order)` NCR.
+
+`qualityUser` is the person who raised the NCR (`ncrQualityUserId`).
+
+`ncrClosedAt` is when the NCR was closed (from its history), or `null` while
+it is still active.
+
+`replacement` is `null` unless the NCR was replaced. Then it is the new NCR:
+`{ "Id": 19, "ncrNumber": "2026-019" }`.
 
 ### Errors
 
