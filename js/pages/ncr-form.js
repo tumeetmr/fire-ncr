@@ -1,11 +1,55 @@
-import { getLookups } from "../services/ncr-service.js";
+import { getLookups, getNcrById } from "../services/ncr-service.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
 const breadcrumbElement = document.querySelector("#breadcrumb-number");
 
+function showError(message) {
+    let errorElement = document.querySelector("#form-error, [role=\"alert\"]");
+
+    if (!errorElement) {
+        errorElement = document.createElement("p");
+        errorElement.id = "form-error";
+        errorElement.setAttribute("role", "alert");
+        const form = document.getElementById("ncr-form");
+        form?.before(errorElement);
+    }
+
+    errorElement.textContent = message;
+    errorElement.hidden = false;
+}
+
+async function loadEditForm(id) {
+  try {
+    await getLookups();
+
+    const res = await getNcrById(id);
+    
+        // Handle an unsuccessful server response, including a 404
+        if (!res.ok) {
+            const errors = res.errors || {};
+            const message = Object.values(errors).join(" ");
+
+            showError(message || "The NCR could not be loaded.");
+            return;
+        }
+
+        if (!res.data) {
+            showError("NCR not found.");
+            return;
+        }
+
+    fillForm(res.data);
+    if (breadcrumbElement) {
+        breadcrumbElement.textContent = `Edit NCR ${res.data.ncrNumber}`;
+    }
+  } catch (error) {
+    showError("An unexpected error occurred while loading the NCR.");
+  }
+}
+
 if (isEdit) {
-    breadcrumbElement.textContent = `Edit NCR ${ncr.ncrNumber}`;
+    loadEditForm(id);
 }
 
 const YES_NO = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
@@ -341,3 +385,35 @@ async function init() {
 }
 
 init();
+
+function fillForm(ncr) {
+    const form = document.querySelector("form");
+
+    for (const field of QUALITY_FIELDS) {
+        if (field.type === "choice") continue;
+
+        const el = form.querySelector(`[name="${field.name}"]`);
+        if (!el) continue;
+
+        if (field.type === "select") {
+            el.value = ncr[field.name] == null ? "" : String(ncr[field.name]);
+        } else {
+            el.value = ncr[field.name] ?? "";
+        }
+    }
+
+    for (const field of QUALITY_FIELDS.filter(({ type }) => type === "choice")) {
+        const value = field.name === "ncrProcessType"
+            ? ncr.ncrProcessType
+            : String(Boolean(ncr[field.name]));
+
+        form.querySelectorAll(`[data-name="${field.name}"] input[type="checkbox"]`)
+            .forEach((el) => { el.checked = el.value === value; });
+    }
+
+    const date = form.querySelector('[name="ncrQualityDate"]');
+    if (date) date.value = ncr.ncrQualityDate?.slice(0, 10) ?? "";
+
+    const number = form.querySelector('[name="ncrNumber"]');
+    if (number) number.value = ncr.ncrNumber ?? "";
+}
