@@ -133,7 +133,7 @@ function syncSupplier(form) {
 
 async function init() {
     const form = document.getElementById("ncr-form");
-    const section = form?.querySelector('[data-section="quality"]');
+    const section = form?.querySelector('[data-section="quality"] .field-grid');
     if (!section) return;
 
     section.append(...QUALITY_FIELDS.map((f) => f.type === "choice" ? buildChoicePair(f) : buildField(f)));
