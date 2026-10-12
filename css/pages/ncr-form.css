@@ -9,7 +9,7 @@
     background: var(--surface);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius);
-    overflow: hidden;
+    overflow: visible;
 }
 
 /* Coloured band with the section name. The colour comes from the
@@ -51,3 +51,53 @@
     background: var(--page-bg);
     border-top: var(--border-width) solid var(--border);
 }
+
+/* The generated supplier/product wrappers use data-picker-name. Anchor the
+   absolutely positioned list to that wrapper so it overlays nearby fields. */
+.field-grid .form-field[data-picker-name] {
+    position: relative;
+}
+
+.field-grid .form-field[data-picker-name]:focus-within {
+    z-index: 1000;
+}
+
+/* Type-to-filter list under the supplier and product boxes */
+.searchable-picker-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    max-height: 220px;
+    overflow-y: auto;
+
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+}
+
+    .searchable-picker-list[hidden] {
+        display: none;
+    }
+
+/* aria-selected marks the option the arrow keys are on */
+.searchable-picker-option {
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer;
+}
+
+    .searchable-picker-option[aria-selected="true"],
+    .searchable-picker-option:hover {
+        background: var(--row-hover);
+    }
+
+.searchable-picker-empty {
+    padding: var(--space-2) var(--space-3);
+    color: var(--text-muted);
+}
+
