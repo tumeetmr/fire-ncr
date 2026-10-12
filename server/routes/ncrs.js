@@ -5,7 +5,7 @@
 
 import { ok, fail } from "../lib/respond.js";
 import { db } from "../db/index.js";
-import { listNcrs, getNcrById, getNextNcrNumber, InsertNcr } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
 
@@ -279,17 +279,34 @@ export default async function ncrRoutes(app) {
     return reply.code(201).send(ok(getNcrById(newId)));
   });
 
+  // Save draft: no checking on purpose, and the stage never moves
   app.patch("/api/ncrs/:id/sections/:section", async (request, reply) => {
-    // TODO: save the section to the database in B4 — this saves nothing
     const { id, section } = request.params;
-    const ncr = findNcr(id);
-    if (!ncr) return notFound(reply, id);
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
-    // Only log against NCRs that are really in the database (some fake ones are not)
-    if (getNcrById(id)) {
-      appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.updated });
+    if (!getNcrById(id)) return notFound(reply, id);
+    if (section !== "quality" && section !== "engineering") {
+      return reply.code(400).send(fail({ _form: `Saving the ${section} section is not built yet` }));
     }
-    return ok(ncr);
+
+    // better-sqlite3 cannot store true/false, so bits are saved as 1/0
+    const body = Object.fromEntries(Object.entries(request.body ?? {})
+      .map(([key, value]) => [key, typeof value === "boolean" ? Number(value) : value]));
+
+    const saveSection = db.transaction(() => {
+      if (section === "quality") {
+        // The server owns these, so they are never taken from the browser
+        const { ncrNumber, ncrStatus, ncrIsoDocumentId, ...fields } = body;
+        UpdateNcr(id, fields, CURRENT_USER_ID);
+      } else {
+        SaveNcrEngineering(id, body);
+        db.prepare("UPDATE ncr SET ncrUpdatedAt = ?, ncrUpdatedByUserId = ? WHERE Id = ?")
+          .run(new Date().toISOString(), CURRENT_USER_ID, Number(id));
+      }
+      appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.updated });
+    });
+
+    saveSection();
+    return ok(getNcrById(id));
   });
 
   app.post("/api/ncrs/:id/sections/:section/submit", async (request, reply) => {
