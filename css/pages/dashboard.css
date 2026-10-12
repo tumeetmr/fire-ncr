@@ -1,60 +1,89 @@
-/* Dashboard page. Phones first: everything in one column. */
+/* Dashboard page: page header, recent NCRs table and summary cards. */
 
-/* Title and "New NCR" button; the button drops below the title if
-   there is not enough room */
-.dashboard__header {
+.dashboard-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
     gap: var(--space-3);
     margin-bottom: var(--space-4);
 }
 
-    .dashboard__header h1 {
+    .dashboard-header h1 {
         margin: 0;
     }
 
-/* Full-width button is easier to tap on a phone */
-.dashboard__header .button-primary {
-    flex: 1 1 100%;
+/* Recent NCRs table */
+.dashboard-table-section {
+    margin-bottom: var(--space-5);
 }
 
-.dashboard__table-section {
-    margin-bottom: var(--space-4);
-}
+    .dashboard-table-section h2 {
+        margin-top: 0;
+        margin-bottom: var(--space-3);
+    }
 
-/* Summary cards: as many columns as fit, at least 150px each */
-.dashboard__cards {
+/* Summary cards: as many per row as fit, no media queries needed */
+.dashboard-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: var(--space-3);
+    margin-top: var(--space-4);
 }
 
 .card {
-    padding: var(--space-3);
-    background: var(--surface);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4);
+    background-color: var(--surface);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius);
 }
 
+    /* The label comes first in the HTML for screen readers, but shows under the number */
     .card h3 {
-        margin: 0 0 var(--space-2);
-        color: var(--text-muted);
+        order: 2;
+        margin: 0;
         font-size: var(--font-size-base);
         font-weight: var(--font-weight-normal);
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
     }
 
-.card__value {
-    margin: 0;
-    color: var(--navy);
+.card-value {
+    order: 1;
+    margin: 0 0 var(--space-1);
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-bold);
+    line-height: 1.2;
+    color: var(--text);
 }
 
-/* Wider screens: the button sits beside the title */
-@media (min-width: 600px) {
-    .dashboard__header .button-primary {
-        flex: none;
-    }
+/* Coloured dot in the corner of each stage card, matching the stage chips */
+.card-stage::before {
+    content: "";
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.card-quality::before {
+    background-color: #4F81BD;
+}
+
+.card-engineering::before {
+    background-color: #9BBB59;
+}
+
+.card-operations::before {
+    background-color: #F79646;
+}
+
+.card-procurement::before {
+    background-color: #7F7F7F;
 }
