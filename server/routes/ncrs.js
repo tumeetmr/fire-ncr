@@ -4,8 +4,10 @@
 // so the pages can be built against them now.
 
 import { ok, fail } from "../lib/respond.js";
-import { listNcrs, getNcrById } from "../db/ncr-repo.js";
+import { db } from "../db/index.js";
+import { listNcrs, getNcrById, getNextNcrNumber, InsertNcr } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
+import { validateSection, maxLength } from "../lib/validation.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 const STATUSES = ["Active", "Closed"];
@@ -172,6 +174,11 @@ function findNcr(id) {
   return fakeNcrs.find((ncr) => ncr.Id === Number(id));
 }
 
+// True when a row with this Id is in the table (extra is more SQL, e.g. "AND usrActive = 1")
+function rowExists(table, id, extra = "") {
+  return Boolean(db.prepare(`SELECT 1 FROM ${table} WHERE Id = ? ${extra}`).get(Number(id)));
+}
+
 function notFound(reply, id) {
   return reply.code(404).send(fail({ _form: `NCR ${id} was not found` }));
 }
@@ -205,19 +212,71 @@ export default async function ncrRoutes(app) {
   });
 
   app.post("/api/ncrs", async (request, reply) => {
-    // TODO: validate and insert into the database in B4 — this saves nothing
-    const newNcr = {
-      ...fakeNcrs[0],
-      ...request.body,
-      Id: 14,
-      ncrNumber: "2026-014",
-      ncrStatus: "Active",
-      ncrStage: "Engineering",
-      engineering: null,
-    };
-    // TODO B4: once the NCR is really inserted, log it with its new Id:
-    // appendHistory({ ncrId: newId, userId: CURRENT_USER_ID, action: ACTIONS.created, toStage: "Quality", toStatus: "Active" });
-    return reply.code(201).send(ok(newNcr));
+    const body = request.body ?? {};
+    const errors = validateSection("quality", body);
+    // Extra checks the database would otherwise refuse with a 500 (see docs/api-contract.md)
+    for (const field of ["ncrPOProductionNo", "ncrSalesOrderNo"]) {
+      if (!errors[field] && !maxLength(body[field], 30)) errors[field] = "Must be 30 characters or fewer";
+    }
+    for (const field of ["ncrItemMarked", "ncrEngineeringRequired"]) {
+      if (!errors[field] && body[field] != null && typeof body[field] !== "boolean") errors[field] = "Must be true or false";
+    }
+    if (!errors.ncrProcessType && !PROCESS_TYPES.includes(body.ncrProcessType)) {
+      errors.ncrProcessType = `Identify Process Applicable must be one of: ${PROCESS_TYPES.join(", ")}`;
+    }
+    if (body.ncrProcessType === "Supplier or Rec-Insp") {
+      if (body.ncrSupplierId == null) errors.ncrSupplierId = "Supplier Name is required";
+      else if (!rowExists("supplier", body.ncrSupplierId)) errors.ncrSupplierId = "Supplier does not exist";
+    } else if (body.ncrProcessType === "WIP (Production Order)" && body.ncrSupplierId != null) {
+      errors.ncrSupplierId = "Supplier must be empty for WIP (Production Order)";
+    }
+    if (!errors.ncrProductId && !rowExists("product", body.ncrProductId)) errors.ncrProductId = "Product does not exist";
+    if (!errors.ncrQualityUserId && !rowExists("app_user", body.ncrQualityUserId, "AND usrActive = 1")) {
+      errors.ncrQualityUserId = "Quality Representative must be a real, active user";
+    }
+    if (!errors.ncrQualityDate && !isDate(String(body.ncrQualityDate))) errors.ncrQualityDate = "Date must be like 2026-01-31";
+    if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
+
+    const engineeringRequired = body.ncrEngineeringRequired ?? true;
+    const now = new Date().toISOString();
+
+    // Number, insert and history in one transaction so two requests can never get the same number
+    const createNcr = db.transaction(() => {
+      const { lastInsertRowid } = InsertNcr({
+        ncrNumber: getNextNcrNumber(),
+        ncrIsoDocumentId: 1,
+        ncrProcessType: body.ncrProcessType,
+        ncrSupplierId: body.ncrSupplierId ?? null,
+        ncrProductId: Number(body.ncrProductId),
+        ncrPOProductionNo: body.ncrPOProductionNo,
+        ncrSalesOrderNo: body.ncrSalesOrderNo,
+        ncrQuantityReceived: Number(body.ncrQuantityReceived),
+        ncrQuantityDefective: Number(body.ncrQuantityDefective),
+        ncrDefectDescription: body.ncrDefectDescription,
+        // better-sqlite3 cannot store true/false, so bits are saved as 1/0
+        ncrItemMarked: body.ncrItemMarked ? 1 : 0,
+        ncrEngineeringRequired: engineeringRequired ? 1 : 0,
+        ncrQualityUserId: Number(body.ncrQualityUserId),
+        ncrQualityDate: body.ncrQualityDate,
+        ncrStatus: "Active",
+        ncrCreatedAt: now,
+        ncrCreatedByUserId: CURRENT_USER_ID,
+        ncrUpdatedAt: now,
+        ncrUpdatedByUserId: CURRENT_USER_ID,
+      });
+      const newId = Number(lastInsertRowid);
+      appendHistory({
+        ncrId: newId,
+        userId: CURRENT_USER_ID,
+        action: ACTIONS.created,
+        toStage: engineeringRequired ? "Engineering" : "Operations",
+        toStatus: "Active",
+      });
+      return newId;
+    });
+
+    const newId = createNcr();
+    return reply.code(201).send(ok(getNcrById(newId)));
   });
 
   app.patch("/api/ncrs/:id/sections/:section", async (request, reply) => {
