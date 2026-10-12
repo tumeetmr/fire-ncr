@@ -76,7 +76,9 @@ a.button-danger {
     }
 
     /* Required fields */
-    .form-field.is-required input {
+    .form-field.is-required input,
+    .form-field.is-required select,
+    .form-field.is-required textarea {
         background: var(--field-required);
     }
 
@@ -86,17 +88,23 @@ a.button-danger {
     }
 
     /* Optional fields */
-    .form-field.is-optional input {
+    .form-field.is-optional input,
+    .form-field.is-optional select,
+    .form-field.is-optional textarea {
         background: var(--field-optional);
     }
 
     /* Read-only fields */
-    .form-field.is-readonly input {
+    .form-field.is-readonly input,
+    .form-field.is-readonly select,
+    .form-field.is-readonly textarea {
         background: var(--field-readonly);
     }
 
     /* Error fields */
-    .form-field.has-error input {
+    .form-field.has-error input,
+    .form-field.has-error select,
+    .form-field.has-error textarea {
         border: 2px solid var(--error);
     }
 
