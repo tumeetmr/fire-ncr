@@ -1,5 +1,13 @@
 import { getLookups } from "../services/ncr-service.js";
 
+const id = new URLSearchParams(window.location.search).get("id");
+const isEdit = Boolean(id);
+const breadcrumbElement = document.querySelector("#breadcrumb-number");
+
+if (isEdit) {
+    breadcrumbElement.textContent = `Edit NCR ${ncr.ncrNumber}`;
+}
+
 const YES_NO = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
 
 const QUALITY_FIELDS = [
