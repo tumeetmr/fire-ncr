@@ -32,3 +32,40 @@ export const REQUIRED_FIELDS = {
     "engDisposition", "engEngineerUserId", "engDate"
   ]
 };
+
+const LABELS = {
+  ncrProcessType: "Identify Process Applicable",
+  ncrProductId: "Description of Item",
+  ncrPOProductionNo: "PO or Prod. No.",
+  ncrSalesOrderNo: "Sales Order No.",
+  ncrQuantityReceived: "Quantity Received",
+  ncrQuantityDefective: "Quantity Defective",
+  ncrDefectDescription: "Description of Defect",
+  ncrItemMarked: "Item marked Nonconforming",
+  ncrQualityUserId: "Quality Representative",
+  ncrQualityDate: "Date",
+  engDisposition: "Disposition",
+  engEngineerUserId: "Engineer",
+  engDate: "Date"
+};
+
+export function validateSection(section, data) {
+  const errors = {};
+  for (const field of REQUIRED_FIELDS[section] ?? []) {
+    if (!isRequired(data[field])) {
+      errors[field] = `${LABELS[field] ?? field} is required`;
+    }
+  }
+  if (section === "quality") {
+    for (const field of ["ncrQuantityReceived", "ncrQuantityDefective"]) {
+      if (!errors[field] && !isPositiveInteger(data[field])) {
+        errors[field] = `${LABELS[field]} must be a whole number of at least 1`;
+      }
+    }
+    if (!errors.ncrQuantityReceived && !errors.ncrQuantityDefective &&
+        !quantitiesAreValid(data.ncrQuantityReceived, data.ncrQuantityDefective)) {
+      errors.ncrQuantityDefective = "Quantity Defective cannot be more than Quantity Received";
+    }
+  }
+  return errors;
+}
