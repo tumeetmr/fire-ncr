@@ -14,7 +14,7 @@ const QUALITY_FIELDS = [
     { name: "ncrSupplierId", label: "Supplier Name", type: "select", required: true, placeholder: "Select a supplier", help: "Not needed for WIP (Production Order)" },
     { name: "ncrPOProductionNo", label: "PO or Prod. No.", required: true, placeholder: "PO-44821", help: "Typed by hand" },
     { name: "ncrSalesOrderNo", label: "Sales Order No.", required: true, placeholder: "SO-10233" },
-    { name: "ncrProductId", label: "Description of Item (including SAP No.)", type: "select", required: true, placeholder: "Select an item" },
+    { name: "ncrProductId", label: "Description of Item (including SAP No.)", type: "select", required: true, placeholder: "Search by SAP No. or description" },
     { name: "ncrQuantityReceived", label: "Quantity Received", type: "number", required: true, placeholder: "40" },
     { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "4", help: "Not more than the quantity received" },
     { name: "ncrDefectDescription", label: "Description of Defect", type: "textarea", required: true, placeholder: "Holes drilled 3 mm off centre on four plates." },
@@ -43,9 +43,6 @@ function buildField({ name, label, type = "text", required = false, readonly = f
     if (type === "textarea") {
         input = document.createElement("textarea");
         input.rows = 4;
-    } else if (type === "select") {
-        input = document.createElement("select");
-        input.append(new Option(placeholder, ""));
     } else {
         input = document.createElement("input");
         input.type = type;
@@ -57,7 +54,7 @@ function buildField({ name, label, type = "text", required = false, readonly = f
     }
     input.id = `f-${name}`;
     input.name = name;
-    if (type !== "select") input.placeholder = placeholder;
+    input.placeholder = placeholder;
     if (required) input.required = true;
     if (readonly) input.readOnly = true;
 
@@ -115,20 +112,192 @@ function buildChoicePair({ name, label, required = false, options, value = "", h
     return wrap;
 }
 
-function fillSelect(select, items, toLabel) {
-    for (const item of items) select.append(new Option(toLabel(item), item.Id));
-}
-
-function syncSupplier(form) {
-    const supplier = form.elements.ncrSupplierId;
-    const field = supplier.closest(".form-field");
+function syncSupplier(form, supplierPicker) {
+    const field = form.querySelector('[data-picker-name="ncrSupplierId"]');
     const isWip = form.querySelector('[name="ncrProcessType"][value="WIP (Production Order)"]').checked;
 
-    supplier.disabled = isWip;
-    supplier.required = !isWip;
-    if (isWip) supplier.value = "";
+    supplierPicker.setDisabled(isWip);
     field.classList.toggle("is-required", !isWip);
     field.classList.toggle("is-readonly", isWip);
+}
+
+/* Text box that filters a list as you type (ARIA combobox pattern).
+   The chosen Id goes in a hidden input with the field's name so the
+   form submits it the same way a <select> would. */
+function buildSearchablePicker({ name, label, required = false, placeholder = "", help = "" }) {
+    const wrap = document.createElement("div");
+    wrap.className = `form-field ${stateClass(required, false)}`;
+    wrap.dataset.pickerName = name;
+
+    const search = document.createElement("input");
+    search.type = "text";
+    search.id = `f-${name}`;
+    search.autocomplete = "off";
+    search.placeholder = placeholder;
+    search.setAttribute("role", "combobox");
+    search.setAttribute("aria-expanded", "false");
+    search.setAttribute("aria-autocomplete", "list");
+    search.setAttribute("aria-controls", `f-${name}-list`);
+    if (required) search.setAttribute("aria-required", "true");
+
+    // Browsers skip validation on hidden inputs, so the save code has to
+    // check hidden.required itself.
+    const hidden = document.createElement("input");
+    hidden.type = "hidden";
+    hidden.name = name;
+    hidden.required = required;
+
+    const list = document.createElement("ul");
+    list.id = `f-${name}-list`;
+    list.className = "searchable-picker-list";
+    list.setAttribute("role", "listbox");
+    list.hidden = true;
+
+    const lab = document.createElement("label");
+    lab.htmlFor = search.id;
+    lab.textContent = label;
+
+    wrap.append(lab, search, hidden, list);
+    if (help) {
+        const helpId = `${search.id}-help`;
+        search.setAttribute("aria-describedby", helpId);
+        wrap.append(helpText(helpId, help));
+    }
+    return wrap;
+}
+
+/* Wires up one picker. Used for both suppliers and products: the list
+   and how to label and search each item are passed in. */
+function setupSearchablePicker({ field, items, getLabel, getSearchText }) {
+    const search = field.querySelector('[role="combobox"]');
+    const hidden = field.querySelector('input[type="hidden"]');
+    const list = field.querySelector('[role="listbox"]');
+    const required = hidden.required;
+
+    let filtered = [];
+    let activeIndex = -1;
+
+    function closeList() {
+        list.hidden = true;
+        search.setAttribute("aria-expanded", "false");
+        search.removeAttribute("aria-activedescendant");
+        activeIndex = -1;
+    }
+
+    function choose(item) {
+        search.value = getLabel(item);
+        hidden.value = item.Id;
+        closeList();
+    }
+
+    function render() {
+        const query = search.value.trim().toLowerCase();
+        filtered = items.filter((item) => getSearchText(item).toLowerCase().includes(query));
+
+        list.replaceChildren();
+        activeIndex = -1;
+        search.removeAttribute("aria-activedescendant");
+
+        if (filtered.length === 0) {
+            const empty = document.createElement("li");
+            empty.className = "searchable-picker-empty";
+            empty.setAttribute("role", "presentation");
+            empty.textContent = "No matches";
+            list.append(empty);
+        }
+
+        filtered.forEach((item, index) => {
+            const option = document.createElement("li");
+            option.id = `${list.id}-option-${index}`;
+            option.className = "searchable-picker-option";
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", "false");
+            option.textContent = getLabel(item);
+
+            // mousedown + preventDefault keeps focus in the box, so
+            // focusout does not close the list before the pick lands.
+            option.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                choose(item);
+            });
+            list.append(option);
+        });
+
+        list.hidden = false;
+        search.setAttribute("aria-expanded", "true");
+    }
+
+    function moveActive(step) {
+        if (list.hidden) render();
+        if (filtered.length === 0) return;
+
+        // Wrap around at either end
+        activeIndex += step;
+        if (activeIndex < 0) activeIndex = filtered.length - 1;
+        if (activeIndex >= filtered.length) activeIndex = 0;
+
+        list.querySelectorAll('[role="option"]').forEach((option, index) => {
+            const active = index === activeIndex;
+            option.setAttribute("aria-selected", String(active));
+            if (active) {
+                search.setAttribute("aria-activedescendant", option.id);
+                option.scrollIntoView({ block: "nearest" });
+            }
+        });
+    }
+
+    // Typing means the old pick no longer matches the text
+    search.addEventListener("input", () => {
+        hidden.value = "";
+        render();
+    });
+
+    search.addEventListener("focus", render);
+
+    search.addEventListener("keydown", (e) => {
+        switch (e.key) {
+            case "ArrowDown":
+                e.preventDefault();
+                moveActive(1);
+                break;
+            case "ArrowUp":
+                e.preventDefault();
+                moveActive(-1);
+                break;
+            case "Enter":
+                if (list.hidden) break;
+                e.preventDefault();
+                if (activeIndex >= 0) choose(filtered[activeIndex]);
+                break;
+            case "Escape":
+                if (list.hidden) break;
+                e.preventDefault();
+                closeList();
+                break;
+            case "Tab":
+                closeList();
+                break;
+        }
+    });
+
+    field.addEventListener("focusout", (e) => {
+        if (!field.contains(e.relatedTarget)) closeList();
+    });
+
+    return {
+        clear() {
+            search.value = "";
+            hidden.value = "";
+            closeList();
+        },
+        setDisabled(disabled) {
+            search.disabled = disabled;
+            hidden.required = required && !disabled;
+            if (hidden.required) search.setAttribute("aria-required", "true");
+            else search.removeAttribute("aria-required");
+            if (disabled) this.clear();
+        }
+    };
 }
 
 async function init() {
@@ -136,15 +305,31 @@ async function init() {
     const section = form?.querySelector('[data-section="quality"] .field-grid');
     if (!section) return;
 
-    section.append(...QUALITY_FIELDS.map((f) => f.type === "choice" ? buildChoicePair(f) : buildField(f)));
-
-    form.querySelector('[data-name="ncrProcessType"]').addEventListener("change", () => syncSupplier(form));
+    section.append(...QUALITY_FIELDS.map((f) => {
+        if (f.type === "choice") return buildChoicePair(f);
+        if (f.type === "select") return buildSearchablePicker(f);
+        return buildField(f);
+    }));
 
     const res = await getLookups();
-    if (res.ok) {
-        fillSelect(form.elements.ncrSupplierId, res.data.suppliers, (s) => s.supName);
-        fillSelect(form.elements.ncrProductId, res.data.products, (p) => `${p.prodSAPNumber} — ${p.prodDescription}`);
-    }
+    if (!res.ok) return;
+
+    const supplierPicker = setupSearchablePicker({
+        field: section.querySelector('[data-picker-name="ncrSupplierId"]'),
+        items: res.data.suppliers,
+        getLabel: (s) => s.supName,
+        getSearchText: (s) => s.supName
+    });
+
+    setupSearchablePicker({
+        field: section.querySelector('[data-picker-name="ncrProductId"]'),
+        items: res.data.products,
+        getLabel: (p) => `${p.prodSAPNumber} — ${p.prodDescription}`,
+        getSearchText: (p) => `${p.prodSAPNumber} ${p.prodDescription}`
+    });
+
+    form.querySelector('[data-name="ncrProcessType"]').addEventListener("change", () => syncSupplier(form, supplierPicker));
+    syncSupplier(form, supplierPicker);
 }
 
 init();
