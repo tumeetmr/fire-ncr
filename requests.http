@@ -1,17 +1,112 @@
 # Quick API checks. Start the server first (npm start), then in VS Code install
 # the "REST Client" extension and click "Send Request" above any request.
+# Every endpoint in docs/api-contract.md has a block here. The title says what
+# should come back. Run `npm run seed` first so the seeded NCRs are there.
 
-### All NCRs — should return all twelve seeded NCRs
+### Health — 200, the server is running
+GET http://localhost:3000/api/health
+
+### Lookups — 200 with suppliers, products, users and the fixed lists
+GET http://localhost:3000/api/lookups
+
+### Stats — 200 with the dashboard numbers
+GET http://localhost:3000/api/stats
+
+### All NCRs — 200 with all twelve seeded NCRs
 GET http://localhost:3000/api/ncrs
 
-### Only the closed NCRs
+### Only the closed NCRs — 200 with the closed ones
 GET http://localhost:3000/api/ncrs?status=Closed
+
+### Search — 200 with the NCRs that mention "acme"
+GET http://localhost:3000/api/ncrs?search=acme
+
+### Stage — 200 with only the NCRs at the Engineering stage
+GET http://localhost:3000/api/ncrs?stage=Engineering
 
 ### An unknown filter is ignored — should still return the full list
 GET http://localhost:3000/api/ncrs?nonsense=1
 
 ### Failure case: a bad value for a real filter gives a 400 with a message
 GET http://localhost:3000/api/ncrs?status=Open
+
+### Failure case: limit that is not a number gives a 400
+GET http://localhost:3000/api/ncrs?limit=abc
+
+### One NCR — 200 with the whole NCR, its engineering section and history
+GET http://localhost:3000/api/ncrs/1
+
+### Failure case: an NCR that does not exist gives a 404
+GET http://localhost:3000/api/ncrs/9999
+
+### Create an NCR — 201 with the new NCR
+POST http://localhost:3000/api/ncrs
+Content-Type: application/json
+
+{
+  "ncrProcessType": "Supplier or Rec-Insp",
+  "ncrSupplierId": 1,
+  "ncrProductId": 1,
+  "ncrPOProductionNo": "PO-50001",
+  "ncrSalesOrderNo": "SO-20001",
+  "ncrQuantityReceived": 10,
+  "ncrQuantityDefective": 2,
+  "ncrDefectDescription": "Bent thread on two bolts",
+  "ncrItemMarked": true,
+  "ncrEngineeringRequired": true,
+  "ncrQualityUserId": 1,
+  "ncrQualityDate": "2026-10-12"
+}
+
+### Failure case: create with an empty body gives a 400 listing every required field
+POST http://localhost:3000/api/ncrs
+Content-Type: application/json
+
+{}
+
+### Failure case: create with quantity defective above quantity received gives a 400
+POST http://localhost:3000/api/ncrs
+Content-Type: application/json
+
+{
+  "ncrProcessType": "Supplier or Rec-Insp",
+  "ncrSupplierId": 1,
+  "ncrProductId": 1,
+  "ncrPOProductionNo": "PO-50002",
+  "ncrSalesOrderNo": "SO-20002",
+  "ncrQuantityReceived": 2,
+  "ncrQuantityDefective": 10,
+  "ncrDefectDescription": "More defective than received",
+  "ncrItemMarked": true,
+  "ncrEngineeringRequired": true,
+  "ncrQualityUserId": 1,
+  "ncrQualityDate": "2026-10-12"
+}
+
+### Failure case: create a WIP NCR with a supplier gives a 400
+POST http://localhost:3000/api/ncrs
+Content-Type: application/json
+
+{
+  "ncrProcessType": "WIP (Production Order)",
+  "ncrSupplierId": 1,
+  "ncrProductId": 1,
+  "ncrPOProductionNo": "PROD-50003",
+  "ncrSalesOrderNo": "SO-20003",
+  "ncrQuantityReceived": 10,
+  "ncrQuantityDefective": 2,
+  "ncrDefectDescription": "WIP NCRs have no supplier",
+  "ncrItemMarked": true,
+  "ncrEngineeringRequired": true,
+  "ncrQualityUserId": 1,
+  "ncrQualityDate": "2026-10-12"
+}
+
+### Edit the quality section — 200 with the whole NCR and the new description
+PATCH http://localhost:3000/api/ncrs/1/sections/quality
+Content-Type: application/json
+
+{ "ncrDefectDescription": "Edited from requests.http" }
 
 ### Failure case: editing the quality section is checked — a blank defect description gives a 400 and nothing is saved
 PATCH http://localhost:3000/api/ncrs/1/sections/quality
@@ -24,3 +119,15 @@ PATCH http://localhost:3000/api/ncrs/1/sections/quality
 Content-Type: application/json
 
 { "ncrQuantityDefective": 999 }
+
+### Failure case: a section name that does not exist gives a 404
+PATCH http://localhost:3000/api/ncrs/1/sections/nonsense
+Content-Type: application/json
+
+{ "ncrDefectDescription": "Should not save" }
+
+### Failure case: submitting quality on NCR 1 gives a 400, because it is already at Engineering
+POST http://localhost:3000/api/ncrs/1/sections/quality/submit
+Content-Type: application/json
+
+{}
