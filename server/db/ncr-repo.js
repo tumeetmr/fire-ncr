@@ -1,4 +1,5 @@
 import { db } from "./index.js";
+import { listHistoryForNCR } from "./history-repo.js";
 
 // == Access Methods for NCR DB
 const ncr_defaults = {
@@ -81,6 +82,54 @@ export function listNcrs({ status, stage, processType, supplierId, search, from,
 export function getNcrById(id) {
     const sql = "SELECT * FROM ncr WHERE Id = @id";
     return db.prepare(sql).get({ id });
+}
+
+// == Returns the whole NCR for the details page (shape in docs/api-contract.md under GET /api/ncrs/:id), or undefined if not found
+export function getNcrDetail(id) {
+    const sql = `SELECT ncr.*, ${STAGE_SQL} AS ncrStage,
+                        supplier.Id AS supId, supplier.supName,
+                        product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
+                        qualityUser.Id AS usrId, qualityUser.usrFirstName, qualityUser.usrLastName,
+                        iso.isoDocumentNo, iso.isoTitle, iso.isoAuthor, iso.isoDocumentDate,
+                        iso.isoApprovedBy, iso.isoRevisionNo, iso.isoRevisionDate
+                 FROM ncr
+                 LEFT JOIN supplier ON supplier.Id = ncr.ncrSupplierId
+                 LEFT JOIN product ON product.Id = ncr.ncrProductId
+                 LEFT JOIN app_user AS qualityUser ON qualityUser.Id = ncr.ncrQualityUserId
+                 LEFT JOIN iso_document AS iso ON iso.Id = ncr.ncrIsoDocumentId
+                 WHERE ncr.Id = @id`;
+    const row = db.prepare(sql).get({ id: Number(id) });
+    if (!row) return undefined;
+
+    const { supId, supName, prodId, prodSAPNumber, prodDescription, usrId, usrFirstName, usrLastName,
+            isoDocumentNo, isoTitle, isoAuthor, isoDocumentDate, isoApprovedBy, isoRevisionNo, isoRevisionDate,
+            ...ncr } = row;
+
+    // == Engineering row with the engineer's name; null when not started (and always null when engineering is not required)
+    const engSql = `SELECT eng.*, engineer.Id AS usrId, engineer.usrFirstName, engineer.usrLastName
+                    FROM ncr_engineering AS eng
+                    LEFT JOIN app_user AS engineer ON engineer.Id = eng.engEngineerUserId
+                    WHERE eng.engNCRId = @id`;
+    const engRow = ncr.ncrEngineeringRequired ? db.prepare(engSql).get({ id: ncr.Id }) : undefined;
+    let engineering = null;
+    if (engRow) {
+        const { usrId: engUsrId, usrFirstName: engFirst, usrLastName: engLast, ...eng } = engRow;
+        engineering = {
+            ...eng,
+            engineerUser: engUsrId == null ? null : { Id: engUsrId, usrFirstName: engFirst, usrLastName: engLast },
+        };
+    }
+
+    return {
+        ...ncr,
+        supplier: supId == null ? null : { Id: supId, supName },
+        product: prodId == null ? null : { Id: prodId, prodSAPNumber, prodDescription },
+        qualityUser: usrId == null ? null : { Id: usrId, usrFirstName, usrLastName },
+        isoDocument: isoDocumentNo == null ? null
+            : { isoDocumentNo, isoTitle, isoAuthor, isoDocumentDate, isoApprovedBy, isoRevisionNo, isoRevisionDate },
+        engineering,
+        history: listHistoryForNCR(ncr.Id),
+    };
 }
 
 // == Returns the NCR's current stage (newest history row with a hstToStage), or undefined if none

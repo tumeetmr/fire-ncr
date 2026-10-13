@@ -2,7 +2,7 @@
 
 import { ok, fail } from "../lib/respond.js";
 import { db } from "../db/index.js";
-import { listNcrs, getNcrById, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
 import { STAGES, SECTION_STAGE, nextStage } from "../lib/workflow.js";
@@ -128,9 +128,9 @@ export default async function ncrRoutes(app) {
   });
 
   app.get("/api/ncrs/:id", async (request, reply) => {
-    const row = getNcrById(request.params.id);
-    if (!row) return notFound(reply, request.params.id);
-    return ok(row);
+    const ncr = getNcrDetail(request.params.id);
+    if (!ncr) return notFound(reply, request.params.id);
+    return ok(ncr);
   });
 
   app.post("/api/ncrs", async (request, reply) => {
