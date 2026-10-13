@@ -35,8 +35,7 @@ export function renderNavigation() {
 
             <p class="app__sidebar-label">Support</p>
             <a href="/pages/help.html">${icon("help")}Help</a>
-
-            <p class="app__sidebar-footer">OPS-00011 · Rev 013</p>
+            
         </nav>
 
         <div class="app__content"></div>
