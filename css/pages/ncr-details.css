@@ -50,6 +50,127 @@ nav[aria-label="Breadcrumb"] {
     margin: 0 0 var(--space-2);
 }
 
+/* Stage tracker. Phones first: the five steps run down the page. */
+#stage-tracker {
+    margin-bottom: var(--space-4);
+}
+
+.stage-tracker {
+    --marker-size: 32px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Each step's section colour, and the text colour that reads on top of it */
+.stage-quality,
+.stage-close-out {
+    --stage-colour: var(--quality);
+    --stage-on: var(--on-navy);
+}
+
+.stage-engineering {
+    --stage-colour: var(--engineering);
+    --stage-on: var(--text);
+}
+
+.stage-operations {
+    --stage-colour: var(--operations);
+    --stage-on: var(--text);
+}
+
+.stage-procurement {
+    --stage-colour: var(--procurement);
+    --stage-on: var(--on-navy);
+}
+
+/* Marker in the first column, name and state stacked beside it */
+.stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--marker-size) 1fr;
+    column-gap: var(--space-2);
+    padding-bottom: var(--space-3);
+}
+
+    .stage:last-child {
+        padding-bottom: 0;
+    }
+
+    /* The line joining this step to the next one */
+    .stage:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: var(--marker-size);
+        bottom: 0;
+        left: calc(var(--marker-size) / 2 - 1px);
+        width: 2px;
+        background: var(--border);
+    }
+
+    .stage.stage-done:not(:last-child)::after {
+        background: var(--stage-colour);
+    }
+
+.stage-marker {
+    grid-row: span 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--marker-size);
+    height: var(--marker-size);
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-weight: var(--font-weight-bold);
+}
+
+.stage-name {
+    align-self: end;
+}
+
+.stage-state {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+/* Done: filled in the section colour, with a tick */
+.stage-done .stage-marker {
+    border-color: var(--stage-colour);
+    background: var(--stage-colour);
+    color: var(--stage-on);
+}
+
+/* Current: bold and outlined in the section colour */
+.stage-current .stage-marker {
+    border-width: 3px;
+    border-color: var(--stage-colour);
+    color: var(--text);
+}
+
+.stage-current .stage-name,
+.stage-current .stage-state {
+    color: var(--text);
+    font-weight: var(--font-weight-bold);
+}
+
+/* Upcoming: grey outline (the default marker) and muted name */
+.stage-upcoming .stage-name {
+    color: var(--text-muted);
+}
+
+/* Skipped: dashed outline, and the words "Not required" */
+.stage-skipped .stage-marker {
+    border-style: dashed;
+    border-color: var(--text-muted);
+}
+
+.stage-skipped .stage-name {
+    color: var(--text-muted);
+}
+
 /* Wider screens: title on the left, status and actions on the right */
 @media (min-width: 700px) {
     .page-header {
@@ -74,4 +195,31 @@ nav[aria-label="Breadcrumb"] {
     #close-help {
         text-align: right;
     }
+
+    /* The steps sit in a row, each one centred under its marker */
+    .stage-tracker {
+        display: flex;
+    }
+
+    .stage {
+        flex: 1;
+        grid-template-columns: 1fr;
+        justify-items: center;
+        row-gap: var(--space-1);
+        padding: 0 var(--space-1);
+        text-align: center;
+    }
+
+        .stage-marker {
+            grid-row: auto;
+        }
+
+        /* The joining line runs across, from this marker to the next */
+        .stage:not(:last-child)::after {
+            top: calc(var(--marker-size) / 2 - 1px);
+            bottom: auto;
+            left: calc(50% + var(--marker-size) / 2);
+            width: calc(100% - var(--marker-size));
+            height: 2px;
+        }
 }

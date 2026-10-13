@@ -17,6 +17,18 @@ const loadingElement = document.querySelector("#loading-message");
 const errorElement = document.querySelector("#error-message");
 const qualityElement = document.querySelector("#quality-data");
 const editLink = document.querySelector("#edit-link");
+const trackerElement = document.querySelector("#stage-tracker");
+
+// The stages in workflow order, spelled exactly as the API sends ncrStage
+const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
+
+// The words shown under each step, so the state is not only shown by colour
+const STATE_TEXT = {
+    done: "Done",
+    current: "Current",
+    upcoming: "Upcoming",
+    skipped: "Not required"
+};
 
 // Show a 1 / 0 database flag as Yes or No
 function yesNo(value) {
@@ -50,6 +62,57 @@ function addField(container, label, value) {
     ));
 
     container.appendChild(paragraph);
+}
+
+// Work out whether one step is done, current, upcoming or skipped
+function stageState(ncr, index) {
+    // Engineering is skipped when Quality said it is not needed (0 from SQLite)
+    if (STAGES[index] === "Engineering" && Number(ncr.ncrEngineeringRequired) === 0) {
+        return "skipped";
+    }
+
+    // A closed NCR has finished every step
+    if (ncr.ncrStatus === "Closed") return "done";
+
+    // Compare this step's position with the NCR's current stage
+    const currentIndex = STAGES.indexOf(ncr.ncrStage);
+    if (currentIndex === -1 || index > currentIndex) return "upcoming";
+    return index < currentIndex ? "done" : "current";
+}
+
+// Build the five-step tracker inside #stage-tracker
+function showStageTracker(ncr) {
+    const list = document.createElement("ol");
+    list.className = "stage-tracker";
+
+    STAGES.forEach((stage, index) => {
+        const state = stageState(ncr, index);
+        const item = document.createElement("li");
+
+        // Class names like stage-close-out pick the section colour in the CSS
+        const slug = stage === "Quality Close-out" ? "close-out" : stage.toLowerCase();
+        item.className = `stage stage-${slug} stage-${state}`;
+        if (state === "current") item.setAttribute("aria-current", "step");
+
+        // The circle shows a tick when done, a dash when skipped, otherwise the step number
+        const marker = document.createElement("span");
+        marker.className = "stage-marker";
+        marker.setAttribute("aria-hidden", "true");
+        marker.textContent = state === "done" ? "✓" : state === "skipped" ? "–" : String(index + 1);
+
+        const name = document.createElement("span");
+        name.className = "stage-name";
+        name.textContent = stage;
+
+        const stateLabel = document.createElement("span");
+        stateLabel.className = "stage-state";
+        stateLabel.textContent = STATE_TEXT[state];
+
+        item.append(marker, name, stateLabel);
+        list.appendChild(item);
+    });
+
+    trackerElement.appendChild(list);
 }
 
 // Request the NCR from the server and display its information
@@ -91,6 +154,9 @@ async function loadNcr() {
         statusElement.textContent = ncr.ncrStatus || "Unknown";
         statusElement.className = "badge " +
             (ncr.ncrStatus === "Closed" ? "badge-closed" : "badge-active");
+
+        // Show how far the NCR has got through the workflow
+        showStageTracker(ncr);
 
         // Display the NCR's quality information
         addField(qualityElement, "NCR number", ncr.ncrNumber);
