@@ -64,16 +64,43 @@ function buildRow(ncr) {
     return row;
 }
 
-showMessageRow("Loading NCRs…");
+const searchInput = document.querySelector("#search-input");
 
-const res = await listNcrs();
-if (!res.ok) {
-    showMessageRow("The NCRs could not be loaded.");
-} else if (res.data.length === 0) {
-    const createLink = document.createElement("a");
-    createLink.href = "/pages/ncr-create.html";
-    createLink.textContent = "Create one";
-    showMessageRow("No NCRs yet. ", createLink);
-} else {
-    tableBody.replaceChildren(...res.data.map(buildRow));
+// Bumped on every load so a slow older response can't overwrite a newer one
+let latestLoad = 0;
+
+// Reloads the table from the server using whatever is in the filter bar
+async function loadList() {
+    const loadId = ++latestLoad;
+    const term = searchInput.value.trim();
+
+    // An empty box sends no search at all, so the full list comes back
+    const filters = {};
+    if (term) filters.search = term;
+
+    showMessageRow("Loading NCRs…");
+    const res = await listNcrs(filters);
+    if (loadId !== latestLoad) return;
+
+    if (!res.ok) {
+        showMessageRow("The NCRs could not be loaded.");
+    } else if (res.data.length === 0 && term) {
+        showMessageRow("No NCRs match your search.");
+    } else if (res.data.length === 0) {
+        const createLink = document.createElement("a");
+        createLink.href = "/pages/ncr-create.html";
+        createLink.textContent = "Create one";
+        showMessageRow("No NCRs yet. ", createLink);
+    } else {
+        tableBody.replaceChildren(...res.data.map(buildRow));
+    }
 }
+
+// Wait until the user stops typing so we send one request, not one per keystroke
+let timer;
+searchInput.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(loadList, 250);
+});
+
+loadList();
