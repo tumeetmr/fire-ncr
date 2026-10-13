@@ -44,3 +44,11 @@ export function formatDuration(days) {
     if (days === 1) return "1 day";
     return `${days} days`;
 }
+
+// == Date and time, e.g. "Oct 13, 2026, 2:05 p.m."
+export function formatDateTime(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (isNaN(d)) return "—";
+    return d.toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
+}

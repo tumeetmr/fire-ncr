@@ -101,3 +101,11 @@
     color: var(--text-muted);
 }
 
+
+/* "Last saved at ..." under the buttons on the edit page */
+.last-saved {
+    margin: 0;
+    text-align: right;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}

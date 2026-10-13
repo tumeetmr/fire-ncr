@@ -1,5 +1,7 @@
-import { getLookups, getNcrById } from "../services/ncr-service.js";
-import { formatUserName } from "../utils/formatters.js";
+import { getLookups, getNcrById, updateSection } from "../services/ncr-service.js";
+import { formatUserName, formatDateTime } from "../utils/formatters.js";
+import { validateSection } from "../utils/validation.js";
+import { showToast } from "../components/notifications.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
@@ -11,6 +13,7 @@ function showError(message) {
     if (!errorElement) {
         errorElement = document.createElement("p");
         errorElement.id = "form-error";
+        errorElement.className = "alert alert-error";
         errorElement.setAttribute("role", "alert");
         const form = document.getElementById("ncr-form");
         form?.before(errorElement);
@@ -18,6 +21,104 @@ function showError(message) {
 
     errorElement.textContent = message;
     errorElement.hidden = false;
+}
+
+function hideError() {
+    const errorElement = document.getElementById("form-error");
+    if (errorElement) errorElement.hidden = true;
+}
+
+// The box around one field: a choice pair, a picker or a plain field
+function fieldWrapper(form, name) {
+    return form.querySelector(`[data-name="${name}"], [data-picker-name="${name}"]`)
+        ?? form.querySelector(`#f-${name}`)?.closest(".form-field");
+}
+
+function clearErrors(form) {
+    hideError();
+    form.querySelectorAll(".has-error").forEach((el) => el.classList.remove("has-error"));
+    form.querySelectorAll("[data-field-error]").forEach((el) => el.remove());
+    form.querySelectorAll("[aria-invalid]").forEach((el) => {
+        el.removeAttribute("aria-invalid");
+        const ids = (el.getAttribute("aria-describedby") ?? "").split(" ").filter((i) => !i.endsWith("-error"));
+        if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+        else el.removeAttribute("aria-describedby");
+    });
+}
+
+/* Shows { fieldName: message } errors next to their fields. Anything that
+   is not a field (_form, network, server) goes in the box above the form. */
+function showErrors(form, errors) {
+    clearErrors(form);
+    const general = [];
+    let first = null;
+
+    for (const [name, message] of Object.entries(errors)) {
+        const wrap = fieldWrapper(form, name);
+        if (!wrap) {
+            general.push(message);
+            continue;
+        }
+
+        const isChoice = wrap.classList.contains("choice-pair");
+        const note = document.createElement(isChoice ? "span" : "small");
+        note.id = `f-${name}-error`;
+        note.className = isChoice ? "error-message" : "error";
+        note.dataset.fieldError = "";
+        note.textContent = message;
+        wrap.classList.add("has-error");
+        wrap.append(note);
+
+        // The group for a choice pair, the box the user types in otherwise
+        const target = isChoice ? wrap : wrap.querySelector('input:not([type="hidden"]), textarea');
+        target.setAttribute("aria-invalid", "true");
+        const ids = target.getAttribute("aria-describedby");
+        target.setAttribute("aria-describedby", ids ? `${ids} ${note.id}` : note.id);
+
+        first ??= wrap.querySelector('input:not([type="hidden"]):not(:disabled), textarea');
+    }
+
+    if (general.length) showError(general.join(" "));
+    first?.focus();
+}
+
+function updateLastSavedLine(iso) {
+    const line = document.getElementById("last-saved");
+    if (!line || !iso) return;
+    line.textContent = `Last saved at ${formatDateTime(iso)}`;
+    line.hidden = false;
+}
+
+/* Save changes on the edit page. Every save adds an Updated row to the
+   NCR's history on the server. */
+async function saveChanges(form, button) {
+    const data = serializeSection("quality");
+
+    // Browser check first, so nothing is sent until the form is complete
+    const errors = validateSection("quality", data);
+    if (Object.keys(errors).length) {
+        showErrors(form, errors);
+        showToast("Could not save. Check the messages on the form", "error");
+        return;
+    }
+
+    // Disabled while the request is out so a double click cannot save twice
+    button.disabled = true;
+    try {
+        const res = await updateSection(id, "quality", data);
+        if (res.ok) {
+            clearErrors(form);
+            showToast("Changes saved", "success");
+            updateLastSavedLine(res.data.ncrUpdatedAt);
+        } else {
+            // Bad values from the server, or { network: ... } when it is off.
+            // Nothing on the form is cleared, so what was typed is kept.
+            showErrors(form, res.errors ?? {});
+            showToast("Could not save. Check the messages on the form", "error");
+        }
+    } finally {
+        button.disabled = false;
+    }
 }
 
 /* Fetches the NCR being edited. Returns null (and shows why) if it
@@ -359,6 +460,10 @@ async function init() {
         return buildField(f);
     }));
 
+    // Off until the saved NCR is in the form, so a half-loaded form is never saved
+    const button = document.getElementById("submit-btn");
+    if (isEdit) button.disabled = true;
+
     // Default to today on a new NCR. en-CA gives YYYY-MM-DD in local time
     // (toISOString would be tomorrow's date after 8 pm in Ontario).
     if (!isEdit) form.elements.ncrQualityDate.value = new Date().toLocaleDateString("en-CA");
@@ -394,12 +499,22 @@ async function init() {
     if (ncr) {
         fillForm(form, ncr, pickers);
         if (breadcrumbElement) breadcrumbElement.textContent = `Edit NCR ${ncr.ncrNumber}`;
+        updateLastSavedLine(ncr.ncrUpdatedAt);
     }
 
     // Runs after fillForm so a saved WIP NCR starts with the supplier disabled
     const supplierPicker = pickers.ncrSupplierId;
     form.querySelector('[data-name="ncrProcessType"]').addEventListener("change", () => syncSupplier(form, supplierPicker));
     syncSupplier(form, supplierPicker);
+
+    // Creating a new NCR is N15; this page only saves an NCR that exists
+    if (isEdit && ncr) {
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            saveChanges(form, button);
+        });
+        button.disabled = false;
+    }
 }
 
 // The NCR also carries the linked records, used to label pickers whose
