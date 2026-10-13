@@ -182,12 +182,12 @@ const QUALITY_FIELDS = [
             { value: "WIP (Production Order)", label: "WIP (Production Order)" }
         ]
     },
-    { name: "ncrSupplierId", label: "Supplier Name", type: "select", required: true, placeholder: "Select a supplier", help: "Not needed for WIP (Production Order)" },
-    { name: "ncrPOProductionNo", label: "PO or Prod. No.", required: true, placeholder: "PO-44821", help: "Typed by hand" },
+    { name: "ncrSupplierId", label: "Supplier Name", type: "select", required: true, placeholder: "Select a supplier", help: "Not applicable to production orders. WIP parts are made in-house."},
+    { name: "ncrPOProductionNo", label: "PO or Prod. No.", required: true, placeholder: "PO-44821", help: "Not applicable to production orders. WIP parts are made in-house."},
     { name: "ncrSalesOrderNo", label: "Sales Order No.", required: true, placeholder: "SO-10233" },
     { name: "ncrProductId", label: "Description of Item (including SAP No.)", type: "select", required: true, placeholder: "Search by SAP No. or description" },
     { name: "ncrQuantityReceived", label: "Quantity Received", type: "number", required: true, placeholder: "40" },
-    { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "4", help: "Not more than the quantity received" },
+    { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "4", help: "Not applicable to production orders. WIP parts are made in-house."},
     { name: "ncrDefectDescription", label: "Description of Defect", type: "textarea", required: true, placeholder: "Holes drilled 3 mm off centre on four plates." },
     { name: "ncrItemMarked", label: "Item marked Nonconforming", type: "choice", required: true, options: YES_NO },
     { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", required: true, options: YES_NO, value: "true" },
@@ -538,6 +538,9 @@ async function init() {
         if (breadcrumbElement) {
             breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
             breadcrumbElement.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
+            document.getElementById("edit-heading").textContent = `Edit NCR ${ncr.ncrNumber}`;
+
+            document.title = `Edit NCR ${ncr.ncrNumber} | Fire-NCR`;
         }
         updateLastSavedLine(ncr.ncrUpdatedAt);
     }
