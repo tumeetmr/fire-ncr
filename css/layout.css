@@ -12,26 +12,73 @@
     min-height: 100dvh;
 }
 
-/* Top navigation bar */
+/* Top navigation bar: navy with a thin sky accent along the bottom */
 .app__topbar {
     grid-area: topbar;
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     align-items: center;
     padding: 0 var(--space-3);
     background: var(--navy);
     color: var(--on-navy);
-    border-bottom: var(--border-width) solid var(--sky);
+    box-shadow: inset 0 -3px 0 var(--sky), 0 1px 4px rgb(23 52 81 / 0.25);
 }
 
-    .app__topbar a {
-        color: var(--on-navy);
-        font-size: var(--font-size-lg);
-        font-weight: var(--font-weight-bold);
-        letter-spacing: var(--letter-spacing-brand);
-        text-decoration: none;
+.app__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    color: var(--on-navy);
+    text-decoration: none;
+}
+
+/* White tile so the navy Crossfire logo stays visible on the navy bar */
+.app__brand-mark {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius);
+    background: #fff;
+}
+
+    .app__brand-mark img {
+        display: block;
+        width: auto;
+        height: 22px;
     }
 
-/* Sidebar navigation. On phones it is one even strip of links that
+.app__brand-name {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--letter-spacing-brand);
+}
+
+/* Tagline only shows when there is room for it */
+.app__brand-tagline {
+    display: none;
+    padding-left: var(--space-2);
+    border-left: var(--border-width) solid rgb(255 255 255 / 0.3);
+    color: rgb(255 255 255 / 0.75);
+    font-size: var(--font-size-sm);
+}
+
+/* Shared icon style for the nav: outline icons in the text colour */
+.nav-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Sidebar navigation. On phones it is one strip of links that
    scrolls sideways instead of wrapping. */
 .app__sidebar {
     grid-area: sidebar;
@@ -39,39 +86,75 @@
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: stretch;
-    gap: var(--space-2);
+    gap: var(--space-1);
     padding: var(--space-2) var(--space-3);
     overflow-x: auto;
     background: var(--surface);
     border-bottom: var(--border-width) solid var(--border);
 }
 
-    /* Transparent accent so links don't shift when one becomes active */
     .app__sidebar a {
         display: flex;
-        flex: 1 0 auto;
+        flex: 0 0 auto;
         align-items: center;
-        justify-content: center;
+        gap: var(--space-2);
         min-height: var(--touch-target);
         padding: var(--space-2) var(--space-3);
         white-space: nowrap;
-        border-left: var(--accent-width) solid transparent;
         border-radius: var(--radius);
-        color: var(--navy);
+        color: var(--text);
         font-weight: var(--font-weight-normal);
         text-decoration: none;
+        transition: background-color 0.15s, color 0.15s;
     }
 
-        .app__sidebar a:hover {
-            background: var(--field-optional);
+        .app__sidebar a .nav-icon {
+            color: var(--text-muted);
         }
 
-        /* Current page: sky accent and heavier text, unlike a plain hover */
+        .app__sidebar a:hover {
+            background: var(--row-hover);
+            color: var(--navy);
+        }
+
+        /* Current page: tinted background, navy text and a sky bar on the
+           left drawn with a shadow so the text never shifts */
         .app__sidebar a.is-active {
             background: var(--field-optional);
-            border-left: var(--accent-width) solid var(--sky);
+            box-shadow: inset var(--accent-width) 0 0 var(--sky);
+            color: var(--navy);
             font-weight: var(--font-weight-bold);
         }
+
+            .app__sidebar a.is-active .nav-icon {
+                color: var(--sky);
+            }
+
+    /* "New NCR" call to action: a solid navy button at the top */
+    .app__sidebar .app__sidebar-cta {
+        justify-content: center;
+        background: var(--navy);
+        color: var(--on-navy);
+        font-weight: var(--font-weight-bold);
+        box-shadow: 0 1px 2px rgb(23 52 81 / 0.3);
+    }
+
+        .app__sidebar .app__sidebar-cta .nav-icon {
+            color: var(--on-navy);
+        }
+
+        .app__sidebar .app__sidebar-cta:hover,
+        .app__sidebar .app__sidebar-cta.is-active {
+            background: var(--navy);
+            color: var(--on-navy);
+            filter: brightness(1.2);
+        }
+
+/* Section label and form footer only make sense in the tall sidebar */
+.app__sidebar-label,
+.app__sidebar-footer {
+    display: none;
+}
 
 .app__content {
     grid-area: content;
@@ -96,6 +179,12 @@
         transform: none;
     }
 
+@media (min-width: 600px) {
+    .app__brand-tagline {
+        display: inline;
+    }
+}
+
 /* Desktops: sidebar on the left, kept in view on long pages */
 @media (min-width: 901px) {
     .app {
@@ -112,23 +201,52 @@
 
     .app__sidebar {
         position: sticky;
-        top: 0;
+        top: var(--topbar-height);
         align-self: start;
         flex-direction: column;
         height: calc(100vh - var(--topbar-height));
-        padding: var(--space-4);
+        height: calc(100dvh - var(--topbar-height));
+        padding: var(--space-3);
         overflow-x: visible;
+        overflow-y: auto;
         border-bottom: none;
         border-right: var(--border-width) solid var(--border);
     }
 
         .app__sidebar a {
-            flex: none;
-            justify-content: flex-start;
-            min-height: 0;
-            padding: var(--space-2);
+            min-height: 40px;
+            padding: var(--space-2) var(--space-3);
             white-space: normal;
         }
+
+        .app__sidebar .app__sidebar-cta {
+            min-height: var(--touch-target);
+            margin-bottom: var(--space-3);
+        }
+
+    .app__sidebar-label {
+        display: block;
+        margin: var(--space-3) 0 var(--space-1);
+        padding: var(--space-3) var(--space-3) 0;
+        border-top: var(--border-width) solid var(--border);
+        color: var(--text-muted);
+        font-size: var(--font-size-sm);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    /* margin-top: auto pins the form number to the bottom of the sidebar */
+    .app__sidebar-footer {
+        display: block;
+        margin: auto 0 0;
+        padding-top: var(--space-3);
+        border-top: var(--border-width) solid var(--border);
+        color: var(--text-muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: var(--font-size-sm);
+        text-align: center;
+    }
 
     .app__content {
         padding: var(--space-4);
