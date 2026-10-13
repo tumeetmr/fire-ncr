@@ -1,4 +1,5 @@
 import { getLookups, getNcrById } from "../services/ncr-service.js";
+import { formatUserName } from "../utils/formatters.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
@@ -19,37 +20,19 @@ function showError(message) {
     errorElement.hidden = false;
 }
 
-async function loadEditForm(id) {
-  try {
-    await getLookups();
+/* Fetches the NCR being edited. Returns null (and shows why) if it
+   could not be loaded. */
+async function loadNcr(id) {
+    try {
+        const res = await getNcrById(id);
+        if (res.ok && res.data) return res.data;
 
-    const res = await getNcrById(id);
-    
-        // Handle an unsuccessful server response, including a 404
-        if (!res.ok) {
-            const errors = res.errors || {};
-            const message = Object.values(errors).join(" ");
-
-            showError(message || "The NCR could not be loaded.");
-            return;
-        }
-
-        if (!res.data) {
-            showError("NCR not found.");
-            return;
-        }
-
-    fillForm(res.data);
-    if (breadcrumbElement) {
-        breadcrumbElement.textContent = `Edit NCR ${res.data.ncrNumber}`;
+        const message = Object.values(res.errors || {}).join(" ");
+        showError(message || "NCR not found.");
+    } catch (error) {
+        showError("An unexpected error occurred while loading the NCR.");
     }
-  } catch (error) {
-    showError("An unexpected error occurred while loading the NCR.");
-  }
-}
-
-if (isEdit) {
-    loadEditForm(id);
+    return null;
 }
 
 const YES_NO = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
@@ -71,7 +54,9 @@ const QUALITY_FIELDS = [
     { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "4", help: "Not more than the quantity received" },
     { name: "ncrDefectDescription", label: "Description of Defect", type: "textarea", required: true, placeholder: "Holes drilled 3 mm off centre on four plates." },
     { name: "ncrItemMarked", label: "Item marked Nonconforming", type: "choice", required: true, options: YES_NO },
-    { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", required: true, options: YES_NO, value: "true" }
+    { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", required: true, options: YES_NO, value: "true" },
+    { name: "ncrQualityUserId", label: "Quality Representative's Name", type: "select", required: true, placeholder: "Select a person" },
+    { name: "ncrQualityDate", label: "Date", type: "date", required: true }
 ];
 
 function stateClass(required, readonly) {
@@ -337,6 +322,17 @@ function setupSearchablePicker({ field, items, getLabel, getSearchText }) {
     });
 
     return {
+        // fallback labels a saved pick that is not in the list, e.g. a
+        // user who has since been made inactive
+        setValue(id, fallback = null) {
+            const item = items.find((i) => i.Id === id) ?? fallback;
+            if (id == null || !item) {
+                this.clear();
+                return;
+            }
+            search.value = getLabel(item);
+            hidden.value = item.Id;
+        },
         clear() {
             search.value = "";
             hidden.value = "";
@@ -363,57 +359,70 @@ async function init() {
         return buildField(f);
     }));
 
-    const res = await getLookups();
-    if (!res.ok) return;
+    // Default to today on a new NCR. en-CA gives YYYY-MM-DD in local time
+    // (toISOString would be tomorrow's date after 8 pm in Ontario).
+    if (!isEdit) form.elements.ncrQualityDate.value = new Date().toLocaleDateString("en-CA");
 
-    const supplierPicker = setupSearchablePicker({
-        field: section.querySelector('[data-picker-name="ncrSupplierId"]'),
-        items: res.data.suppliers,
-        getLabel: (s) => s.supName,
-        getSearchText: (s) => s.supName
-    });
+    // The pickers need the lookups before a saved NCR can be shown in them
+    const [res, ncr] = await Promise.all([getLookups(), isEdit ? loadNcr(id) : null]);
+    if (!res.ok) {
+        showError("The supplier, product and user lists could not be loaded.");
+        return;
+    }
 
-    setupSearchablePicker({
-        field: section.querySelector('[data-picker-name="ncrProductId"]'),
-        items: res.data.products,
-        getLabel: (p) => `${p.prodSAPNumber} — ${p.prodDescription}`,
-        getSearchText: (p) => `${p.prodSAPNumber} ${p.prodDescription}`
-    });
+    const pickers = {
+        ncrSupplierId: setupSearchablePicker({
+            field: section.querySelector('[data-picker-name="ncrSupplierId"]'),
+            items: res.data.suppliers,
+            getLabel: (s) => s.supName,
+            getSearchText: (s) => s.supName
+        }),
+        ncrProductId: setupSearchablePicker({
+            field: section.querySelector('[data-picker-name="ncrProductId"]'),
+            items: res.data.products,
+            getLabel: (p) => `${p.prodSAPNumber} — ${p.prodDescription}`,
+            getSearchText: (p) => `${p.prodSAPNumber} ${p.prodDescription}`
+        }),
+        ncrQualityUserId: setupSearchablePicker({
+            field: section.querySelector('[data-picker-name="ncrQualityUserId"]'),
+            items: res.data.users,
+            getLabel: formatUserName,
+            getSearchText: formatUserName
+        })
+    };
 
+    if (ncr) {
+        fillForm(form, ncr, pickers);
+        if (breadcrumbElement) breadcrumbElement.textContent = `Edit NCR ${ncr.ncrNumber}`;
+    }
+
+    // Runs after fillForm so a saved WIP NCR starts with the supplier disabled
+    const supplierPicker = pickers.ncrSupplierId;
     form.querySelector('[data-name="ncrProcessType"]').addEventListener("change", () => syncSupplier(form, supplierPicker));
     syncSupplier(form, supplierPicker);
 }
 
-init();
+// The NCR also carries the linked records, used to label pickers whose
+// saved pick is no longer in the lookup lists
+const PICKER_RECORDS = { ncrSupplierId: "supplier", ncrProductId: "product", ncrQualityUserId: "qualityUser" };
 
-function fillForm(ncr) {
-    const form = document.querySelector("form");
-
+function fillForm(form, ncr, pickers) {
     for (const field of QUALITY_FIELDS) {
-        if (field.type === "choice") continue;
+        if (field.type === "choice") {
+            const value = field.name === "ncrProcessType"
+                ? ncr.ncrProcessType
+                : String(Boolean(ncr[field.name]));
 
-        const el = form.querySelector(`[name="${field.name}"]`);
-        if (!el) continue;
-
-        if (field.type === "select") {
-            el.value = ncr[field.name] == null ? "" : String(ncr[field.name]);
+            form.querySelectorAll(`[data-name="${field.name}"] input[type="checkbox"]`)
+                .forEach((el) => { el.checked = el.value === value; });
+        } else if (field.type === "select") {
+            pickers[field.name].setValue(ncr[field.name], ncr[PICKER_RECORDS[field.name]]);
+        } else if (field.type === "date") {
+            form.elements[field.name].value = ncr[field.name]?.slice(0, 10) ?? "";
         } else {
-            el.value = ncr[field.name] ?? "";
+            form.elements[field.name].value = ncr[field.name] ?? "";
         }
     }
-
-    for (const field of QUALITY_FIELDS.filter(({ type }) => type === "choice")) {
-        const value = field.name === "ncrProcessType"
-            ? ncr.ncrProcessType
-            : String(Boolean(ncr[field.name]));
-
-        form.querySelectorAll(`[data-name="${field.name}"] input[type="checkbox"]`)
-            .forEach((el) => { el.checked = el.value === value; });
-    }
-
-    const date = form.querySelector('[name="ncrQualityDate"]');
-    if (date) date.value = ncr.ncrQualityDate?.slice(0, 10) ?? "";
-
-    const number = form.querySelector('[name="ncrNumber"]');
-    if (number) number.value = ncr.ncrNumber ?? "";
 }
+
+init();
