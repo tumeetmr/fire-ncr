@@ -22,6 +22,12 @@
     /* Table colours */
     --row-hover: #F0F5FA;
     
+    /* Section colours (match the stage chips) */
+    --quality: #4F81BD;
+    --engineering: #9BBB59;
+    --operations: #F79646;
+    --procurement: #7F7F7F;
+
     /* Status colours */
     --error: #C62828;
     --success: #2E7D32;
