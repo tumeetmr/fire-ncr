@@ -534,7 +534,11 @@ async function init() {
 
     if (ncr) {
         fillForm(form, ncr, pickers);
-        if (breadcrumbElement) breadcrumbElement.textContent = `Edit NCR ${ncr.ncrNumber}`;
+        // Breadcrumb links back to this NCR's details page
+        if (breadcrumbElement) {
+            breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
+            breadcrumbElement.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
+        }
         updateLastSavedLine(ncr.ncrUpdatedAt);
     }
 

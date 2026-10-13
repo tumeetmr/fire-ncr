@@ -1,5 +1,6 @@
 import { getNcrById } from "../services/ncr-service.js";
 import { showToast } from "../components/notifications.js";
+import { formatDate, formatUserName } from "../utils/formatters.js";
 
 // Get the NCR ID from the URL (example: ncr-details.html?id=5)
 const params = new URLSearchParams(window.location.search);
@@ -15,6 +16,13 @@ const statusElement = document.querySelector("#ncr-status");
 const loadingElement = document.querySelector("#loading-message");
 const errorElement = document.querySelector("#error-message");
 const qualityElement = document.querySelector("#quality-data");
+const editLink = document.querySelector("#edit-link");
+
+// Show a 1 / 0 database flag as Yes or No
+function yesNo(value) {
+    if (value === null || value === undefined) return null;
+    return Number(value) === 1 ? "Yes" : "No";
+}
 
 // Display an error message and hide the loading message
 function showError(message) {
@@ -87,14 +95,26 @@ async function loadNcr() {
         // Display the NCR's quality information
         addField(qualityElement, "NCR number", ncr.ncrNumber);
         addField(qualityElement, "Process type", ncr.ncrProcessType);
-        addField(qualityElement, "Supplier ID", ncr.ncrSupplierId);
-        addField(qualityElement, "Product ID", ncr.ncrProductId);
+        // A WIP NCR has no supplier
+        addField(qualityElement, "Supplier", ncr.supplier ? ncr.supplier.supName : "Not applicable (WIP)");
+        addField(qualityElement, "Item",
+            ncr.product ? `${ncr.product.prodSAPNumber} — ${ncr.product.prodDescription}` : null);
         addField(qualityElement, "PO / Production number", ncr.ncrPOProductionNo);
         addField(qualityElement, "Sales order number", ncr.ncrSalesOrderNo);
         addField(qualityElement, "Quantity received", ncr.ncrQuantityReceived);
         addField(qualityElement, "Quantity defective", ncr.ncrQuantityDefective);
         addField(qualityElement, "Defect description", ncr.ncrDefectDescription);
-        addField(qualityElement, "Quality date", ncr.ncrQualityDate);
+        addField(qualityElement, "Item marked nonconforming", yesNo(ncr.ncrItemMarked));
+        addField(qualityElement, "Engineering required", yesNo(ncr.ncrEngineeringRequired));
+        addField(qualityElement, "Quality Representative", formatUserName(ncr.qualityUser));
+        addField(qualityElement, "Date", formatDate(ncr.ncrQualityDate));
+        addField(qualityElement, "ISO document", ncr.isoDocument?.isoDocumentNo);
+
+        // Edit opens the edit form for this NCR; a Closed NCR can't be edited
+        if (ncr.ncrStatus !== "Closed") {
+            editLink.href = `/pages/ncr-edit.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
+            editLink.hidden = false;
+        }
 
         // Hide the loading message after the NCR has been displayed
         loadingElement.hidden = true;

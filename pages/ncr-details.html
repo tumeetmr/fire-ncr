@@ -27,9 +27,12 @@
             <span id="ncr-status" class="badge badge-active">Loading...</span>
 
             <div class="page-actions">
-                <button type="button" class="button-secondary">Edit</button>
-                <button type="button" class="button-primary">Close NCR</button>
+                <!-- The script sets the href and shows it once the NCR loads (stays hidden for Closed NCRs) -->
+                <a id="edit-link" class="button-secondary" href="/pages/ncr-edit.html" hidden>Edit</a>
+                <!-- Placeholder: closing an NCR is Prototype 3 (close-out) -->
+                <button type="button" class="button-primary" disabled aria-describedby="close-help">Close NCR</button>
             </div>
+            <p id="close-help" class="helper-text">Closing an NCR comes in a later version.</p>
         </header>
 
         <p id="loading-message" role="status">Loading NCR...</p>

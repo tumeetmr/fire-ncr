@@ -29,9 +29,22 @@ nav[aria-label="Breadcrumb"] {
     width: 100%;
 }
 
-    .page-actions button {
+    .page-actions > * {
         flex: 1;
     }
+
+    /* a.button-* sets display, which would otherwise beat the hidden attribute */
+    .page-actions [hidden] {
+        display: none;
+    }
+
+/* Explains why Close NCR is disabled */
+#close-help {
+    width: 100%;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
 
 #quality-data p {
     margin: 0 0 var(--space-2);
@@ -53,7 +66,12 @@ nav[aria-label="Breadcrumb"] {
         width: auto;
     }
 
-        .page-actions button {
+        .page-actions > * {
             flex: none;
         }
+
+    /* Keep the note under the buttons, right-aligned with them */
+    #close-help {
+        text-align: right;
+    }
 }
