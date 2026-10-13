@@ -406,6 +406,41 @@ async function init() {
 // saved pick is no longer in the lookup lists
 const PICKER_RECORDS = { ncrSupplierId: "supplier", ncrProductId: "product", ncrQualityUserId: "qualityUser" };
 
+const SECTION_FIELDS = { quality: QUALITY_FIELDS };
+
+/* Turns one section of the form into the object the server expects:
+   keys are the column names, values have the column's type. */
+function serializeSection(sectionKey) {
+    const section = document.querySelector(`[data-section="${sectionKey}"]`);
+    const data = {};
+    if (!section) return data;
+
+    for (const field of SECTION_FIELDS[sectionKey] ?? []) {
+        // The server assigns the NCR number
+        if (field.name === "ncrNumber") continue;
+
+        if (field.type === "choice") {
+            // Checkboxes, so read the value of the ticked one, not .checked
+            const ticked = section.querySelector(`[data-name="${field.name}"] input[type="checkbox"]:checked`);
+            if (!ticked) data[field.name] = null;
+            else if (field.options === YES_NO) data[field.name] = ticked.value === "true";
+            else data[field.name] = ticked.value;
+        } else if (field.type === "select") {
+            // A disabled picker (supplier on a WIP NCR) still sends null
+            const picker = section.querySelector(`[data-picker-name="${field.name}"]`);
+            const disabled = picker.querySelector('[role="combobox"]').disabled;
+            const value = picker.querySelector(`input[name="${field.name}"]`).value;
+            data[field.name] = disabled || value === "" ? null : Number(value);
+        } else {
+            const value = section.querySelector(`[name="${field.name}"]`).value.trim();
+            if (field.type === "number") data[field.name] = value === "" ? null : Number(value);
+            else if (field.type === "date") data[field.name] = value || null;
+            else data[field.name] = value;
+        }
+    }
+    return data;
+}
+
 function fillForm(form, ncr, pickers) {
     for (const field of QUALITY_FIELDS) {
         if (field.type === "choice") {
