@@ -182,16 +182,16 @@ const QUALITY_FIELDS = [
             { value: "WIP (Production Order)", label: "WIP (Production Order)" }
         ]
     },
-    { name: "ncrSupplierId", label: "Supplier Name", type: "select", required: true, placeholder: "Select a supplier", help: "Not applicable to production orders. WIP parts are made in-house."},
-    { name: "ncrPOProductionNo", label: "PO or Prod. No.", required: true, placeholder: "PO-44821", help: "Not applicable to production orders. WIP parts are made in-house."},
-    { name: "ncrSalesOrderNo", label: "Sales Order No.", required: true, placeholder: "SO-10233" },
-    { name: "ncrProductId", label: "Description of Item (including SAP No.)", type: "select", required: true, placeholder: "Search by SAP No. or description" },
-    { name: "ncrQuantityReceived", label: "Quantity Received", type: "number", required: true, placeholder: "40" },
-    { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "4", help: "Not applicable to production orders. WIP parts are made in-house."},
-    { name: "ncrDefectDescription", label: "Description of Defect", type: "textarea", required: true, placeholder: "Holes drilled 3 mm off centre on four plates." },
+    { name: "ncrSupplierId", label: "Supplier Name", type: "select", required: true, placeholder: "e.g. Select a supplier", help: "Not applicable to production orders. WIP parts are made in-house."},
+    { name: "ncrPOProductionNo", label: "PO or Prod. No.", required: true, placeholder: "e.g. PO-44821", help: "Not applicable to production orders. WIP parts are made in-house."},
+    { name: "ncrSalesOrderNo", label: "Sales Order No.", required: true, placeholder: "e.g. SO-10233" },
+    { name: "ncrProductId", label: "Description of Item (including SAP No.)", type: "select", required: true, placeholder: "e.g. Search by SAP No. or description" },
+    { name: "ncrQuantityReceived", label: "Quantity Received", type: "number", required: true, placeholder: "e.g. 40" },
+    { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "e.g. 4", help: "Not applicable to production orders. WIP parts are made in-house."},
+    { name: "ncrDefectDescription", label: "Description of Defect", type: "textarea", required: true, placeholder: "e.g. Holes drilled 3 mm off centre on four plates." },
     { name: "ncrItemMarked", label: "Item marked Nonconforming", type: "choice", required: true, options: YES_NO },
     { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", required: true, options: YES_NO, value: "true" },
-    { name: "ncrQualityUserId", label: "Quality Representative's Name", type: "select", required: true, placeholder: "Select a person" },
+    { name: "ncrQualityUserId", label: "Quality Representative's Name", type: "select", required: true, placeholder: "e.g. Select a person" },
     { name: "ncrQualityDate", label: "Date", type: "date", required: true }
 ];
 
