@@ -180,16 +180,26 @@ export default async function ncrRoutes(app) {
     return reply.code(201).send(ok(getNcrById(newId)));
   });
 
-  // Save draft: no checking on purpose, and the stage never moves
+  // Save: the quality section is checked like creating (it is how editing works); other
+  // sections are still saved as drafts with no checking. The stage never moves.
   app.patch("/api/ncrs/:id/sections/:section", async (request, reply) => {
     const { id, section } = request.params;
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
-    if (!getNcrById(id)) return notFound(reply, id);
+    const ncr = getNcrById(id);
+    if (!ncr) return notFound(reply, id);
     if (section !== "quality" && section !== "engineering") {
       return reply.code(400).send(fail({ _form: `Saving the ${section} section is not built yet` }));
     }
 
-    const body = toBits(request.body ?? {});
+    const sent = request.body ?? {};
+    if (section === "quality") {
+      // The check runs on the saved values combined with what was sent, as in submit
+      const merged = { ...ncr, ...sent };
+      const errors = qualityErrors(merged, sent);
+      if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
+    }
+
+    const body = toBits(sent);
 
     const saveSection = db.transaction(() => {
       saveSectionFields(id, section, body);

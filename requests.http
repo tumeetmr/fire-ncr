@@ -12,3 +12,15 @@ GET http://localhost:3000/api/ncrs?nonsense=1
 
 ### Failure case: a bad value for a real filter gives a 400 with a message
 GET http://localhost:3000/api/ncrs?status=Open
+
+### Failure case: editing the quality section is checked — a blank defect description gives a 400 and nothing is saved
+PATCH http://localhost:3000/api/ncrs/1/sections/quality
+Content-Type: application/json
+
+{ "ncrDefectDescription": "" }
+
+### Failure case: quantity defective above quantity received gives a 400
+PATCH http://localhost:3000/api/ncrs/1/sections/quality
+Content-Type: application/json
+
+{ "ncrQuantityDefective": 999 }

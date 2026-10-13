@@ -130,7 +130,7 @@ it.
 | `GET` | `/api/ncrs` | Get the list of NCRs, optionally filtered. |
 | `GET` | `/api/ncrs/:id` | Get one NCR with its engineering section and history. |
 | `POST` | `/api/ncrs` | Create a new NCR from the quality section. |
-| `PATCH` | `/api/ncrs/:id/sections/:section` | Save a half-finished section. No checking. |
+| `PATCH` | `/api/ncrs/:id/sections/:section` | Edit a section. `quality` is checked; other sections save as drafts with no checking. |
 | `POST` | `/api/ncrs/:id/sections/:section/submit` | Finish a section. Checked; refused if fields are missing. |
 | `GET` | `/api/lookups` | Suppliers, products, users and fixed lists for dropdowns. |
 | `GET` | `/api/stats` | Numbers for the dashboard cards. |
@@ -413,9 +413,14 @@ Use `data.Id` to go to the details page.
 
 ## PATCH /api/ncrs/:id/sections/:section
 
-Save a half-finished section so the user can come back to it later. **No
-checking**: missing fields are fine. It does not move the NCR to the next
-stage.
+Save changes to one section. It does not move the NCR to the next stage.
+
+- **`quality` is checked.** This is how an NCR is edited, so the server runs
+  the same checks as `POST /api/ncrs` on the saved values combined with what
+  you send. If anything is wrong you get `400` with the field errors and
+  **nothing is saved**.
+- **Other sections are saved as drafts** (half-finished, so the user can come
+  back later). **No checking**: missing fields are fine.
 
 ### What you send
 
@@ -450,8 +455,16 @@ The server also adds an `Updated` row to the history.
 
 ### Errors
 
-"No checking" means missing fields are allowed. The server still refuses a
-save that the database cannot store. You get `400` when:
+For `quality`, you get `400` for any of the checks listed under
+`POST /api/ncrs`, for example a blank `ncrDefectDescription` or
+`ncrQuantityDefective` above `ncrQuantityReceived`:
+
+```json
+{ "ok": false, "errors": { "ncrDefectDescription": "Description of Defect is required" } }
+```
+
+For the draft sections, "no checking" means missing fields are allowed. The
+server still refuses a save that the database cannot store. You get `400` when:
 
 - a field does not belong to this section, for example `ncrSalesOrderNo` sent
   to `engineering`;
