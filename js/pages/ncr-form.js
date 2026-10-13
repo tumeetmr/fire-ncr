@@ -5,7 +5,7 @@ const isEdit = Boolean(id);
 const breadcrumbElement = document.querySelector("#breadcrumb-number");
 
 if (isEdit) {
-    breadcrumbElement.textContent = `Edit NCR ${ncr.ncrNumber}`;
+    breadcrumbElement.textContent = `Edit NCR ${id}`;
 }
 
 const YES_NO = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
@@ -19,16 +19,23 @@ const QUALITY_FIELDS = [
             { value: "WIP (Production Order)", label: "WIP (Production Order)" }
         ]
     },
-    { name: "ncrSupplierId", label: "Supplier Name", type: "select", required: true, placeholder: "Select a supplier", help: "Not needed for WIP (Production Order)" },
-    { name: "ncrPOProductionNo", label: "PO or Prod. No.", required: true, placeholder: "PO-44821", help: "Typed by hand" },
-    { name: "ncrSalesOrderNo", label: "Sales Order No.", required: true, placeholder: "SO-10233" },
-    { name: "ncrProductId", label: "Description of Item (including SAP No.)", type: "select", required: true, placeholder: "Search by SAP No. or description" },
-    { name: "ncrQuantityReceived", label: "Quantity Received", type: "number", required: true, placeholder: "40" },
-    { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "4", help: "Not more than the quantity received" },
-    { name: "ncrDefectDescription", label: "Description of Defect", type: "textarea", required: true, placeholder: "Holes drilled 3 mm off centre on four plates." },
+    { name: "ncrSupplierId", label: "Supplier Name", type: "select", required: true, placeholder: "e.g. Select a supplier", help: "Not needed for WIP (Production Order)" },
+    { name: "ncrPOProductionNo", label: "PO or Prod. No.", required: true, placeholder: "e.g. PO-44821", help: "Typed by hand" },
+    { name: "ncrSalesOrderNo", label: "Sales Order No.", required: true, placeholder: "e.g. SO-10233" },
+    { name: "ncrProductId", label: "Description of Item (including SAP No.)", type: "select", required: true, placeholder: "e.g. Search by SAP No. or description" },
+    { name: "ncrQuantityReceived", label: "Quantity Received", type: "number", required: true, placeholder: "e.g. 40" },
+    { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "e.g. 4", help: "Not more than the quantity received" },
+    { name: "ncrDefectDescription", label: "Description of Defect", type: "textarea", required: true, placeholder: "e.g. Holes drilled 3 mm off centre on four plates." },
     { name: "ncrItemMarked", label: "Item marked Nonconforming", type: "choice", required: true, options: YES_NO },
-    { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", required: true, options: YES_NO, value: "true" }
+    { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", required: true, options: YES_NO, value: "true" },
+    { name: "ncrQualityUserId", label: "Quality Representative's Name", type: "select", required: true, placeholder: "e.g. Select a quality representative" },
+    { name: "ncrQualityDate", label: "Date", type: "date", required: true }
 ];
+
+const TEXT_FIELDS = ["ncrPOProductionNo", "ncrSalesOrderNo", "ncrDefectDescription"];
+const NUMBER_FIELDS = ["ncrQuantityReceived", "ncrQuantityDefective"];
+const SELECT_FIELDS = ["ncrSupplierId", "ncrProductId", "ncrQualityUserId"];
+const YES_NO_FIELDS = ["ncrItemMarked", "ncrEngineeringRequired"];
 
 function stateClass(required, readonly) {
     if (readonly) return "is-readonly";
@@ -118,6 +125,49 @@ function buildChoicePair({ name, label, required = false, options, value = "", h
     wrap.append(title, row);
     if (help) wrap.append(helpText(`f-${name}-help`, help));
     return wrap;
+}
+
+function readNumber(section, name) {
+    const value = section.elements[name]?.value ?? "";
+    return value === "" ? null : Number(value);
+}
+
+function readCheckedValue(section, name) {
+    return section.querySelector(`[name="${name}"]:checked`)?.value ?? null;
+}
+
+export function serializeSection(sectionKey) {
+    const section = document.querySelector(`[data-section="${sectionKey}"]`);
+    if (!section) return {};
+
+    const data = {};
+
+    for (const name of TEXT_FIELDS) {
+        data[name] = section.elements[name]?.value.trim() ?? "";
+    }
+
+    for (const name of NUMBER_FIELDS) {
+        data[name] = readNumber(section, name);
+    }
+
+    for (const name of SELECT_FIELDS) {
+        data[name] = readNumber(section, name);
+    }
+
+    const supplierSearch = section.querySelector('[data-picker-name="ncrSupplierId"] [role="combobox"]');
+    if (supplierSearch?.disabled) data.ncrSupplierId = null;
+
+    for (const name of YES_NO_FIELDS) {
+        const value = readCheckedValue(section, name);
+        data[name] = value === null ? null : value === "true";
+    }
+
+    data.ncrProcessType = readCheckedValue(section, "ncrProcessType");
+
+    const dateValue = section.elements.ncrQualityDate?.value ?? "";
+    data.ncrQualityDate = dateValue === "" ? null : dateValue;
+
+    return data;
 }
 
 function syncSupplier(form, supplierPicker) {
@@ -334,6 +384,13 @@ async function init() {
         items: res.data.products,
         getLabel: (p) => `${p.prodSAPNumber} — ${p.prodDescription}`,
         getSearchText: (p) => `${p.prodSAPNumber} ${p.prodDescription}`
+    });
+
+    setupSearchablePicker({
+        field: section.querySelector('[data-picker-name="ncrQualityUserId"]'),
+        items: res.data.users,
+        getLabel: (u) => `${u.usrFirstName} ${u.usrLastName}`,
+        getSearchText: (u) => `${u.usrFirstName} ${u.usrLastName} ${u.usrEmail}`
     });
 
     form.querySelector('[data-name="ncrProcessType"]').addEventListener("change", () => syncSupplier(form, supplierPicker));
