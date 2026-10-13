@@ -1,6 +1,8 @@
 export function formatDate(iso) {
     if (!iso) return "—";
-    const d = new Date(iso);
+    // A date-only string ("2026-09-21") is read as UTC midnight, which is the day before in Ontario,
+    // so add a time to read it as local midnight instead
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00` : iso);
     if (isNaN(d)) return "—";
     return d.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
 }
