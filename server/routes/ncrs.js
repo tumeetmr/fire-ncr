@@ -177,7 +177,8 @@ export default async function ncrRoutes(app) {
     });
 
     const newId = createNcr();
-    return reply.code(201).send(ok(getNcrById(newId)));
+    // Same shape as GET /api/ncrs/:id (docs/api-contract.md)
+    return reply.code(201).send(ok(getNcrDetail(newId)));
   });
 
   // Save: the quality section is checked like creating (it is how editing works); other

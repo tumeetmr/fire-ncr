@@ -136,20 +136,24 @@ async function createNewNcr(form, button) {
 
     // Disabled while the request is out so a double click cannot create two NCRs
     button.disabled = true;
-    const res = await createNcr(data);
-
-    if (!res.ok) {
-        // Bad values from the server, or { network: ... } when it is off.
-        // Nothing on the form is cleared, so what was typed is kept.
-        showErrors(form, res.errors ?? {});
-        showToast("Could not create the NCR. Check the messages on the form", "error");
-        button.disabled = false;
-        return;
+    let created = false;
+    try {
+        const res = await createNcr(data);
+        if (res.ok) {
+            created = true;
+            // A toast here would vanish with the page, so created=1 asks
+            // the details page to show it
+            window.location.href = `/pages/ncr-details.html?id=${res.data.Id}&created=1`;
+        } else {
+            // Bad values from the server, or { network: ... } when it is off.
+            // Nothing on the form is cleared, so what was typed is kept.
+            showErrors(form, res.errors ?? {});
+            showToast("Could not create the NCR. Check the messages on the form", "error");
+        }
+    } finally {
+        // After a success it stays off while the details page loads
+        if (!created) button.disabled = false;
     }
-
-    // The button stays off while the details page loads. A toast here would
-    // vanish with the page, so created=1 asks the details page to show it.
-    window.location.href = `/pages/ncr-details.html?id=${res.data.Id}&created=1`;
 }
 
 /* Fetches the NCR being edited. Returns null (and shows why) if it
@@ -548,6 +552,12 @@ async function init() {
         else createNewNcr(form, button);
     });
     button.disabled = false;
+
+    // Back from the details page, the browser can restore this page as it
+    // was left, with the button still off
+    window.addEventListener("pageshow", (e) => {
+        if (e.persisted) button.disabled = false;
+    });
 }
 
 // The NCR also carries the linked records, used to label pickers whose
