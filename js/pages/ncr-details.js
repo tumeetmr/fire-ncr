@@ -1,8 +1,12 @@
 import { getNcrById } from "../services/ncr-service.js";
+import { showToast } from "../components/notifications.js";
 
 // Get the NCR ID from the URL (example: ncr-details.html?id=5)
 const params = new URLSearchParams(window.location.search);
 const id = params.get("id");
+
+// The create page adds created=1 after a new NCR is saved
+const justCreated = params.has("created");
 
 // Get the HTML elements that we need to update
 const numberElement = document.querySelector("#ncr-number");
@@ -94,6 +98,13 @@ async function loadNcr() {
 
         // Hide the loading message after the NCR has been displayed
         loadingElement.hidden = true;
+
+        // Confirm a new NCR, then drop created=1 so a refresh does not show it again
+        if (justCreated) {
+            showToast(`NCR ${ncr.ncrNumber} created`, "success");
+            params.delete("created");
+            history.replaceState(null, "", `?${params}`);
+        }
     } catch (error) {
         // Handle unexpected errors while loading the NCR
         showError("An unexpected error occurred while loading the NCR.");

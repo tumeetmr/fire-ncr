@@ -1,4 +1,4 @@
-import { getLookups, getNcrById, updateSection } from "../services/ncr-service.js";
+import { createNcr, getLookups, getNcrById, updateSection } from "../services/ncr-service.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { showToast } from "../components/notifications.js";
@@ -118,6 +118,41 @@ async function saveChanges(form, button) {
         }
     } finally {
         button.disabled = false;
+    }
+}
+
+/* Create a new NCR on the create page. The server gives it the next
+   NCR number and writes its first history row. */
+async function createNewNcr(form, button) {
+    const data = serializeSection("quality");
+
+    // Browser check first, so nothing is sent until the form is complete
+    const errors = validateSection("quality", data);
+    if (Object.keys(errors).length) {
+        showErrors(form, errors);
+        showToast("Could not create the NCR. Check the messages on the form", "error");
+        return;
+    }
+
+    // Disabled while the request is out so a double click cannot create two NCRs
+    button.disabled = true;
+    let created = false;
+    try {
+        const res = await createNcr(data);
+        if (res.ok) {
+            created = true;
+            // A toast here would vanish with the page, so created=1 asks
+            // the details page to show it
+            window.location.href = `/pages/ncr-details.html?id=${res.data.Id}&created=1`;
+        } else {
+            // Bad values from the server, or { network: ... } when it is off.
+            // Nothing on the form is cleared, so what was typed is kept.
+            showErrors(form, res.errors ?? {});
+            showToast("Could not create the NCR. Check the messages on the form", "error");
+        }
+    } finally {
+        // After a success it stays off while the details page loads
+        if (!created) button.disabled = false;
     }
 }
 
@@ -460,9 +495,10 @@ async function init() {
         return buildField(f);
     }));
 
-    // Off until the saved NCR is in the form, so a half-loaded form is never saved
+    // Off until the lists (and on the edit page the saved NCR) are in the
+    // form, so a half-loaded form is never sent
     const button = document.getElementById("submit-btn");
-    if (isEdit) button.disabled = true;
+    button.disabled = true;
 
     // Default to today on a new NCR. en-CA gives YYYY-MM-DD in local time
     // (toISOString would be tomorrow's date after 8 pm in Ontario).
@@ -507,14 +543,21 @@ async function init() {
     form.querySelector('[data-name="ncrProcessType"]').addEventListener("change", () => syncSupplier(form, supplierPicker));
     syncSupplier(form, supplierPicker);
 
-    // Creating a new NCR is N15; this page only saves an NCR that exists
-    if (isEdit && ncr) {
-        form.addEventListener("submit", (e) => {
-            e.preventDefault();
-            saveChanges(form, button);
-        });
-        button.disabled = false;
-    }
+    // An edit page whose NCR did not load keeps its button off
+    if (isEdit && !ncr) return;
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (isEdit) saveChanges(form, button);
+        else createNewNcr(form, button);
+    });
+    button.disabled = false;
+
+    // Back from the details page, the browser can restore this page as it
+    // was left, with the button still off
+    window.addEventListener("pageshow", (e) => {
+        if (e.persisted) button.disabled = false;
+    });
 }
 
 // The NCR also carries the linked records, used to label pickers whose
