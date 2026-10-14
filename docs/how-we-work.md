@@ -219,6 +219,23 @@ single biggest way a group project fails.
   in the group chat.
 - Update your issue if you get blocked, so the rest of us can see it.
 
+### How to add a UI component
+
+The UI is built from the components in `docs/NCR-UI-components.xlsx`, smallest
+first (atoms, then molecules, organisms, templates).
+
+- One CSS file per component, named after it, in its level's folder:
+  `css/atoms/button.css`, `css/molecules/form-field.css`. Import it in
+  `css/main.css` under that level.
+- BEM-style class names: the block (`.btn`), a modifier for each variant
+  (`.btn--primary`), and an `is-` class for each state (`.btn.is-loading`).
+- Only use the tokens in `css/variables.css`. Need a new colour or size? Add a
+  token there first.
+- Show every variant and state in your component's section of
+  `pages/ui-kit.html` (http://localhost:3000/pages/ui-kit.html).
+- Set your rows' Status in the spreadsheet: *In progress* when you open the pull
+  request, *Done* when it is merged.
+
 ---
 
 ## 8. What "done" means

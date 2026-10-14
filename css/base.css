@@ -1,3 +1,5 @@
+/* Reset and base styles (C-002) */
+
 /* Apply consistent sizing to all elements and their pseudo-elements */
 *,
 *::before,
@@ -5,23 +7,33 @@
     box-sizing: border-box;
 }
 
+/* Stop phones from enlarging text on their own when rotated */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 /* Set the default styles for the whole page */
 body {
     margin: 0;
-    background: var(--page-bg);
-    color: var(--text);
-    font-family: var(--font-family);
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
     font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
+    -webkit-font-smoothing: antialiased;
 }
 
 /* Set the standard size for main page headings */
 h1 {
     font-size: var(--font-size-xl);
+    line-height: var(--line-height-tight);
 }
 
 /* Set the standard size for section headings */
 h2 {
     font-size: var(--font-size-lg);
+    line-height: var(--line-height-tight);
 }
 
 /* Keep images and media inside their container on small screens */
@@ -41,6 +53,10 @@ button {
     font: inherit;
 }
 
+button {
+    cursor: pointer;
+}
+
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
@@ -48,7 +64,7 @@ textarea {
     max-width: 100%;
     min-height: var(--touch-target);
     padding: var(--space-2);
-    border: var(--border-width) solid var(--border);
+    border: var(--border-width) solid var(--line-strong);
     border-radius: var(--radius);
     font-size: var(--font-size-input);
 }
@@ -63,23 +79,52 @@ dd {
     overflow-wrap: break-word;
 }
 
-/* Hide text visually but keep it for screen readers */
+/* The hidden attribute always wins, even over display rules in components */
+[hidden] {
+    display: none !important;
+}
+
+/* Use the shared blue colour for links */
+a {
+    color: var(--blue);
+}
+
+/* Show a visible outline when an element receives keyboard focus.
+   The dark blue ring passes 3:1 against white and the page background. */
+:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* Hide text visually but keep it for screen readers.
+   .visually-hidden is the old name; use .sr-only in new code. */
+.sr-only,
 .visually-hidden {
     position: absolute;
     width: 1px;
     height: 1px;
+    margin: -1px;
+    padding: 0;
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+    border: 0;
 }
 
-/* Use the shared sky blue colour for links */
-a {
-    color: var(--sky);
+/* Monospace text for NCR numbers, SAP numbers, dates and other codes */
+.mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
 }
 
-/* Show a visible outline when an element receives keyboard focus */
-:focus-visible {
-    outline: var(--focus-ring-width) solid var(--sky);
-    outline-offset: var(--focus-ring-width);
+/* Respect people who ask their device for less motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

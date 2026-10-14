@@ -55,8 +55,8 @@ a.button-danger {
     .button-primary:focus-visible,
     .button-secondary:focus-visible,
     .button-danger:focus-visible {
-        outline: 2px solid var(--sky);
-        outline-offset: 2px;
+        outline: var(--focus-ring-width) solid var(--focus-ring-color);
+        outline-offset: var(--focus-ring-offset);
     }
 
     /* Make the disabled buttons look unavailable and prevent clicking */

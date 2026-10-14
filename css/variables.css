@@ -1,67 +1,121 @@
+/* Design tokens (C-001). Every component reads its colours, spacing and
+   type from here. Add a token here before using a new value anywhere else.
+   The old names at the bottom are aliases so existing pages keep working. */
 :root {
 
     /* Brand colours */
     --navy: #173451;
-    --sky: #5897C9;
-
-    /* Brand text on dark backgrounds */
+    --navy-deep: #0E2338;
     --on-navy: #FFFFFF;
+    --blue: #5897C9;
+    --blue-strong: #1F5F99;
+    --soft: #E8F1F9;
 
-    /* General colours */
-    --page-bg: #F4F6F8;
+    /* Text and surfaces */
+    --ink: #142435;
+    --muted: #5B6B7C;
+    --line: #E2E8EF;
+    --line-strong: #D5D8DE;
     --surface: #FFFFFF;
-    --border: #D5D8DE;
-    --text: #182733;
-    --text-muted: #586B7A;
-    
-    /* Form colours */
+    --page: #F4F6F8;
+    --row-hover: #F0F5FA;
+
+    /* Stage colours: Quality, Engineering, Operations, Procurement, Closed */
+    --stage-q: #4F81BD;
+    --stage-e: #9BBB59;
+    --stage-o: #F79646;
+    --stage-p: #7F7F7F;
+    --stage-c: #173451;
+
+    /* Status colours, each with a soft background for chips and notices */
+    --red: #C62828;
+    --red-soft: #FDECEC;
+    --green: #2E7D32;
+    --green-soft: #E8F5E9;
+    --amber: #B45309;
+    --amber-soft: #FEF3C7;
+
+    /* Form field states */
     --field-required: #FFF8C5;
     --field-optional: #E3EDF7;
     --field-readonly: #EEF0F2;
+    --field-readonly-text: #5B6B7C;
 
-    /* Table colours */
-    --row-hover: #F0F5FA;
-    
-    /* Section colours (match the stage chips) */
-    --quality: #4F81BD;
-    --engineering: #9BBB59;
-    --operations: #F79646;
-    --procurement: #7F7F7F;
+    /* Focus ring: dark blue passes 3:1 on white and the page background */
+    --focus-ring-color: var(--blue-strong);
+    --focus-ring-width: 3px;
+    --focus-ring-offset: 2px;
 
-    /* Status colours */
-    --error: #C62828;
-    --success: #2E7D32;
-    
-    /* Spacing */
+    /* Spacing scale (4px base) */
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 16px;
     --space-4: 24px;
     --space-5: 32px;
-    
+    --space-6: 48px;
+
     /* Border radius */
+    --radius-sm: 4px;
     --radius: 6px;
+    --radius-lg: 10px;
+    --radius-pill: 999px;
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px rgb(20 36 53 / 0.08);
+    --shadow-md: 0 2px 8px rgb(20 36 53 / 0.12);
 
     /* Typography */
-    --font-family: Inter, system-ui, sans-serif;
+    --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --font-size-xs: 11px;
     --font-size-sm: 12px;
     --font-size-base: 14px;
+    --font-size-md: 16px;
     --font-size-lg: 18px;
     --font-size-xl: 24px;
+    --font-size-2xl: 32px;
+
     --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
     --font-weight-bold: 700;
+
+    --line-height-tight: 1.25;
+    --line-height-base: 1.5;
     --letter-spacing-brand: 0.02em;
 
     /* Layout */
     --topbar-height: 56px;
     --sidebar-width: 240px;
+    --rail-width: 320px;
+    --content-max: 1200px;
     --border-width: 1px;
     --accent-width: 4px;
-    --focus-ring-width: 2px;
+
+    /* Breakpoint, for reference only: CSS variables cannot be used inside
+       @media, so media queries write 1024px directly. Mobile first. */
+    --bp-desktop: 1024px;
 
     /* Smallest comfortable size for anything tapped on a touch screen */
     --touch-target: 44px;
 
     /* Phones zoom in on form fields with text smaller than 16px */
     --font-size-input: 16px;
+
+    /* Old names, kept as aliases until every page has moved to the new ones */
+    --sky: var(--blue);
+    --page-bg: var(--page);
+    --border: var(--line-strong);
+    --text: var(--ink);
+    --text-muted: var(--muted);
+    --quality: var(--stage-q);
+    --engineering: var(--stage-e);
+    --operations: var(--stage-o);
+    --procurement: var(--stage-p);
+    --closed: var(--stage-c);
+    --error: var(--red);
+    --success: var(--green);
+    --warning: var(--amber);
+    --font-family: var(--font-sans);
 }

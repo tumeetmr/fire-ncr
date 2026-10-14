@@ -1,3 +1,7 @@
+/* Breakpoints and layout helpers (C-003).
+   Mobile first: styles outside a media query are for phones. The one
+   desktop breakpoint is 1024px (see --bp-desktop in variables.css). */
+
 /* Main page frame using CSS Grid. Phones first: top bar, then a strip
    of nav links, then the page content, all in one column. */
 .app {
@@ -162,6 +166,11 @@
     padding: var(--space-3);
 }
 
+/* The dark blue focus ring would vanish on the navy bar, so use white there */
+.app__topbar :focus-visible {
+    outline-color: var(--on-navy);
+}
+
 /* Keep the skip link off-screen until keyboard-focused */
 .skip-link {
     position: absolute;
@@ -185,8 +194,8 @@
     }
 }
 
-/* Desktops: sidebar on the left, kept in view on long pages */
-@media (min-width: 901px) {
+/* Desktops (1024px and up): sidebar on the left, kept in view on long pages */
+@media (min-width: 1024px) {
     .app {
         grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
         grid-template-rows: var(--topbar-height) 1fr;
@@ -243,12 +252,80 @@
         padding-top: var(--space-3);
         border-top: var(--border-width) solid var(--border);
         color: var(--text-muted);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-family: var(--font-mono);
         font-size: var(--font-size-sm);
         text-align: center;
     }
 
     .app__content {
         padding: var(--space-4);
+    }
+}
+
+/* ---------- Layout helpers ---------- */
+
+/* Form grid: one column on phones, two on desktop. Add .g--3 or .g--4 for
+   more columns. Put .span on a child to make it fill the whole row. */
+.g {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+.span {
+    grid-column: 1 / -1;
+}
+
+/* Main + right rail: the rail (status, key facts) stacks under the main
+   column on phones and sits beside it on desktop. */
+.split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+}
+
+.split__main,
+.split__rail {
+    min-width: 0;
+}
+
+/* Card stack: cards or sections in a column with even gaps */
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.stack--sm {
+    gap: var(--space-2);
+}
+
+.stack--lg {
+    gap: var(--space-4);
+}
+
+@media (min-width: 1024px) {
+    .g {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-3) var(--space-4);
+    }
+
+    .g--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .g--4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .split {
+        grid-template-columns: minmax(0, 1fr) var(--rail-width);
+    }
+
+    /* Keep the rail in view while the main column scrolls */
+    .split__rail {
+        position: sticky;
+        top: calc(var(--topbar-height) + var(--space-4));
     }
 }
