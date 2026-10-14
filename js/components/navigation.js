@@ -1,13 +1,6 @@
-// Inline icons so the nav needs no icon library. They inherit the link colour.
-const icons = {
-    plus: `<path d="M12 5v14M5 12h14"/>`,
-    dashboard: `<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>`,
-    list: `<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>`,
-    help: `<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>`
-};
-
+// Nav icons come from the shared sprite. They inherit the link colour.
 function icon(name) {
-    return `<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icons[name]}</svg>`;
+    return `<svg class="icon nav-icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-${name}"></use></svg>`;
 }
 
 export function renderNavigation() {
