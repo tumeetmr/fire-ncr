@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UI Kit | Fire-NCR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/pages/ui-kit.css">
+    <script type="module" src="../js/app.js"></script>
+    <script type="module" src="../js/pages/ui-kit.js"></script>
+</head>
+<body>
+    <main id="main" class="kit">
+        <header class="kit-header">
+            <h1>UI Kit</h1>
+            <p class="kit-lead">Every component, with all its variants and states, in one place. Reviewers check component pull requests here. The list comes from <code>docs/NCR-UI-components.xlsx</code>.</p>
+
+            <section class="kit-howto" aria-labelledby="howto-title">
+                <h2 id="howto-title">How to add a component</h2>
+                <ol>
+                    <li>Make one CSS file per component, named after it, in the folder for its level: <code>css/atoms/button.css</code>, <code>css/molecules/form-field.css</code>.</li>
+                    <li>Import it in <code>css/main.css</code> under its level.</li>
+                    <li>Use BEM-style class names: a block (<code>.btn</code>), modifiers for variants (<code>.btn--primary</code>), and <code>is-</code> classes for states (<code>.btn.is-loading</code>).</li>
+                    <li>Use only the tokens from <code>css/variables.css</code>. Need a new colour or size? Add a token first.</li>
+                    <li>Fill in the component&rsquo;s section below with every variant and state, and make sure each one works with the keyboard.</li>
+                </ol>
+            </section>
+
+            <nav class="kit-toc" aria-label="UI kit sections">
+                <ul>
+                    <li><a href="#foundations">Foundations</a></li>
+                    <li><a href="#atoms">Atoms</a></li>
+                    <li><a href="#molecules">Molecules</a></li>
+                    <li><a href="#organisms">Organisms</a></li>
+                    <li><a href="#templates">Templates</a></li>
+                    <li><a href="#behaviours">Behaviours</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <div class="stack stack--lg">
+            <section id="foundations" class="kit-level" aria-labelledby="foundations-title">
+                <h2 id="foundations-title">Foundations</h2>
+                <p class="kit-lead">Tokens, base styles and layout helpers that every other component builds on.</p>
+
+                <section id="c-001-design-tokens" class="kit-component" aria-labelledby="c-001-title">
+                    <h3 id="c-001-title">Design tokens <span class="kit-id mono">C-001</span></h3>
+                    <p>All tokens live in <code>css/variables.css</code>. Old names like <code>--sky</code>, <code>--text</code> and <code>--error</code> still work as aliases.</p>
+
+                    <h4>Brand</h4>
+                    <ul class="kit-swatches">
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--navy)"></span>
+                            <code>--navy</code>
+                            <span class="kit-swatch__value mono" data-token="--navy"></span>
+                            <span class="kit-swatch__note">Top bar, primary buttons</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--navy-deep)"></span>
+                            <code>--navy-deep</code>
+                            <span class="kit-swatch__value mono" data-token="--navy-deep"></span>
+                            <span class="kit-swatch__note">Hover on navy</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--blue)"></span>
+                            <code>--blue</code>
+                            <span class="kit-swatch__value mono" data-token="--blue"></span>
+                            <span class="kit-swatch__note">Accents, links</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--blue-strong)"></span>
+                            <code>--blue-strong</code>
+                            <span class="kit-swatch__value mono" data-token="--blue-strong"></span>
+                            <span class="kit-swatch__note">Focus ring</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--soft)"></span>
+                            <code>--soft</code>
+                            <span class="kit-swatch__value mono" data-token="--soft"></span>
+                            <span class="kit-swatch__note">Selected, tinted backgrounds</span>
+                        </li>
+                    </ul>
+
+                    <h4>Text and surfaces</h4>
+                    <ul class="kit-swatches">
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--ink)"></span>
+                            <code>--ink</code>
+                            <span class="kit-swatch__value mono" data-token="--ink"></span>
+                            <span class="kit-swatch__note">Body text</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--muted)"></span>
+                            <code>--muted</code>
+                            <span class="kit-swatch__value mono" data-token="--muted"></span>
+                            <span class="kit-swatch__note">Secondary text</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--line)"></span>
+                            <code>--line</code>
+                            <span class="kit-swatch__value mono" data-token="--line"></span>
+                            <span class="kit-swatch__note">Dividers, card edges</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--line-strong)"></span>
+                            <code>--line-strong</code>
+                            <span class="kit-swatch__value mono" data-token="--line-strong"></span>
+                            <span class="kit-swatch__note">Field borders</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--surface)"></span>
+                            <code>--surface</code>
+                            <span class="kit-swatch__value mono" data-token="--surface"></span>
+                            <span class="kit-swatch__note">Cards</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--page)"></span>
+                            <code>--page</code>
+                            <span class="kit-swatch__value mono" data-token="--page"></span>
+                            <span class="kit-swatch__note">Page background</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--row-hover)"></span>
+                            <code>--row-hover</code>
+                            <span class="kit-swatch__value mono" data-token="--row-hover"></span>
+                            <span class="kit-swatch__note">Table row hover</span>
+                        </li>
+                    </ul>
+
+                    <h4>Stage colours (Q, E, O, P, C)</h4>
+                    <ul class="kit-swatches">
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--stage-q)"></span>
+                            <code>--stage-q</code>
+                            <span class="kit-swatch__value mono" data-token="--stage-q"></span>
+                            <span class="kit-swatch__note">Quality</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--stage-e)"></span>
+                            <code>--stage-e</code>
+                            <span class="kit-swatch__value mono" data-token="--stage-e"></span>
+                            <span class="kit-swatch__note">Engineering</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--stage-o)"></span>
+                            <code>--stage-o</code>
+                            <span class="kit-swatch__value mono" data-token="--stage-o"></span>
+                            <span class="kit-swatch__note">Operations</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--stage-p)"></span>
+                            <code>--stage-p</code>
+                            <span class="kit-swatch__value mono" data-token="--stage-p"></span>
+                            <span class="kit-swatch__note">Procurement</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--stage-c)"></span>
+                            <code>--stage-c</code>
+                            <span class="kit-swatch__value mono" data-token="--stage-c"></span>
+                            <span class="kit-swatch__note">Closed</span>
+                        </li>
+                    </ul>
+
+                    <h4>Status colours and soft backgrounds</h4>
+                    <ul class="kit-swatches">
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--red)"></span>
+                            <code>--red</code>
+                            <span class="kit-swatch__value mono" data-token="--red"></span>
+                            <span class="kit-swatch__note">Error, overdue</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--red-soft)"></span>
+                            <code>--red-soft</code>
+                            <span class="kit-swatch__value mono" data-token="--red-soft"></span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--green)"></span>
+                            <code>--green</code>
+                            <span class="kit-swatch__value mono" data-token="--green"></span>
+                            <span class="kit-swatch__note">Success, done</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--green-soft)"></span>
+                            <code>--green-soft</code>
+                            <span class="kit-swatch__value mono" data-token="--green-soft"></span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--amber)"></span>
+                            <code>--amber</code>
+                            <span class="kit-swatch__value mono" data-token="--amber"></span>
+                            <span class="kit-swatch__note">Warning, due soon</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--amber-soft)"></span>
+                            <code>--amber-soft</code>
+                            <span class="kit-swatch__value mono" data-token="--amber-soft"></span>
+                        </li>
+                    </ul>
+
+                    <h4>Field states</h4>
+                    <ul class="kit-swatches">
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--field-required)"></span>
+                            <code>--field-required</code>
+                            <span class="kit-swatch__value mono" data-token="--field-required"></span>
+                            <span class="kit-swatch__note">Required field</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--field-optional)"></span>
+                            <code>--field-optional</code>
+                            <span class="kit-swatch__value mono" data-token="--field-optional"></span>
+                            <span class="kit-swatch__note">Optional field</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--field-readonly)"></span>
+                            <code>--field-readonly</code>
+                            <span class="kit-swatch__value mono" data-token="--field-readonly"></span>
+                            <span class="kit-swatch__note">Read-only field</span>
+                        </li>
+                        <li class="kit-swatch">
+                            <span class="kit-swatch__chip" style="--swatch: var(--field-readonly-text)"></span>
+                            <code>--field-readonly-text</code>
+                            <span class="kit-swatch__value mono" data-token="--field-readonly-text"></span>
+                            <span class="kit-swatch__note">Read-only text</span>
+                        </li>
+                    </ul>
+
+                    <h4>Type scale</h4>
+                    <p>Body text uses <code>--font-sans</code> (<span style="font-family: var(--font-sans)">IBM Plex Sans</span>). Codes and numbers use <code>--font-mono</code> (<span class="mono">IBM Plex Mono</span>).</p>
+                    <div class="kit-table-scroll">
+                        <table class="kit-table">
+                            <caption class="sr-only">Font sizes</caption>
+                            <thead>
+                                <tr><th scope="col">Token</th><th scope="col">Value</th><th scope="col">Sample</th></tr>
+                            </thead>
+                            <tbody>
+                        <tr>
+                            <th scope="row"><code>--font-size-2xl</code></th>
+                            <td class="mono">32px</td>
+                            <td><span style="font-size: var(--font-size-2xl)">Non-conformance report</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--font-size-xl</code></th>
+                            <td class="mono">24px</td>
+                            <td><span style="font-size: var(--font-size-xl)">Non-conformance report</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--font-size-lg</code></th>
+                            <td class="mono">18px</td>
+                            <td><span style="font-size: var(--font-size-lg)">Non-conformance report</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--font-size-md</code></th>
+                            <td class="mono">16px</td>
+                            <td><span style="font-size: var(--font-size-md)">Non-conformance report</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--font-size-base</code></th>
+                            <td class="mono">14px</td>
+                            <td><span style="font-size: var(--font-size-base)">Non-conformance report</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--font-size-sm</code></th>
+                            <td class="mono">12px</td>
+                            <td><span style="font-size: var(--font-size-sm)">Non-conformance report</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--font-size-xs</code></th>
+                            <td class="mono">11px</td>
+                            <td><span style="font-size: var(--font-size-xs)">Non-conformance report</span></td>
+                        </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="kit-table-scroll">
+                        <table class="kit-table">
+                            <caption class="sr-only">Font weights</caption>
+                            <thead>
+                                <tr><th scope="col">Token</th><th scope="col">Value</th><th scope="col">Sample</th></tr>
+                            </thead>
+                            <tbody>
+                        <tr>
+                            <th scope="row"><code>--font-weight-normal</code></th>
+                            <td class="mono">400</td>
+                            <td><span style="font-weight: var(--font-weight-normal)">Non-conformance report</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--font-weight-medium</code></th>
+                            <td class="mono">500</td>
+                            <td><span style="font-weight: var(--font-weight-medium)">Non-conformance report</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--font-weight-semibold</code></th>
+                            <td class="mono">600</td>
+                            <td><span style="font-weight: var(--font-weight-semibold)">Non-conformance report</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--font-weight-bold</code></th>
+                            <td class="mono">700</td>
+                            <td><span style="font-weight: var(--font-weight-bold)">Non-conformance report</span></td>
+                        </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h4>Spacing scale</h4>
+                    <div class="kit-table-scroll">
+                        <table class="kit-table">
+                            <caption class="sr-only">Spacing</caption>
+                            <thead>
+                                <tr><th scope="col">Token</th><th scope="col">Value</th><th scope="col">Size</th></tr>
+                            </thead>
+                            <tbody>
+                        <tr>
+                            <th scope="row"><code>--space-1</code></th>
+                            <td class="mono">4px</td>
+                            <td><span class="kit-space" style="width: var(--space-1)"></span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--space-2</code></th>
+                            <td class="mono">8px</td>
+                            <td><span class="kit-space" style="width: var(--space-2)"></span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--space-3</code></th>
+                            <td class="mono">16px</td>
+                            <td><span class="kit-space" style="width: var(--space-3)"></span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--space-4</code></th>
+                            <td class="mono">24px</td>
+                            <td><span class="kit-space" style="width: var(--space-4)"></span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--space-5</code></th>
+                            <td class="mono">32px</td>
+                            <td><span class="kit-space" style="width: var(--space-5)"></span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><code>--space-6</code></th>
+                            <td class="mono">48px</td>
+                            <td><span class="kit-space" style="width: var(--space-6)"></span></td>
+                        </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h4>Radius</h4>
+                    <ul class="kit-radii">
+                        <li class="kit-radius">
+                            <span class="kit-radius__box" style="border-radius: var(--radius-sm)"></span>
+                            <code>--radius-sm</code>
+                            <span class="mono">4px</span>
+                        </li>
+                        <li class="kit-radius">
+                            <span class="kit-radius__box" style="border-radius: var(--radius)"></span>
+                            <code>--radius</code>
+                            <span class="mono">6px</span>
+                        </li>
+                        <li class="kit-radius">
+                            <span class="kit-radius__box" style="border-radius: var(--radius-lg)"></span>
+                            <code>--radius-lg</code>
+                            <span class="mono">10px</span>
+                        </li>
+                        <li class="kit-radius">
+                            <span class="kit-radius__box" style="border-radius: var(--radius-pill)"></span>
+                            <code>--radius-pill</code>
+                            <span class="mono">999px</span>
+                        </li>
+                    </ul>
+
+                    <h4>Touch target</h4>
+                    <p><code>--touch-target</code> <span class="mono">44px</span> is the smallest size for anything tapped on a phone.</p>
+                    <span class="kit-touch" aria-hidden="true"></span>
+                </section>
+
+                <section id="c-002-reset-and-base-styles" class="kit-component" aria-labelledby="c-002-title">
+                    <h3 id="c-002-title">Reset and base styles <span class="kit-id mono">C-002</span></h3>
+                    <p>In <code>css/base.css</code>: <code>box-sizing: border-box</code> everywhere, body font and colours, and the items below.</p>
+
+                    <h4>Focus ring</h4>
+                    <p>Press <kbd>Tab</kbd> to move through these. The ring is <code>--focus-ring-color</code>, which has at least 3:1 contrast against white and the page background. On the navy top bar it turns white.</p>
+                    <div class="kit-row">
+                        <a href="#c-002-reset-and-base-styles">A link</a>
+                        <button type="button" class="button-secondary">A button</button>
+                        <label class="kit-inline-field">
+                            <span>A field</span>
+                            <input type="text" name="kit-focus-demo">
+                        </label>
+                    </div>
+
+                    <h4><code>.sr-only</code></h4>
+                    <p>Hides text on screen but keeps it for screen readers. The old name <code>.visually-hidden</code> still works.</p>
+                    <p class="kit-demo">There is hidden text after this sentence.<span class="sr-only"> Screen readers read this part.</span></p>
+
+                    <h4><code>.mono</code></h4>
+                    <p>For NCR numbers, SAP numbers, quantities and dates so digits line up.</p>
+                    <p class="kit-demo"><span class="mono">NCR-2026-0042</span> &middot; <span class="mono">SAP 10044821</span> &middot; <span class="mono">2026-10-14</span></p>
+                </section>
+
+                <section id="c-003-breakpoints-and-layout-helpers" class="kit-component" aria-labelledby="c-003-title">
+                    <h3 id="c-003-title">Breakpoints and layout helpers <span class="kit-id mono">C-003</span></h3>
+                    <p>In <code>css/layout.css</code>. Styles are mobile first. There is one desktop breakpoint at <code>1024px</code> (<code>--bp-desktop</code>). Resize the window to see each helper change.</p>
+
+                    <h4>Form grid: <code>.g</code> and <code>.span</code></h4>
+                    <p>One column on phones, two on desktop. <code>.g--3</code> and <code>.g--4</code> give more columns on desktop. <code>.span</code> fills the whole row.</p>
+                    <div class="g kit-demo">
+                        <div class="kit-box">.g child</div>
+                        <div class="kit-box">.g child</div>
+                        <div class="kit-box span">.span</div>
+                        <div class="kit-box">.g child</div>
+                        <div class="kit-box">.g child</div>
+                    </div>
+                    <div class="g g--4 kit-demo">
+                        <div class="kit-box">.g--4</div>
+                        <div class="kit-box">.g--4</div>
+                        <div class="kit-box">.g--4</div>
+                        <div class="kit-box">.g--4</div>
+                    </div>
+
+                    <h4>Main + rail: <code>.split</code></h4>
+                    <p>The rail stacks under the main column on phones and sits on the right on desktop, <code>--rail-width</code> wide.</p>
+                    <div class="split kit-demo">
+                        <div class="split__main kit-box kit-box--tall">.split__main</div>
+                        <div class="split__rail kit-box">.split__rail</div>
+                    </div>
+
+                    <h4>Card stack: <code>.stack</code></h4>
+                    <p>Even gaps between cards. <code>.stack--sm</code> and <code>.stack--lg</code> change the gap.</p>
+                    <div class="stack kit-demo">
+                        <div class="kit-box">.stack child</div>
+                        <div class="kit-box">.stack child</div>
+                        <div class="kit-box">.stack child</div>
+                    </div>
+                </section>
+
+                <section id="c-004-icon-set-svg-sprite" class="kit-component" aria-labelledby="c-004-icon-set-svg-sprite-title">
+                    <h3 id="c-004-icon-set-svg-sprite-title">Icon set (SVG sprite) <span class="kit-id mono">C-004</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/365">UI2 #365</a> adds: search, bell, menu, close, plus, check, chevron, lock, shield, calendar, upload, download, trash, edit, file, image, back, alert, info.</p>
+                </section>
+            </section>
+
+            <section id="atoms" class="kit-level" aria-labelledby="atoms-title">
+                <h2 id="atoms-title">Atoms</h2>
+                <p class="kit-lead">The smallest pieces: buttons, inputs, chips.</p>
+
+                <section id="c-005-button" class="kit-component" aria-labelledby="c-005-button-title">
+                    <h3 id="c-005-button-title">Button <span class="kit-id mono">C-005</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/366">UI3 #366</a> adds: primary, secondary (outline), danger (outline), ghost/text; default + full-width; hover, active, focus, disabled, loading.</p>
+                </section>
+
+                <section id="c-006-icon-button" class="kit-component" aria-labelledby="c-006-icon-button-title">
+                    <h3 id="c-006-icon-button-title">Icon button <span class="kit-id mono">C-006</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/366">UI3 #366</a> adds: 44px square with aria-label; badge variant (notification count).</p>
+                </section>
+
+                <section id="c-007-link" class="kit-component" aria-labelledby="c-007-link-title">
+                    <h3 id="c-007-link-title">Link <span class="kit-id mono">C-007</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/366">UI3 #366</a> adds: default, breadcrumb, inline-in-table.</p>
+                </section>
+
+                <section id="c-008-chip-badge" class="kit-component" aria-labelledby="c-008-chip-badge-title">
+                    <h3 id="c-008-chip-badge-title">Chip / badge <span class="kit-id mono">C-008</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/368">UI5 #368</a> adds: blue, red, green, amber, grey, on-dark; with-dot, with-icon.</p>
+                </section>
+
+                <section id="c-009-stage-number" class="kit-component" aria-labelledby="c-009-stage-number-title">
+                    <h3 id="c-009-stage-number-title">Stage number <span class="kit-id mono">C-009</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/368">UI5 #368</a> adds: n1 to n5 colored circles; done (green check); locked.</p>
+                </section>
+
+                <section id="c-010-text-input" class="kit-component" aria-labelledby="c-010-text-input-title">
+                    <h3 id="c-010-text-input-title">Text input <span class="kit-id mono">C-010</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: default, required (yellow), optional, read-only (grey + lock), error, disabled, trailing icon.</p>
+                </section>
+
+                <section id="c-011-textarea" class="kit-component" aria-labelledby="c-011-textarea-title">
+                    <h3 id="c-011-textarea-title">Textarea <span class="kit-id mono">C-011</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: same states as text input + character counter.</p>
+                </section>
+
+                <section id="c-012-select" class="kit-component" aria-labelledby="c-012-select-title">
+                    <h3 id="c-012-select-title">Select <span class="kit-id mono">C-012</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: same states as text input.</p>
+                </section>
+
+                <section id="c-013-date-input" class="kit-component" aria-labelledby="c-013-date-input-title">
+                    <h3 id="c-013-date-input-title">Date input <span class="kit-id mono">C-013</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: same states, calendar icon.</p>
+                </section>
+
+                <section id="c-014-checkbox-radio" class="kit-component" aria-labelledby="c-014-checkbox-radio-title">
+                    <h3 id="c-014-checkbox-radio-title">Checkbox / radio <span class="kit-id mono">C-014</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: unchecked, checked, disabled; plain control and big choice-card.</p>
+                </section>
+
+                <section id="c-015-label-and-hint" class="kit-component" aria-labelledby="c-015-label-and-hint-title">
+                    <h3 id="c-015-label-and-hint-title">Label and hint <span class="kit-id mono">C-015</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: label with required star + side note; hint text; inline error message (role=alert).</p>
+                </section>
+
+                <section id="c-016-avatar" class="kit-component" aria-labelledby="c-016-avatar-title">
+                    <h3 id="c-016-avatar-title">Avatar <span class="kit-id mono">C-016</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/365">UI2 #365</a> adds: initials or generic user icon.</p>
+                </section>
+
+                <section id="c-017-progress-bar" class="kit-component" aria-labelledby="c-017-progress-bar-title">
+                    <h3 id="c-017-progress-bar-title">Progress bar <span class="kit-id mono">C-017</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/368">UI5 #368</a> adds: linear determinate (upload, storage, SLA); stage-segments bar (turnaround).</p>
+                </section>
+
+                <section id="c-018-spinner" class="kit-component" aria-labelledby="c-018-spinner-title">
+                    <h3 id="c-018-spinner-title">Spinner <span class="kit-id mono">C-018</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/366">UI3 #366</a> adds: button and inline sizes.</p>
+                </section>
+
+                <section id="c-019-divider-and-key-value-row" class="kit-component" aria-labelledby="c-019-divider-and-key-value-row-title">
+                    <h3 id="c-019-divider-and-key-value-row-title">Divider and key-value row <span class="kit-id mono">C-019</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/368">UI5 #368</a> adds: kv rows used in side cards.</p>
+                </section>
+            </section>
+            <section id="molecules" class="kit-level" aria-labelledby="molecules-title">
+                <h2 id="molecules-title">Molecules</h2>
+                <p class="kit-lead">Small groups of atoms that work as one unit.</p>
+
+                <section id="c-020-form-field" class="kit-component" aria-labelledby="c-020-form-field-title">
+                    <h3 id="c-020-form-field-title">Form field <span class="kit-id mono">C-020</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/369">UI6 #369</a> adds: label + control + hint + error wrapper used by every field.</p>
+                </section>
+
+                <section id="c-021-choice-group" class="kit-component" aria-labelledby="c-021-choice-group-title">
+                    <h3 id="c-021-choice-group-title">Choice group <span class="kit-id mono">C-021</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/369">UI6 #369</a> adds: single-select cards (Yes/No, disposition, decision); multi-select cards (financial recovery); keyboard arrows, aria-checked.</p>
+                </section>
+
+                <section id="c-022-segmented-filter-and-filter-chips" class="kit-component" aria-labelledby="c-022-segmented-filter-and-filter-chips-title">
+                    <h3 id="c-022-segmented-filter-and-filter-chips-title">Segmented filter and filter chips <span class="kit-id mono">C-022</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/370">UI7 #370</a> adds: My queue / All active / Closed; Photos / Documents / Video; with counts.</p>
+                </section>
+
+                <section id="c-023-search-bar" class="kit-component" aria-labelledby="c-023-search-bar-title">
+                    <h3 id="c-023-search-bar-title">Search bar <span class="kit-id mono">C-023</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/370">UI7 #370</a> adds: header version with placeholder; table-toolbar version.</p>
+                </section>
+
+                <section id="c-024-notice-callout" class="kit-component" aria-labelledby="c-024-notice-callout-title">
+                    <h3 id="c-024-notice-callout-title">Notice / callout <span class="kit-id mono">C-024</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/369">UI6 #369</a> adds: info (blue), warning (amber), error (red), success (green).</p>
+                </section>
+
+                <section id="c-025-collapsible-details" class="kit-component" aria-labelledby="c-025-collapsible-details-title">
+                    <h3 id="c-025-collapsible-details-title">Collapsible (details) <span class="kit-id mono">C-025</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/371">UI8 #371</a> adds: completed-stage summary row with chevron + chip; mobile context section.</p>
+                </section>
+
+                <section id="c-026-stage-stepper" class="kit-component" aria-labelledby="c-026-stage-stepper-title">
+                    <h3 id="c-026-stage-stepper-title">Stage stepper <span class="kit-id mono">C-026</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/371">UI8 #371</a> adds: horizontal cards (desktop), compact pills (mobile); done, active, locked.</p>
+                </section>
+
+                <section id="c-027-tabs" class="kit-component" aria-labelledby="c-027-tabs-title">
+                    <h3 id="c-027-tabs-title">Tabs <span class="kit-id mono">C-027</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/370">UI7 #370</a> adds: Form / Files / Activity / Report; underlined (desktop), bottom tab bar (mobile).</p>
+                </section>
+
+                <section id="c-028-file-row" class="kit-component" aria-labelledby="c-028-file-row-title">
+                    <h3 id="c-028-file-row-title">File row <span class="kit-id mono">C-028</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/378">UI14 #378</a> adds: thumbnail + name + meta + stage chip + actions; normal, uploading (progress + Cancel), failed (Retry + Remove).</p>
+                </section>
+
+                <section id="c-029-upload-zone" class="kit-component" aria-labelledby="c-029-upload-zone-title">
+                    <h3 id="c-029-upload-zone-title">Upload zone <span class="kit-id mono">C-029</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/378">UI14 #378</a> adds: drag-over, click-to-choose, external video link input.</p>
+                </section>
+
+                <section id="c-030-pagination" class="kit-component" aria-labelledby="c-030-pagination-title">
+                    <h3 id="c-030-pagination-title">Pagination <span class="kit-id mono">C-030</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/370">UI7 #370</a> adds: previous, next, page buttons, &#x27;Showing x to y of z&#x27;.</p>
+                </section>
+
+                <section id="c-031-stat-card" class="kit-component" aria-labelledby="c-031-stat-card-title">
+                    <h3 id="c-031-stat-card-title">Stat card <span class="kit-id mono">C-031</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/371">UI8 #371</a> adds: number + label.</p>
+                </section>
+
+                <section id="c-032-table-row-cell-types" class="kit-component" aria-labelledby="c-032-table-row-cell-types-title">
+                    <h3 id="c-032-table-row-cell-types-title">Table row / cell types <span class="kit-id mono">C-032</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/374">UI11 #374</a> adds: text, mono ID link, chip, stage progress bar, action icon buttons.</p>
+                </section>
+
+                <section id="c-033-audit-signature-row" class="kit-component" aria-labelledby="c-033-audit-signature-row-title">
+                    <h3 id="c-033-audit-signature-row-title">Audit signature row <span class="kit-id mono">C-033</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/371">UI8 #371</a> adds: name, role/ID, date, short hash.</p>
+                </section>
+
+                <section id="c-034-toast-inline-save-status" class="kit-component" aria-labelledby="c-034-toast-inline-save-status-title">
+                    <h3 id="c-034-toast-inline-save-status-title">Toast / inline save status <span class="kit-id mono">C-034</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/369">UI6 #369</a> adds: &#x27;Draft saved&#x27;, &#x27;Upload failed&#x27;.</p>
+                </section>
+
+                <section id="c-035-footer-action-bar" class="kit-component" aria-labelledby="c-035-footer-action-bar-title">
+                    <h3 id="c-035-footer-action-bar-title">Footer action bar <span class="kit-id mono">C-035</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: sticky on mobile, inline on desktop; 2 or 3 actions.</p>
+                </section>
+            </section>
+            <section id="organisms" class="kit-level" aria-labelledby="organisms-title">
+                <h2 id="organisms-title">Organisms</h2>
+                <p class="kit-lead">Larger sections of a page built from molecules.</p>
+
+                <section id="c-036-app-header" class="kit-component" aria-labelledby="c-036-app-header-title">
+                    <h3 id="c-036-app-header-title">App header <span class="kit-id mono">C-036</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/372">UI9 #372</a> adds: logo, search, notifications, user, role chips; mobile hamburger + bell.</p>
+                </section>
+
+                <section id="c-037-side-navigation-drawer" class="kit-component" aria-labelledby="c-037-side-navigation-drawer-title">
+                    <h3 id="c-037-side-navigation-drawer-title">Side navigation / drawer <span class="kit-id mono">C-037</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/372">UI9 #372</a> adds: desktop side nav; mobile drawer with focus trap, Esc to close, scrim.</p>
+                </section>
+
+                <section id="c-038-bottom-tab-bar-mobile" class="kit-component" aria-labelledby="c-038-bottom-tab-bar-mobile-title">
+                    <h3 id="c-038-bottom-tab-bar-mobile-title">Bottom tab bar (mobile) <span class="kit-id mono">C-038</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/372">UI9 #372</a> adds: tab icons + labels, active state, badge.</p>
+                </section>
+
+                <section id="c-039-ncr-header-card" class="kit-component" aria-labelledby="c-039-ncr-header-card-title">
+                    <h3 id="c-039-ncr-header-card-title">NCR header card <span class="kit-id mono">C-039</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: NCR number, status chips, supplier/PO/SKU line, actions.</p>
+                </section>
+
+                <section id="c-040-stage-form-card" class="kit-component" aria-labelledby="c-040-stage-form-card-title">
+                    <h3 id="c-040-stage-form-card-title">Stage form card <span class="kit-id mono">C-040</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: header (number, title, form ID, status chip) + body + footer; slot for each stage&#x27;s fields.</p>
+                </section>
+
+                <section id="c-041-locked-previous-stage-summary-list" class="kit-component" aria-labelledby="c-041-locked-previous-stage-summary-list-title">
+                    <h3 id="c-041-locked-previous-stage-summary-list-title">Locked previous-stage summary list <span class="kit-id mono">C-041</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: collapsed completed stages with chip.</p>
+                </section>
+
+                <section id="c-042-right-rail-cards" class="kit-component" aria-labelledby="c-042-right-rail-cards-title">
+                    <h3 id="c-042-right-rail-cards-title">Right rail cards <span class="kit-id mono">C-042</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: field legend, workflow routing, recent activity, turnaround/SLA, disposition certificate, audit signatures, CAD reference, return summary.</p>
+                </section>
+
+                <section id="c-043-ncr-log-table" class="kit-component" aria-labelledby="c-043-ncr-log-table-title">
+                    <h3 id="c-043-ncr-log-table-title">NCR log table <span class="kit-id mono">C-043</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/374">UI11 #374</a> adds: filters, sort, table-to-card switch on mobile.</p>
+                </section>
+
+                <section id="c-044-suppliers-and-products-table-toolbar-pagination" class="kit-component" aria-labelledby="c-044-suppliers-and-products-table-toolbar-pagination-title">
+                    <h3 id="c-044-suppliers-and-products-table-toolbar-pagination-title">Suppliers and products table + toolbar + pagination <span class="kit-id mono">C-044</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/377">UI13 #377</a> adds: search, category and supplier filters, Export CSV, Add product.</p>
+                </section>
+
+                <section id="c-045-modal-bottom-sheet" class="kit-component" aria-labelledby="c-045-modal-bottom-sheet-title">
+                    <h3 id="c-045-modal-bottom-sheet-title">Modal / bottom sheet <span class="kit-id mono">C-045</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/376">UI12 #376</a> adds: desktop modal + mobile sheet; focus trap, Esc, scrim click, aria-modal.</p>
+                </section>
+
+                <section id="c-046-add-product-form-with-validation" class="kit-component" aria-labelledby="c-046-add-product-form-with-validation-title">
+                    <h3 id="c-046-add-product-form-with-validation-title">Add-product form with validation <span class="kit-id mono">C-046</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/377">UI13 #377</a> adds: duplicate SAP check shows ERR-SAP-DUP, disables Save.</p>
+                </section>
+
+                <section id="c-047-attachments-panel" class="kit-component" aria-labelledby="c-047-attachments-panel-title">
+                    <h3 id="c-047-attachments-panel-title">Attachments panel <span class="kit-id mono">C-047</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/378">UI14 #378</a> adds: upload zone + link input + filter + file list.</p>
+                </section>
+
+                <section id="c-048-report-page-paper" class="kit-component" aria-labelledby="c-048-report-page-paper-title">
+                    <h3 id="c-048-report-page-paper-title">Report page (paper) <span class="kit-id mono">C-048</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/379">UI15 #379</a> adds: printable A4/Letter page: header, sections, evidence grid, footer; @media print.</p>
+                </section>
+            </section>
+            <section id="templates" class="kit-level" aria-labelledby="templates-title">
+                <h2 id="templates-title">Templates</h2>
+                <p class="kit-lead">Page layouts that place organisms.</p>
+
+                <section id="c-049-app-shell" class="kit-component" aria-labelledby="c-049-app-shell-title">
+                    <h3 id="c-049-app-shell-title">App shell <span class="kit-id mono">C-049</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/372">UI9 #372</a> adds: header + side nav or tab bar + main area with optional right rail.</p>
+                </section>
+
+                <section id="c-050-ncr-detail-shell" class="kit-component" aria-labelledby="c-050-ncr-detail-shell-title">
+                    <h3 id="c-050-ncr-detail-shell-title">NCR detail shell <span class="kit-id mono">C-050</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: NCR header card + stepper + tabs + form column with rail.</p>
+                </section>
+
+                <section id="c-051-list-page-shell" class="kit-component" aria-labelledby="c-051-list-page-shell-title">
+                    <h3 id="c-051-list-page-shell-title">List page shell <span class="kit-id mono">C-051</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/374">UI11 #374</a> adds: title + stats + toolbar + table.</p>
+                </section>
+
+                <section id="c-052-report-preview-shell" class="kit-component" aria-labelledby="c-052-report-preview-shell-title">
+                    <h3 id="c-052-report-preview-shell-title">Report preview shell <span class="kit-id mono">C-052</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/379">UI15 #379</a> adds: toolbar + paper pages.</p>
+                </section>
+            </section>
+            <section id="behaviours" class="kit-level" aria-labelledby="behaviours-title">
+                <h2 id="behaviours-title">Behaviours</h2>
+                <p class="kit-lead">JavaScript behaviour shared by many components.</p>
+
+                <section id="c-053-stage-form-validation" class="kit-component" aria-labelledby="c-053-stage-form-validation-title">
+                    <h3 id="c-053-stage-form-validation-title">Stage-form validation <span class="kit-id mono">C-053</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/380">UI16 #380</a> adds: required-field validation; Submit enabled/disabled per stage.</p>
+                </section>
+
+                <section id="c-054-conditional-fields" class="kit-component" aria-labelledby="c-054-conditional-fields-title">
+                    <h3 id="c-054-conditional-fields-title">Conditional fields <span class="kit-id mono">C-054</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/380">UI16 #380</a> adds: Branch A/B on re-inspection, skipped Engineering, CAR panel.</p>
+                </section>
+
+                <section id="c-055-role-and-permission-locking" class="kit-component" aria-labelledby="c-055-role-and-permission-locking-title">
+                    <h3 id="c-055-role-and-permission-locking-title">Role and permission locking <span class="kit-id mono">C-055</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/380">UI16 #380</a> adds: read-only fields, locked stages.</p>
+                </section>
+
+                <section id="c-056-draft-autosave-and-save-draft" class="kit-component" aria-labelledby="c-056-draft-autosave-and-save-draft-title">
+                    <h3 id="c-056-draft-autosave-and-save-draft-title">Draft autosave and Save draft <span class="kit-id mono">C-056</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/380">UI16 #380</a> adds it.</p>
+                </section>
+
+                <section id="c-057-file-upload" class="kit-component" aria-labelledby="c-057-file-upload-title">
+                    <h3 id="c-057-file-upload-title">File upload <span class="kit-id mono">C-057</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/378">UI14 #378</a> adds: progress, retry, type/size validation.</p>
+                </section>
+
+                <section id="c-058-duplicate-sap-number-check" class="kit-component" aria-labelledby="c-058-duplicate-sap-number-check-title">
+                    <h3 id="c-058-duplicate-sap-number-check-title">Duplicate SAP number check <span class="kit-id mono">C-058</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/377">UI13 #377</a> adds it.</p>
+                </section>
+
+                <section id="c-059-table-filter-search-pagination" class="kit-component" aria-labelledby="c-059-table-filter-search-pagination-title">
+                    <h3 id="c-059-table-filter-search-pagination-title">Table filter, search, pagination <span class="kit-id mono">C-059</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/374">UI11 #374</a> adds it.</p>
+                </section>
+
+                <section id="c-060-drawer-and-modal-focus-management" class="kit-component" aria-labelledby="c-060-drawer-and-modal-focus-management-title">
+                    <h3 id="c-060-drawer-and-modal-focus-management-title">Drawer and modal focus management <span class="kit-id mono">C-060</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/376">UI12 #376</a> adds it.</p>
+                </section>
+
+                <section id="c-061-print-and-pdf-generation" class="kit-component" aria-labelledby="c-061-print-and-pdf-generation-title">
+                    <h3 id="c-061-print-and-pdf-generation-title">Print and PDF generation <span class="kit-id mono">C-061</span></h3>
+                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/379">UI15 #379</a> adds it.</p>
+                </section>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,4 +1,21 @@
+/* One entry stylesheet for every app page. Order matters: later files can
+   override earlier ones. Add one @import per component file, named after the
+   component (e.g. css/atoms/button.css), under the right level.
+   Page-only styles stay in css/pages/ and are linked by that page. */
+
+/* 0 Foundations: tokens, reset, breakpoints and layout helpers */
 @import url("./variables.css");
 @import url("./base.css");
 @import url("./layout.css");
+
+/* 1 Atoms: e.g. @import url("./atoms/button.css"); */
+
+/* 2 Molecules: e.g. @import url("./molecules/form-field.css"); */
+
+/* 3 Organisms: e.g. @import url("./organisms/data-table.css"); */
+
+/* 4 Templates: e.g. @import url("./templates/form-page.css"); */
+
+/* Older shared component styles. Move each one into its atomic file above
+   as its UI issue is built, then delete it from here. */
 @import url("./components.css");
