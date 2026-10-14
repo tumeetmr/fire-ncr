@@ -70,16 +70,10 @@
     font-size: var(--font-size-sm);
 }
 
-/* Shared icon style for the nav: outline icons in the text colour */
+/* Nav icons use .icon (css/atoms/icon.css); this only fixes their size */
 .nav-icon {
-    flex: none;
     width: 18px;
     height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
 /* Sidebar navigation. On phones it is one strip of links that

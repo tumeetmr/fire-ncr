@@ -1,0 +1,55 @@
+/* C-016 Avatar. A circle with the person's initials, or a generic user icon
+   when there is no name. The initials are aria-hidden and the full name is
+   in .sr-only, so screen readers say "Jane Doe", not "J D".
+
+   <span class="avatar">
+       <span aria-hidden="true">JD</span>
+       <span class="sr-only">Jane Doe</span>
+   </span>
+
+   <span class="avatar avatar--generic">
+       <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-user"></use></svg>
+       <span class="sr-only">Unknown user</span>
+   </span> */
+.avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--on-navy);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1;
+    letter-spacing: var(--letter-spacing-brand);
+    text-transform: uppercase;
+    user-select: none;
+}
+
+/* No name: soft background with a user outline */
+.avatar--generic {
+    background: var(--soft);
+    color: var(--muted);
+}
+
+    .avatar--generic .icon {
+        width: 60%;
+        height: 60%;
+    }
+
+/* Sizes: small for table rows and audit lines, large for profile headers */
+.avatar--sm {
+    width: 28px;
+    height: 28px;
+    font-size: var(--font-size-xs);
+}
+
+.avatar--lg {
+    width: 48px;
+    height: 48px;
+    font-size: var(--font-size-md);
+}

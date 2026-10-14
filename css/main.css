@@ -9,6 +9,8 @@
 @import url("./layout.css");
 
 /* 1 Atoms: e.g. @import url("./atoms/button.css"); */
+@import url("./atoms/icon.css");
+@import url("./atoms/avatar.css");
 
 /* 2 Molecules: e.g. @import url("./molecules/form-field.css"); */
 

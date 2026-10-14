@@ -441,7 +441,130 @@
 
                 <section id="c-004-icon-set-svg-sprite" class="kit-component" aria-labelledby="c-004-icon-set-svg-sprite-title">
                     <h3 id="c-004-icon-set-svg-sprite-title">Icon set (SVG sprite) <span class="kit-id mono">C-004</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/365">UI2 #365</a> adds: search, bell, menu, close, plus, check, chevron, lock, shield, calendar, upload, download, trash, edit, file, image, back, alert, info.</p>
+                    <p>Every icon is a <code>&lt;symbol&gt;</code> in <code>assets/icons/sprite.svg</code>. Show one with <code>&lt;use&gt;</code> and the <code>.icon</code> class from <code>css/atoms/icon.css</code>. Icons are outlines in the current text colour, so they take the colour of the text around them.</p>
+                    <pre class="kit-code"><code>&lt;svg class="icon" aria-hidden="true" focusable="false"&gt;
+    &lt;use href="/assets/icons/sprite.svg#icon-search"&gt;&lt;/use&gt;
+&lt;/svg&gt;</code></pre>
+                    <p>Decorative icons always get <code>aria-hidden="true" focusable="false"</code>, so screen readers skip them. If an icon is the only thing in a button, put the label on the button (<code>aria-label</code>), not on the SVG.</p>
+
+                    <h4>All 19 icons</h4>
+                    <ul class="kit-icons">
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                                <code>icon-search</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg>
+                                <code>icon-bell</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-menu"></use></svg>
+                                <code>icon-menu</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg>
+                                <code>icon-close</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>
+                                <code>icon-plus</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>
+                                <code>icon-check</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                <code>icon-chevron</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>
+                                <code>icon-lock</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-shield"></use></svg>
+                                <code>icon-shield</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg>
+                                <code>icon-calendar</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-upload"></use></svg>
+                                <code>icon-upload</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg>
+                                <code>icon-download</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-trash"></use></svg>
+                                <code>icon-trash</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg>
+                                <code>icon-edit</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-file"></use></svg>
+                                <code>icon-file</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-image"></use></svg>
+                                <code>icon-image</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-back"></use></svg>
+                                <code>icon-back</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                                <code>icon-alert</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-info"></use></svg>
+                                <code>icon-info</code>
+                            </li>
+                    </ul>
+
+                    <h4>Other icons in the sprite</h4>
+                    <p>Used by the side navigation and the avatar.</p>
+                    <ul class="kit-icons">
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-dashboard"></use></svg>
+                                <code>icon-dashboard</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-list"></use></svg>
+                                <code>icon-list</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-help"></use></svg>
+                                <code>icon-help</code>
+                            </li>
+                            <li class="kit-icon">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-user"></use></svg>
+                                <code>icon-user</code>
+                            </li>
+                    </ul>
+
+                    <h4>Sizes</h4>
+                    <p><code>.icon</code> is <code>1em</code>, so it matches the text next to it. <code>.icon--sm</code> is 16px, <code>.icon--md</code> 20px and <code>.icon--lg</code> 24px.</p>
+                    <div class="kit-row kit-demo">
+                        <span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-file"></use></svg> .icon (1em)</span>
+                        <span><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-file"></use></svg> .icon--sm</span>
+                        <span><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-file"></use></svg> .icon--md</span>
+                        <span><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-file"></use></svg> .icon--lg</span>
+                    </div>
+
+                    <h4>Colour</h4>
+                    <p>Set <code>color</code> on the icon or its parent.</p>
+                    <div class="kit-row kit-demo">
+                        <span style="color: var(--navy)"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-shield"></use></svg> navy</span>
+                        <span style="color: var(--muted)"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg> muted</span>
+                        <span style="color: var(--red)"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg> red</span>
+                        <span style="color: var(--green)"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg> green</span>
+                    </div>
                 </section>
             </section>
 
@@ -506,7 +629,33 @@
 
                 <section id="c-016-avatar" class="kit-component" aria-labelledby="c-016-avatar-title">
                     <h3 id="c-016-avatar-title">Avatar <span class="kit-id mono">C-016</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/365">UI2 #365</a> adds: initials or generic user icon.</p>
+                    <p>In <code>css/atoms/avatar.css</code>. A circle with the person&rsquo;s initials. The initials are <code>aria-hidden</code> and the full name is in <code>.sr-only</code>, so a screen reader says the name, not the letters. With no name, use <code>.avatar--generic</code> with the user icon.</p>
+                    <pre class="kit-code"><code>&lt;span class="avatar"&gt;
+    &lt;span aria-hidden="true"&gt;JD&lt;/span&gt;
+    &lt;span class="sr-only"&gt;Jane Doe&lt;/span&gt;
+&lt;/span&gt;</code></pre>
+
+                    <h4>Initials</h4>
+                    <div class="kit-row kit-demo">
+                        <span class="avatar"><span aria-hidden="true">JD</span><span class="sr-only">Jane Doe</span></span>
+                        <span class="avatar"><span aria-hidden="true">MK</span><span class="sr-only">Michael Kowalski</span></span>
+                    </div>
+
+                    <h4>Generic user icon</h4>
+                    <div class="kit-row kit-demo">
+                        <span class="avatar avatar--generic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-user"></use></svg><span class="sr-only">Unknown user</span></span>
+                    </div>
+
+                    <h4>Sizes</h4>
+                    <p><code>.avatar--sm</code> (28px), default (36px), <code>.avatar--lg</code> (48px).</p>
+                    <div class="kit-row kit-demo">
+                        <span class="avatar avatar--sm"><span aria-hidden="true">JD</span><span class="sr-only">Jane Doe</span></span>
+                        <span class="avatar"><span aria-hidden="true">JD</span><span class="sr-only">Jane Doe</span></span>
+                        <span class="avatar avatar--lg"><span aria-hidden="true">JD</span><span class="sr-only">Jane Doe</span></span>
+                        <span class="avatar avatar--generic avatar--sm"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-user"></use></svg><span class="sr-only">Unknown user</span></span>
+                        <span class="avatar avatar--generic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-user"></use></svg><span class="sr-only">Unknown user</span></span>
+                        <span class="avatar avatar--generic avatar--lg"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-user"></use></svg><span class="sr-only">Unknown user</span></span>
+                    </div>
                 </section>
 
                 <section id="c-017-progress-bar" class="kit-component" aria-labelledby="c-017-progress-bar-title">
