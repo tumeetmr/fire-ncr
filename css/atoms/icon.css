@@ -1,0 +1,39 @@
+/* C-004 Icon. One SVG from assets/icons/sprite.svg, drawn as an outline in
+   the current text colour. It is 1em by default so it matches the text next
+   to it; use a size modifier when it needs a fixed size.
+
+   <svg class="icon" aria-hidden="true" focusable="false">
+       <use href="/assets/icons/sprite.svg#icon-search"></use>
+   </svg>
+
+   Decorative icons always get aria-hidden="true" focusable="false". If the
+   icon is the only thing in a button or link, put the label on that control
+   (aria-label), not on the SVG. */
+.icon {
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Fixed sizes: 16px in dense rows, 20px in buttons and fields, 24px alone */
+.icon--sm {
+    width: 16px;
+    height: 16px;
+}
+
+.icon--md {
+    width: 20px;
+    height: 20px;
+}
+
+.icon--lg {
+    width: 24px;
+    height: 24px;
+}
