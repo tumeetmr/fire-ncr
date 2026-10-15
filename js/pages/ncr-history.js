@@ -6,13 +6,41 @@ import {
 const tableBody = document.querySelector(".ncr-table tbody");
 const COLUMNS = 11;
 
-// One cell that spans the whole table, for the loading, empty and error messages
-function showMessageRow(...content) {
+function messageButton(text, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button-secondary";
+    button.textContent = text;
+    button.addEventListener("click", onClick);
+    return button;
+}
+
+// What each table state says, buttons and links are made fresh each time
+const STATES = {
+    loading: () => ["Loading NCRs…"],
+    empty: () => {
+        const createLink = document.createElement("a");
+        createLink.href = "/pages/ncr-create.html";
+        createLink.textContent = "Create one";
+        return ["No NCRs yet. ", createLink];
+    },
+    noMatches: () => ["No NCRs match your filters. ", messageButton("Clear filters", clearFilters)],
+    error: () => ["Could not load NCRs. ", messageButton("Retry", loadList)]
+};
+
+// One cell that spans the whole table, for the loading, empty, no matches and error messages.
+// role="status" so screen readers announce the change.
+function showState(state) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = COLUMNS;
     cell.className = "empty-state";
-    cell.append(...content);
+
+    const status = document.createElement("div");
+    status.setAttribute("role", "status");
+    status.append(...STATES[state]());
+
+    cell.append(status);
     row.append(cell);
     tableBody.replaceChildren(row);
 }
@@ -65,6 +93,21 @@ function buildRow(ncr) {
 }
 
 const searchInput = document.querySelector("#search-input");
+const filterControls = document.querySelectorAll(".filter-bar input, .filter-bar select");
+
+// True when the search box or any dropdown has something in it
+function filtersOn() {
+    return [...filterControls].some((control) => control.value.trim() !== "");
+}
+
+// Empties the search box and puts every dropdown back on "All", then reloads
+function clearFilters() {
+    clearTimeout(timer);
+    for (const control of filterControls) control.value = "";
+    loadList();
+}
+
+document.querySelector("#clear-filters-btn").addEventListener("click", clearFilters);
 
 // Bumped on every load so a slow older response can't overwrite a newer one
 let latestLoad = 0;
@@ -78,19 +121,16 @@ async function loadList() {
     const filters = {};
     if (term) filters.search = term;
 
-    showMessageRow("Loading NCRs…");
+    showState("loading");
     const res = await listNcrs(filters);
     if (loadId !== latestLoad) return;
 
     if (!res.ok) {
-        showMessageRow("The NCRs could not be loaded.");
-    } else if (res.data.length === 0 && term) {
-        showMessageRow("No NCRs match your search.");
+        showState("error");
+    } else if (res.data.length === 0 && filtersOn()) {
+        showState("noMatches");
     } else if (res.data.length === 0) {
-        const createLink = document.createElement("a");
-        createLink.href = "/pages/ncr-create.html";
-        createLink.textContent = "Create one";
-        showMessageRow("No NCRs yet. ", createLink);
+        showState("empty");
     } else {
         tableBody.replaceChildren(...res.data.map(buildRow));
     }

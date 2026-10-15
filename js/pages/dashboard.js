@@ -31,28 +31,39 @@ function fillCards(stats) {
 }
 
 // Wait for the server, getStats() gives back a promise and not the numbers
-const res = await getStats();
-if (!res.ok) {
-    const message = Object.values(res.errors || {}).join(" ");
-    showError(message || "The dashboard numbers could not be loaded.");
-} else {
-    fillCards(res.data);
+async function loadStats() {
+    const res = await getStats();
+    if (!res.ok) {
+        const message = Object.values(res.errors || {}).join(" ");
+        showError(message || "The dashboard numbers could not be loaded.");
+    } else {
+        fillCards(res.data);
+    }
 }
+
+// Not awaited, so the recent NCRs table can show Loading… at the same time
+loadStats();
 
 // == Recent NCRs table
 
 const recentBody = document.querySelector("#recent-ncrs-tbody");
 const RECENT_COLUMNS = 4;
 
-// One cell that spans the whole table, for the empty and error messages
-function addMessageRow(...content) {
+// One cell that spans the whole table, for the loading, empty and error messages.
+// role="status" so screen readers announce the change.
+function showMessageRow(...content) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = RECENT_COLUMNS;
     cell.className = "empty-state";
-    cell.append(...content);
+
+    const status = document.createElement("div");
+    status.setAttribute("role", "status");
+    status.append(...content);
+
+    cell.append(status);
     row.append(cell);
-    recentBody.append(row);
+    recentBody.replaceChildren(row);
 }
 
 function addCell(row, content) {
@@ -82,17 +93,29 @@ function buildRecentRow(ncr) {
     return row;
 }
 
-const recentRes = await listNcrs();
-if (!recentRes.ok) {
-    addMessageRow("The recent NCRs could not be loaded.");
-} else {
+async function loadRecent() {
+    showMessageRow("Loading…");
+    const recentRes = await listNcrs();
+
+    if (!recentRes.ok) {
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "button-secondary";
+        retry.textContent = "Retry";
+        retry.addEventListener("click", loadRecent);
+        showMessageRow("The recent NCRs could not be loaded. ", retry);
+        return;
+    }
+
     const recent = recentRes.data.slice(0, 8);
     if (recent.length === 0) {
         const createLink = document.createElement("a");
         createLink.href = "/pages/ncr-create.html";
         createLink.textContent = "Create one";
-        addMessageRow("No NCRs yet. ", createLink);
+        showMessageRow("No NCRs yet. ", createLink);
     } else {
-        recentBody.append(...recent.map(buildRecentRow));
+        recentBody.replaceChildren(...recent.map(buildRecentRow));
     }
 }
+
+loadRecent();
