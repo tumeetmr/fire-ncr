@@ -118,33 +118,31 @@ const ncrs = [
     {
         number: "2026-007", age: 12, process: "Supplier or Rec-Insp", supplier: "Summit Fabrication", product: "007730",
         po: "PO-44901", sales: "SO-10271", received: 18, defective: 2,
-        defect: "Two liner panels are bowed and exceed the flatness tolerance at the mating edge.", marked: 1, engineering: 1, qualityUser: "alex.morgan@example.com", status: "Closed",
+        defect: "Two liner panels are bowed and exceed the flatness tolerance at the mating edge.", marked: 1, engineering: 1, qualityUser: "alex.morgan@example.com", status: "Active",
         events: [
             { age: 12, user: "alex.morgan@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 11, user: "alex.morgan@example.com", action: "Section completed", from: "Quality", to: "Engineering" },
             { age: 9, user: "priya.shah@example.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 6, user: "marcus.cole@example.com", action: "Closed", from: "Operations", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
         number: "2026-008", age: 10, process: "Supplier or Rec-Insp", supplier: "Acme Steel", product: "004512",
         po: "PO-44922", sales: "SO-10288", received: 20, defective: 2,
-        defect: "Protective coating is chipped on two plates; drawing and dimensions remain conforming.", marked: 1, engineering: 0, qualityUser: "sam.lee@example.com", status: "Closed",
+        defect: "Protective coating is chipped on two plates; drawing and dimensions remain conforming.", marked: 1, engineering: 0, qualityUser: "sam.lee@example.com", status: "Active",
         events: [
             { age: 10, user: "sam.lee@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 9, user: "sam.lee@example.com", action: "Updated", to: "Quality" },
-            { age: 7, user: "marcus.cole@example.com", action: "Closed", from: "Quality", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 7, user: "sam.lee@example.com", action: "Section completed", from: "Quality", to: "Operations" },
         ],
     },
     {
         number: "2026-009", age: 8, process: "Supplier or Rec-Insp", supplier: "Northern Castings", product: "009105",
         po: "PO-44940", sales: "SO-10302", received: 32, defective: 3,
-        defect: "Three brackets have casting porosity visible at the machined bearing face.", marked: 1, engineering: 1, qualityUser: "alex.morgan@example.com", status: "Closed",
+        defect: "Three brackets have casting porosity visible at the machined bearing face.", marked: 1, engineering: 1, qualityUser: "alex.morgan@example.com", status: "Active",
         events: [
             { age: 8, user: "alex.morgan@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 7, user: "alex.morgan@example.com", action: "Section completed", from: "Quality", to: "Engineering" },
             { age: 5, user: "priya.shah@example.com", action: "Section completed", from: "Engineering", to: "Procurement" },
-            { age: 3, user: "dana.reed@example.com", action: "Closed", from: "Procurement", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {

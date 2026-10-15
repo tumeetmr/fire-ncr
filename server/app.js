@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import "./db/index.js"
+import "./db/seed.js"; // loads the sample data on an empty database (skips if already seeded)
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ncrRoutes from "./routes/ncrs.js";
