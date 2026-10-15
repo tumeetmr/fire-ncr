@@ -32,6 +32,13 @@
     cursor: pointer;
 }
 
+/* "Showing 2 of 12" above the table */
+.result-count {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
 /* Tablets: two filters per row, search and the title take a full row */
 @media (min-width: 600px) {
     .filter-bar {

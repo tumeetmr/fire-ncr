@@ -1,4 +1,4 @@
-import { listNcrs } from "../services/ncr-service.js";
+import { listNcrs, getLookups } from "../services/ncr-service.js";
 import {
     formatDate, formatUserName, stageLabel, processTypeLabel, daysBetween, formatDuration
 } from "../utils/formatters.js";
@@ -93,17 +93,48 @@ function buildRow(ncr) {
 }
 
 const searchInput = document.querySelector("#search-input");
-const filterControls = document.querySelectorAll(".filter-bar input, .filter-bar select");
+const statusSelect = document.querySelector("#status-select");
+const stageSelect = document.querySelector("#stage-select");
+const processSelect = document.querySelector("#process-select");
+const supplierSelect = document.querySelector("#supplier-select");
+const selects = [statusSelect, stageSelect, processSelect, supplierSelect];
+const resultCount = document.querySelector("#result-count");
 
-// True when the search box or any dropdown has something in it
-function filtersOn() {
-    return [...filterControls].some((control) => control.value.trim() !== "");
+// Adds one <option> per item after the "All ..." option that's already there
+function fillSelect(select, items, getValue, getText) {
+    select.append(...items.map((item) => new Option(getText(item), getValue(item))));
 }
 
-// Empties the search box and puts every dropdown back on "All", then reloads
+// Fills the dropdowns, if this fails they just keep their "All ..." option
+async function loadLookups() {
+    const res = await getLookups();
+    if (!res.ok) return;
+
+    const same = (value) => value;
+    fillSelect(statusSelect, res.data.statuses, same, same);
+    fillSelect(stageSelect, res.data.stages, same, same);
+    fillSelect(processSelect, res.data.processTypes, same, same);
+    fillSelect(supplierSelect, res.data.suppliers, (s) => s.Id, (s) => s.supName);
+}
+
+// Every control in the filter bar, empty ones left out so they're not sent as "undefined".
+// The supplier <select> is named "supplier" but the API wants supplierId.
+function currentFilters() {
+    const filters = {
+        status: statusSelect.value || undefined,
+        stage: stageSelect.value || undefined,
+        processType: processSelect.value || undefined,
+        supplierId: supplierSelect.value || undefined,
+        search: searchInput.value.trim() || undefined,
+    };
+    return Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
+}
+
+// Resets every control including the search box, then reloads
 function clearFilters() {
     clearTimeout(timer);
-    for (const control of filterControls) control.value = "";
+    searchInput.value = "";
+    for (const select of selects) select.value = "";
     loadList();
 }
 
@@ -115,19 +146,30 @@ let latestLoad = 0;
 // Reloads the table from the server using whatever is in the filter bar
 async function loadList() {
     const loadId = ++latestLoad;
-    const term = searchInput.value.trim();
-
-    // An empty box sends no search at all, so the full list comes back
-    const filters = {};
-    if (term) filters.search = term;
+    const filters = currentFilters();
+    const filtersOn = Object.keys(filters).length > 0;
 
     showState("loading");
-    const res = await listNcrs(filters);
+    resultCount.textContent = "";
+
+    // With filters on, also fetch the full list so we know the "of 12" total
+    const [res, allRes] = await Promise.all([
+        listNcrs(filters),
+        filtersOn ? listNcrs() : null
+    ]);
     if (loadId !== latestLoad) return;
 
     if (!res.ok) {
         showState("error");
-    } else if (res.data.length === 0 && filtersOn()) {
+        return;
+    }
+
+    const total = allRes?.ok ? allRes.data.length : res.data.length;
+    if (!filtersOn || allRes.ok) {
+        resultCount.textContent = `Showing ${res.data.length} of ${total}`;
+    }
+
+    if (res.data.length === 0 && filtersOn) {
         showState("noMatches");
     } else if (res.data.length === 0) {
         showState("empty");
@@ -143,4 +185,8 @@ searchInput.addEventListener("input", () => {
     timer = setTimeout(loadList, 250);
 });
 
+// Dropdowns only change once per pick, so reload straight away
+for (const select of selects) select.addEventListener("change", loadList);
+
+loadLookups();
 loadList();
