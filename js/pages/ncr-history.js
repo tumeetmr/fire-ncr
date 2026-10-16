@@ -6,6 +6,11 @@ import {
 const tableBody = document.querySelector(".ncr-table tbody");
 const COLUMNS = 11;
 
+// --- Persistent Sorting State Variables ---
+let currentNcrData = [];
+let currentSortKey = null;
+let isAscending = true;
+
 function messageButton(text, onClick) {
     const button = document.createElement("button");
     button.type = "button";
@@ -15,7 +20,6 @@ function messageButton(text, onClick) {
     return button;
 }
 
-// What each table state says, buttons and links are made fresh each time
 const STATES = {
     loading: () => ["Loading NCRs…"],
     empty: () => {
@@ -28,8 +32,6 @@ const STATES = {
     error: () => ["Could not load NCRs. ", messageButton("Retry", loadList)]
 };
 
-// One cell that spans the whole table, for the loading, empty, no matches and error messages.
-// role="status" so screen readers announce the change.
 function showState(state) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
@@ -58,11 +60,9 @@ function detailsLink(id, text) {
     return link;
 }
 
-// textContent only, supplier and product names come from users
 function buildRow(ncr) {
     const row = document.createElement("tr");
 
-    // Replaced NCRs get a small line under the number pointing to the new one
     const numberContent = [detailsLink(ncr.Id, ncr.ncrNumber)];
     if (ncr.replacement) {
         const note = document.createElement("small");
@@ -79,17 +79,98 @@ function buildRow(ncr) {
 
     addCell(row, stageLabel(ncr.ncrStage) ?? "—");
     addCell(row, processTypeLabel(ncr.ncrProcessType));
-    // supplier is null for a WIP NCR
     addCell(row, ncr.supplier?.supName ?? "—");
     addCell(row, ncr.ncrPOProductionNo);
     addCell(row, ncr.product.prodDescription);
     addCell(row, String(ncr.ncrQuantityDefective));
     addCell(row, formatUserName(ncr.qualityUser));
     addCell(row, formatDate(ncr.ncrQualityDate));
-    // Closed NCRs stop counting on the day they closed
     addCell(row, formatDuration(daysBetween(ncr.ncrQualityDate, ncr.ncrClosedAt)));
 
     return row;
+}
+
+// --- Sorting Valuation & UI Rendering Pipelines ---
+
+function getFieldValue(item, key) {
+    switch (key) {
+        case 'ncrNo': return item.ncrNumber;
+        case 'status': return item.ncrStatus;
+        case 'stage': return item.ncrStage;
+        case 'process': return item.ncrProcessType;
+        case 'supplier': return item.supplier?.supName || '';
+        case 'poNo': return item.ncrPOProductionNo;
+        case 'item': return item.product?.prodDescription || '';
+        case 'qtyDefective': return Number(item.ncrQuantityDefective) || 0;
+        case 'raisedBy': return formatUserName(item.qualityUser) || ''; 
+        case 'dateRaised': return item.ncrQualityDate ? new Date(item.ncrQualityDate).toISOString() : '';
+        case 'daysOpen': return daysBetween(item.ncrQualityDate, item.ncrClosedAt) || 0;
+        default: return '';
+    }
+}
+
+function processSortAndRender() {
+    if (currentSortKey) {
+        currentNcrData.sort((a, b) => {
+            const valA = getFieldValue(a, currentSortKey);
+            const valB = getFieldValue(b, currentSortKey);
+
+            if (typeof valA === 'number' && typeof valB === 'number') {
+                return isAscending ? valA - valB : valB - valA;
+            }
+
+            const strA = String(valA).toLowerCase();
+            const strB = String(valB).toLowerCase();
+
+            if (strA < strB) return isAscending ? -1 : 1;
+            if (strA > strB) return isAscending ? 1 : -1;
+            return 0;
+        });
+    }
+
+    tableBody.replaceChildren(...currentNcrData.map(buildRow));
+    updateHeaderUI();
+}
+
+function updateHeaderUI() {
+    document.querySelectorAll('.sort-btn').forEach(button => {
+        const th = button.closest('th');
+        if (!th) return;
+
+        const sortKey = button.getAttribute('data-sort');
+        const existingArrow = button.querySelector('.sort-arrow');
+        if (existingArrow) existingArrow.remove();
+
+        if (sortKey === currentSortKey) {
+            th.setAttribute('aria-sort', isAscending ? 'ascending' : 'descending');
+            const arrow = document.createElement('span');
+            arrow.className = 'sort-arrow';
+            arrow.style.marginLeft = '5px';
+            arrow.innerHTML = isAscending ? ' ▲' : ' ▼';
+            button.appendChild(arrow);
+        } else {
+            th.removeAttribute('aria-sort');
+        }
+    });
+}
+
+// Global delegated interaction for table headers
+const tableHeader = document.querySelector(".ncr-table thead");
+if (tableHeader) {
+    tableHeader.addEventListener('click', (e) => {
+        const button = e.target.closest('.sort-btn');
+        if (!button) return;
+
+        const sortKey = button.getAttribute('data-sort');
+        if (currentSortKey === sortKey) {
+            isAscending = !isAscending;
+        } else {
+            currentSortKey = sortKey;
+            isAscending = true;
+        }
+
+        processSortAndRender();
+    });
 }
 
 const searchInput = document.querySelector("#search-input");
@@ -100,12 +181,10 @@ const supplierSelect = document.querySelector("#supplier-select");
 const selects = [statusSelect, stageSelect, processSelect, supplierSelect];
 const resultCount = document.querySelector("#result-count");
 
-// Adds one <option> per item after the "All ..." option that's already there
 function fillSelect(select, items, getValue, getText) {
     select.append(...items.map((item) => new Option(getText(item), getValue(item))));
 }
 
-// Fills the dropdowns, if this fails they just keep their "All ..." option
 async function loadLookups() {
     const res = await getLookups();
     if (!res.ok) return;
@@ -117,8 +196,6 @@ async function loadLookups() {
     fillSelect(supplierSelect, res.data.suppliers, (s) => s.Id, (s) => s.supName);
 }
 
-// Every control in the filter bar, empty ones left out so they're not sent as "undefined".
-// The supplier <select> is named "supplier" but the API wants supplierId.
 function currentFilters() {
     const filters = {
         status: statusSelect.value || undefined,
@@ -130,7 +207,6 @@ function currentFilters() {
     return Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
 }
 
-// Resets every control including the search box, then reloads
 function clearFilters() {
     clearTimeout(timer);
     searchInput.value = "";
@@ -140,10 +216,8 @@ function clearFilters() {
 
 document.querySelector("#clear-filters-btn").addEventListener("click", clearFilters);
 
-// Bumped on every load so a slow older response can't overwrite a newer one
 let latestLoad = 0;
 
-// Reloads the table from the server using whatever is in the filter bar
 async function loadList() {
     const loadId = ++latestLoad;
     const filters = currentFilters();
@@ -152,7 +226,6 @@ async function loadList() {
     showState("loading");
     resultCount.textContent = "";
 
-    // With filters on, also fetch the full list so we know the "of 12" total
     const [res, allRes] = await Promise.all([
         listNcrs(filters),
         filtersOn ? listNcrs() : null
@@ -174,18 +247,18 @@ async function loadList() {
     } else if (res.data.length === 0) {
         showState("empty");
     } else {
-        tableBody.replaceChildren(...res.data.map(buildRow));
+        // Cache data array and execute sort and render pipeline cleanly
+        currentNcrData = res.data;
+        processSortAndRender();
     }
 }
 
-// Wait until the user stops typing so we send one request, not one per keystroke
 let timer;
 searchInput.addEventListener("input", () => {
     clearTimeout(timer);
     timer = setTimeout(loadList, 250);
 });
 
-// Dropdowns only change once per pick, so reload straight away
 for (const select of selects) select.addEventListener("change", loadList);
 
 loadLookups();
