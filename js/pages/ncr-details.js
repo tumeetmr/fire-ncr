@@ -1,6 +1,6 @@
 import { getNcrById } from "../services/ncr-service.js";
 import { showToast } from "../components/notifications.js";
-import { formatDate, formatUserName } from "../utils/formatters.js";
+import { formatDate, formatUserName, formatDateTime, formatDuration, daysBetween } from "../utils/formatters.js";
 
 // Get the NCR ID from the URL (example: ncr-details.html?id=5)
 const params = new URLSearchParams(window.location.search);
@@ -18,6 +18,11 @@ const errorElement = document.querySelector("#error-message");
 const qualityElement = document.querySelector("#quality-data");
 const editLink = document.querySelector("#edit-link");
 const trackerElement = document.querySelector("#stage-tracker");
+
+// Get the HTML elements used to display the NCR history
+const historyDurationElement = document.querySelector("#history-duration");
+const historyEmptyElement = document.querySelector("#history-empty");
+const historyListElement = document.querySelector("#history-list");
 
 // The stages in workflow order, spelled exactly as the API sends ncrStage
 const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
@@ -111,8 +116,89 @@ function showStageTracker(ncr) {
         item.append(marker, name, stateLabel);
         list.appendChild(item);
     });
-
     trackerElement.appendChild(list);
+}
+
+// Show how long the NCR has been open
+function showHistoryDuration(ncr, historyItems) {
+    // Get the date the NCR was created
+    const startDate = ncr.ncrQualityDate;
+
+    // Find the event where the NCR was closed
+    const closedEvent = historyItems.find(
+        (item) => item.hstToStatus === "Closed"
+    );
+
+    // Use the closing date if the NCR is closed
+    const endDate = ncr.ncrStatus === "Closed" && closedEvent
+        ? closedEvent.hstTimestamp
+        : null;
+
+    // Calculate and display how long the NCR has been open
+    const daysOpen = daysBetween(startDate, endDate);
+    historyDurationElement.textContent =
+        `Time open: ${formatDuration(daysOpen)}`;
+}
+
+// Display the history events with the newest event first
+function showHistory(historyItems) {
+    // Clear the existing history list
+    historyListElement.replaceChildren();
+
+    // Show a message if there are no history events
+    if (!Array.isArray(historyItems) || historyItems.length === 0) {
+        historyEmptyElement.hidden = false;
+        return;
+    }
+
+    // Hide the empty message when history is available
+    historyEmptyElement.hidden = true;
+
+    // Copy and reverse the events so the newest appears first
+    const newestFirst = [...historyItems].reverse();
+
+    // Create a list item for each history event
+    newestFirst.forEach((event) => {
+        const listItem = document.createElement("li");
+        listItem.className = "history-item";
+
+        // Display when the event happened
+        const timestamp = document.createElement("p");
+        timestamp.className = "history-timestamp";
+        timestamp.textContent = formatDateTime(event.hstTimestamp);
+
+        // Display who made the change
+        const user = document.createElement("p");
+        user.className = "history-user";
+        user.textContent = `Changed by: ${formatUserName(event.user)}`;
+
+        // Display what changed
+        const action = document.createElement("p");
+        action.className = "history-action";
+        action.textContent = event.hstAction || "Change recorded";
+
+        // Add the main event details
+        listItem.append(timestamp, user, action);
+
+        // Display the stage change if one exists
+        if (event.hstFromStage || event.hstToStage) {
+            const stage = document.createElement("p");
+            stage.textContent =
+                `Stage: ${event.hstFromStage || "—"} → ${event.hstToStage || "—"}`;
+            listItem.appendChild(stage);
+        }
+
+        // Display the status change if one exists
+        if (event.hstFromStatus || event.hstToStatus) {
+            const status = document.createElement("p");
+            status.textContent =
+                `Status: ${event.hstFromStatus || "—"} → ${event.hstToStatus || "—"}`;
+            listItem.appendChild(status);
+        }
+
+        // Add the event to the history list
+        historyListElement.appendChild(listItem);
+    });
 }
 
 // Request the NCR from the server and display its information
@@ -144,6 +230,13 @@ async function loadNcr() {
 
         // Store the returned NCR so we can access its fields
         const ncr = result.data;
+
+        // Get the history events returned with this NCR
+        const historyItems = Array.isArray(ncr.history) ? ncr.history : [];
+
+        // Display the history timeline and how long the NCR has been open
+        showHistory(historyItems);
+        showHistoryDuration(ncr, historyItems);
 
         // Update the page heading, breadcrumb, and browser tab title
         numberElement.textContent = `NCR ${ncr.ncrNumber}`;

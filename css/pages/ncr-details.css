@@ -223,3 +223,69 @@ nav[aria-label="Breadcrumb"] {
             height: 2px;
         }
 }
+
+/* History section: add space above it to separate it from the quality information */
+#history {
+    margin-top: var(--space-4);
+}
+
+/* Time open: display the duration underneath the History heading */
+#history-duration {
+    margin: 0 0 var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+/* Empty history message: use muted text so it does not overpower the page */
+#history-empty {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+/* History list: remove the default numbers and spacing from the ordered list */
+.history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Each history event gets its own card, matching the existing page styling */
+.history-item {
+    margin-bottom: var(--space-3);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+    /* Remove the extra space below the last card in the timeline */
+    .history-item:last-child {
+        margin-bottom: 0;
+    }
+
+    /* Give the details inside each history card consistent spacing */
+    .history-item p {
+        margin: 0 0 var(--space-2);
+    }
+
+        /* Remove the bottom margin when a paragraph is the last item in a card */
+        .history-item p:last-child {
+            margin-bottom: 0;
+        }
+
+/* Timestamp: use smaller, muted text to distinguish the date from the main details */
+.history-timestamp {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+/* User: make the name bold so it is easy to see who made the change */
+.history-user {
+    font-weight: var(--font-weight-bold);
+}
+
+/* Action: use the normal text colour for the main description of the change */
+.history-action {
+    color: var(--text);
+}
