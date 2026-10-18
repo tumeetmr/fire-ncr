@@ -1,3 +1,6 @@
+// Shared checks for the server. js/utils/validation.js repeats these (and the
+// extra checks in qualityErrors() in server/routes/ncrs.js) for the browser,
+// which cannot load files from server/. Keep all three in step.
 
 export const isRequired = (v) =>
     v !== null && v !== undefined && String(v).trim() !== "";
