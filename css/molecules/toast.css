@@ -1,0 +1,102 @@
+/* C-034 Toast and inline save status. A toast is a short message at the
+   bottom of the screen that goes away by itself; the inline save status is
+   the same message kept next to a button.
+
+   Don't write this markup by hand: showToast(message, type) and
+   showSaveStatus(el, status) in js/components/notifications.js build it.
+   Types are "success" and "error". An error toast has role="alert"; a
+   success toast rides on the polite role="status" container.
+
+   Each toast has a text title ("Saved" / "Error") and an icon as well as a
+   coloured edge, so colour is never the only clue. */
+.toast-container {
+    position: fixed;
+    bottom: var(--space-3);
+    left: var(--space-3);
+    right: var(--space-3);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: 360px;
+    pointer-events: none;
+}
+
+.toast {
+    --toast-fg: var(--navy);
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--line);
+    border-left: var(--accent-width) solid var(--toast-fg);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-md);
+    pointer-events: auto;
+}
+
+.toast--success {
+    --toast-fg: var(--green);
+}
+
+.toast--error {
+    --toast-fg: var(--red);
+}
+
+.toast__icon {
+    flex: none;
+    color: var(--toast-fg);
+}
+
+.toast__message {
+    flex: 1;
+    min-width: 0;
+}
+
+.toast__title {
+    display: block;
+    color: var(--toast-fg);
+    font-weight: var(--font-weight-semibold);
+}
+
+.toast__close {
+    flex: none;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 1.25rem;
+    cursor: pointer;
+}
+
+    .toast__close:hover {
+        color: var(--ink);
+    }
+
+/* Inline save status, e.g. "Draft saved" beside the Save button */
+.save-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
+
+.save-status[hidden] {
+    display: none;
+}
+
+.save-status--success {
+    color: var(--green);
+}
+
+.save-status--error {
+    color: var(--red);
+    font-weight: var(--font-weight-medium);
+}

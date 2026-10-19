@@ -1,0 +1,21 @@
+/* C-020 Form field. One wrapper for every field: label, control, hint and
+   error stacked in a column. The parts live in atoms/label.css and
+   atoms/input.css; this file only lays them out. .form-field is the old
+   name and still works.
+
+   <div class="field is-required">
+       <label class="label" for="f-qty">Quantity defective <span class="label__star" aria-hidden="true">*</span></label>
+       <input class="input" id="f-qty" name="qty" required aria-describedby="f-qty-help">
+       <p class="hint" id="f-qty-help">Not applicable to production orders.</p>
+   </div>
+
+   Error: add .has-error to the wrapper, aria-invalid="true" on the control
+   and a .field-error after it. List the help (hint) id and the error id in the
+   control's aria-describedby so a screen reader reads both. Name the ids
+   f-<name>-help and f-<name>-error so they stay unique per field. */
+.field,
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}

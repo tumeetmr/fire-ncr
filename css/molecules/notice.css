@@ -1,0 +1,72 @@
+/* C-024 Notice / callout. A message that sits in the page. The icon and the
+   heading say what kind it is, so colour is never the only clue.
+
+   <div class="notice notice--warning" role="status">
+       <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+       <div class="notice__body">
+           <p class="notice__title">Check the quantity</p>
+           <p class="notice__text">Defective is higher than received.</p>
+       </div>
+   </div>
+
+   Kinds: notice--info (default), notice--warning, notice--error,
+   notice--success. Use role="alert" on an error that appears after the user
+   acts, role="status" for other messages that appear later, and no role for
+   text that is there when the page loads. */
+.notice {
+    --notice-fg: var(--navy);
+    --notice-bg: var(--soft);
+    --notice-edge: var(--blue-strong);
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--notice-edge);
+    border-left-width: var(--accent-width);
+    border-radius: var(--radius);
+    background: var(--notice-bg);
+    color: var(--ink);
+}
+
+.notice--warning {
+    --notice-fg: var(--amber);
+    --notice-bg: var(--amber-soft);
+    --notice-edge: var(--amber);
+}
+
+.notice--error {
+    --notice-fg: var(--red);
+    --notice-bg: var(--red-soft);
+    --notice-edge: var(--red);
+}
+
+.notice--success {
+    --notice-fg: var(--green);
+    --notice-bg: var(--green-soft);
+    --notice-edge: var(--green);
+}
+
+.notice__icon {
+    flex: none;
+    color: var(--notice-fg);
+}
+
+.notice__body {
+    min-width: 0;
+}
+
+.notice__title {
+    margin: 0;
+    color: var(--notice-fg);
+    font-weight: var(--font-weight-semibold);
+}
+
+.notice__text {
+    margin: 0;
+}
+
+.notice__title + .notice__text {
+    margin-top: var(--space-1);
+}
