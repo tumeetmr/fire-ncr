@@ -2357,7 +2357,69 @@
 
                 <section id="c-044-suppliers-and-products-table-toolbar-pagination" class="kit-component" aria-labelledby="c-044-suppliers-and-products-table-toolbar-pagination-title">
                     <h3 id="c-044-suppliers-and-products-table-toolbar-pagination-title">Suppliers and products table + toolbar + pagination <span class="kit-id mono">C-044</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/377">UI13 #377</a> adds: search, category and supplier filters, Export CSV, Add product.</p>
+                    <p>The NCR log table (<code>css/organisms/log-table.css</code>) with a toolbar on top: search, category and supplier filters, Export CSV and Add product. Styles in <code>css/organisms/catalog-table.css</code>, rows from <code>js/components/catalog-row.js</code>, paging and sorting from <code>js/components/table-controls.js</code>. Products and suppliers share one list; a product is &ldquo;used with&rdquo; the suppliers of the NCRs raised on it, so the supplier filter keeps that supplier and its products. Export CSV downloads every filtered row, not only the page on screen.</p>
+
+                    <h4>Working table with fake rows (23 items, 5 per page)</h4>
+                    <div class="kit-demo">
+                        <div class="catalog-toolbar" role="group" aria-label="Filter the demo catalog">
+                            <form class="search search--toolbar" role="search" data-search id="kit-cat-search">
+                                <label class="sr-only" for="kit-cat-search-input">Search by name or SAP number</label>
+                                <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                                <input class="search__input" id="kit-cat-search-input" type="search" name="q" placeholder="Search by name or SAP number" autocomplete="off">
+                                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </form>
+                            <div>
+                                <label class="sr-only" for="kit-cat-category">Category</label>
+                                <select class="select" id="kit-cat-category" name="category">
+                                    <option value="">All categories</option>
+                                    <option value="Product">Products</option>
+                                    <option value="Supplier">Suppliers</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="sr-only" for="kit-cat-supplier">Supplier</label>
+                                <select class="select" id="kit-cat-supplier" name="supplier"><option value="">All suppliers</option></select>
+                            </div>
+                            <div class="catalog-toolbar__actions">
+                                <button type="button" class="btn btn--secondary" id="kit-cat-export">
+                                    <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg>
+                                    Export CSV
+                                </button>
+                                <button type="button" class="btn btn--primary" data-modal-open="kit-add-product">
+                                    <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>
+                                    Add product
+                                </button>
+                            </div>
+                        </div>
+                        <div class="log-table catalog-table">
+                            <div class="log-table__scroll">
+                                <table class="log-table__table" id="kit-cat-table">
+                                    <caption class="sr-only">Demo suppliers and products. Use the column header buttons to sort.</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col"><button type="button" class="sort-btn" data-sort="name">Name</button></th>
+                                            <th scope="col"><button type="button" class="sort-btn" data-sort="category">Category</button></th>
+                                            <th scope="col">Used with</th>
+                                            <th scope="col"><button type="button" class="sort-btn" data-sort="ncrs">NCRs</button></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                            <div class="log-table__footer"><div id="kit-cat-pager"></div></div>
+                        </div>
+                    </div>
+
+                    <h4>The four states</h4>
+                    <div class="kit-demo">
+                        <div class="kit-actions" role="group" aria-label="Show a catalog table state">
+                            <button type="button" class="btn btn--secondary" data-kit-cat-state="loading">Loading</button>
+                            <button type="button" class="btn btn--secondary" data-kit-cat-state="empty">Empty</button>
+                            <button type="button" class="btn btn--secondary" data-kit-cat-state="noMatches">No matches</button>
+                            <button type="button" class="btn btn--secondary" data-kit-cat-state="error">Error</button>
+                            <button type="button" class="btn btn--primary" data-kit-cat-state="rows">Show rows</button>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-045-modal-bottom-sheet" class="kit-component" aria-labelledby="c-045-modal-bottom-sheet-title">
@@ -2466,7 +2528,39 @@ closeModal();</code></pre>
 
                 <section id="c-046-add-product-form-with-validation" class="kit-component" aria-labelledby="c-046-add-product-form-with-validation-title">
                     <h3 id="c-046-add-product-form-with-validation-title">Add-product form with validation <span class="kit-id mono">C-046</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/377">UI13 #377</a> adds: duplicate SAP check shows ERR-SAP-DUP, disables Save.</p>
+                    <p>The form in a modal (<code>js/components/add-product-form.js</code>), using the form field. SAP number and description are required: Save with an empty field shows the message under it, sets <code>aria-invalid</code> and moves focus to the first problem. A SAP number that already exists shows <code>ERR-SAP-DUP</code> and disables Save (C-058, below). <strong>Open it from &ldquo;Add product&rdquo; in the demo above. SAP numbers 004512 and 004530 already exist.</strong></p>
+                    <div class="kit-demo">
+                        <button type="button" class="btn btn--primary" data-modal-open="kit-add-product">Add product…</button>
+                        <p class="hint" id="kit-add-product-result" aria-live="polite"></p>
+                    </div>
+
+                    <dialog class="modal" id="kit-add-product" aria-labelledby="kit-add-product-title" aria-modal="true">
+                        <div class="modal__panel">
+                            <header class="modal__head">
+                                <h2 class="modal__title" id="kit-add-product-title">Add product</h2>
+                                <button type="button" class="icon-btn" data-modal-close aria-label="Close dialog"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </header>
+                            <form class="catalog-form" novalidate>
+                                <div class="modal__body">
+                                    <div class="field is-required">
+                                        <label class="label" for="kit-product-sap">SAP number <span class="label__star" aria-hidden="true">*</span></label>
+                                        <input class="input" id="kit-product-sap" name="prodSAPNumber" type="text" maxlength="30" autocomplete="off" required aria-describedby="kit-product-sap-hint kit-product-sap-error" autofocus>
+                                        <p class="hint" id="kit-product-sap-hint">Keep leading zeros, for example 004512.</p>
+                                        <p class="field-error" id="kit-product-sap-error" role="alert" hidden></p>
+                                    </div>
+                                    <div class="field is-required">
+                                        <label class="label" for="kit-product-description">Description <span class="label__star" aria-hidden="true">*</span></label>
+                                        <input class="input" id="kit-product-description" name="prodDescription" type="text" maxlength="255" autocomplete="off" required aria-describedby="kit-product-description-error">
+                                        <p class="field-error" id="kit-product-description-error" role="alert" hidden></p>
+                                    </div>
+                                </div>
+                                <footer class="modal__foot">
+                                    <button type="button" class="btn btn--secondary" data-modal-close>Cancel</button>
+                                    <button type="submit" class="btn btn--primary">Save</button>
+                                </footer>
+                            </form>
+                        </div>
+                    </dialog>
                 </section>
 
                 <section id="c-047-attachments-panel" class="kit-component" aria-labelledby="c-047-attachments-panel-title">
@@ -2589,7 +2683,15 @@ closeModal();</code></pre>
 
                 <section id="c-058-duplicate-sap-number-check" class="kit-component" aria-labelledby="c-058-duplicate-sap-number-check-title">
                     <h3 id="c-058-duplicate-sap-number-check-title">Duplicate SAP number check <span class="kit-id mono">C-058</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/377">UI13 #377</a> adds it.</p>
+                    <p>Behaviour in <code>js/components/sap-check.js</code>. On input and on blur the SAP number is compared with the products already loaded (case and surrounding spaces ignored, leading zeros kept). A match shows <code>ERR-SAP-DUP</code> under the field, sets <code>aria-invalid="true"</code> and disables Save; change the number and Save comes back. Try it here with <strong>004512</strong> (exists) and <strong>009999</strong> (free).</p>
+                    <div class="kit-demo">
+                        <div class="field">
+                            <label class="label" for="kit-sap-demo">SAP number</label>
+                            <input class="input" id="kit-sap-demo" type="text" autocomplete="off" aria-describedby="kit-sap-demo-error">
+                            <p class="field-error" id="kit-sap-demo-error" role="alert" hidden></p>
+                        </div>
+                        <div class="kit-actions"><button type="button" class="btn btn--primary" id="kit-sap-demo-save">Save</button></div>
+                    </div>
                 </section>
 
                 <section id="c-059-table-filter-search-pagination" class="kit-component" aria-labelledby="c-059-table-filter-search-pagination-title">
