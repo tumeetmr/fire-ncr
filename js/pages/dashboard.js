@@ -77,6 +77,7 @@ function buildRecentRow(ncr) {
     const row = document.createElement("tr");
 
     const link = document.createElement("a");
+    link.className = "link-id";
     link.href = `/pages/ncr-details.html?id=${ncr.Id}`;
     link.textContent = ncr.ncrNumber;
     addCell(row, link);
@@ -100,7 +101,7 @@ async function loadRecent() {
     if (!recentRes.ok) {
         const retry = document.createElement("button");
         retry.type = "button";
-        retry.className = "button-secondary";
+        retry.className = "btn btn--secondary";
         retry.textContent = "Retry";
         retry.addEventListener("click", loadRecent);
         showMessageRow("The recent NCRs could not be loaded. ", retry);

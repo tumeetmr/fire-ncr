@@ -84,9 +84,11 @@ dd {
     display: none !important;
 }
 
-/* Use the shared blue colour for links */
+/* Links use the dark blue: the lighter brand blue is under 4.5:1 on white.
+   Link styles for breadcrumbs and table IDs are in css/atoms/link.css. */
 a {
-    color: var(--blue);
+    color: var(--blue-strong);
+    text-underline-offset: 0.15em;
 }
 
 /* Show a visible outline when an element receives keyboard focus.

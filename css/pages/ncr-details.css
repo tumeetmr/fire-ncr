@@ -33,11 +33,6 @@ nav[aria-label="Breadcrumb"] {
         flex: 1;
     }
 
-    /* a.button-* sets display, which would otherwise beat the hidden attribute */
-    .page-actions [hidden] {
-        display: none;
-    }
-
 /* Explains why Close NCR is disabled */
 #close-help {
     width: 100%;

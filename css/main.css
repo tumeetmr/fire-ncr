@@ -11,6 +11,10 @@
 /* 1 Atoms: e.g. @import url("./atoms/button.css"); */
 @import url("./atoms/icon.css");
 @import url("./atoms/avatar.css");
+@import url("./atoms/spinner.css");
+@import url("./atoms/button.css");
+@import url("./atoms/icon-button.css");
+@import url("./atoms/link.css");
 
 /* 2 Molecules: e.g. @import url("./molecules/form-field.css"); */
 

@@ -287,3 +287,33 @@ code {
         color: var(--muted);
         font-size: var(--font-size-xs);
     }
+
+/* Force a state on a demo button so every state can be seen side by side.
+   UI kit only: real pages get these from :hover, :active and :focus-visible. */
+.btn.kit-hover {
+    background: var(--btn-bg-hover);
+}
+
+.btn.kit-active {
+    background: var(--btn-bg-active);
+}
+
+.icon-btn.kit-hover {
+    background: var(--row-hover);
+}
+
+.icon-btn.kit-active {
+    background: var(--soft);
+}
+
+.kit-focus {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* Navy strip for components that sit on the top bar */
+.kit-dark {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    background: var(--navy);
+}

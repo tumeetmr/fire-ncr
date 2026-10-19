@@ -15,10 +15,11 @@
 </head>
 <body>
     <main id="main">
-        <nav aria-label="Breadcrumb">
-            <a href="/pages/ncr-history.html">NCR Log</a>
-            <span aria-hidden="true"> / </span>
-            <span id="breadcrumb-number">NCR Details</span>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/pages/ncr-history.html">NCR Log</a></li>
+                <li><span id="breadcrumb-number" aria-current="page">NCR Details</span></li>
+            </ol>
         </nav>
 
         <header class="page-header">
@@ -31,9 +32,10 @@
 
             <div class="page-actions">
                 <!-- The script sets the href and shows it once the NCR loads (stays hidden for Closed NCRs) -->
-                <a id="edit-link" class="button-secondary" href="/pages/ncr-edit.html" hidden>Edit</a>
-                <!-- Placeholder: closing an NCR is Prototype 3 (close-out) -->
-                <button type="button" class="button-primary" disabled aria-describedby="close-help">Close NCR</button>
+                <a id="edit-link" class="btn btn--secondary" href="/pages/ncr-edit.html" hidden>Edit</a>
+                <!-- Placeholder: closing an NCR is Prototype 3 (close-out). aria-disabled
+                     (not disabled) keeps it focusable so the note below is read out. -->
+                <button type="button" class="btn btn--primary" aria-disabled="true" aria-describedby="close-help">Close NCR</button>
             </div>
             <p id="close-help" class="helper-text">Closing an NCR comes in a later version.</p>
         </header>

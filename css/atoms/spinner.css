@@ -1,0 +1,47 @@
+/* C-018 Spinner. A spinning ring in the current text colour. It is always
+   aria-hidden; say what is loading in text next to it, or with aria-busy on
+   the button or region that is loading.
+
+   Button size (16px), used inside .btn.is-loading:
+   <span class="spinner" aria-hidden="true"></span>
+
+   Inline size (1em), sits in a line of text:
+   <p><span class="spinner spinner--inline" aria-hidden="true"></span> Loading NCRs…</p> */
+.spinner {
+    display: inline-block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.125em;
+    animation: spinner-spin 0.75s linear infinite;
+}
+
+.spinner--inline {
+    width: 1em;
+    height: 1em;
+}
+
+@keyframes spinner-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* With less motion asked for, base.css stops every animation. Something must
+   still show that work is happening, so a full ring gently fades in and out
+   instead of turning. !important is needed to beat the base.css rule. */
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        border-right-color: currentColor;
+        animation: spinner-pulse 1.5s ease-in-out infinite !important;
+    }
+}
+
+@keyframes spinner-pulse {
+    50% {
+        opacity: 0.3;
+    }
+}
