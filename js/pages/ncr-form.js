@@ -1,7 +1,7 @@
 import { createNcr, getLookups, getNcrById, updateSection } from "../services/ncr-service.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
-import { showToast, showInlineAlert, showSaveStatus } from "../components/notifications.js";
+import { showToast, showSaveStatus } from "../components/notifications.js";
 import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group.js";
 import { renderStepper, renderRouting } from "../components/ncr-stages.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
@@ -11,19 +11,65 @@ const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
 const breadcrumbElement = document.querySelector("#breadcrumb-number");
 
-function showError(message) {
+/* The summary box at the top of the form card. One place for every problem:
+   each field problem is a link that moves focus to its field, and anything
+   else (_form, network, server) is plain text. role="alert" makes a screen
+   reader read it out; focus moves here so it is also the next Tab stop. */
+function showSummary(fieldProblems, general) {
     let errorElement = document.getElementById("form-error");
 
     if (!errorElement) {
         errorElement = document.createElement("div");
         errorElement.id = "form-error";
-        const form = document.getElementById("ncr-form");
-        form?.before(errorElement);
+        errorElement.tabIndex = -1;
+        const body = document.querySelector("#ncr-form .stage-card__body");
+        if (body) body.prepend(errorElement);
+        else document.getElementById("ncr-form")?.before(errorElement);
     }
 
-    errorElement.replaceChildren();
-    showInlineAlert(errorElement, message, "error");
+    const count = fieldProblems.length;
+    const title = document.createElement("p");
+    title.className = "notice__title";
+    title.textContent = count
+        ? `Fix ${count} ${count === 1 ? "field" : "fields"} to continue`
+        : "Error";
+
+    const list = document.createElement("ul");
+    list.className = "notice__list";
+    for (const { message, target } of fieldProblems) {
+        const link = document.createElement("a");
+        link.href = `#${target.id}`; // Choice buttons have no id; the click handler still focuses them
+        link.textContent = message;
+        link.addEventListener("click", (e) => {
+            e.preventDefault();
+            target.focus();
+        });
+        const item = document.createElement("li");
+        item.append(link);
+        list.append(item);
+    }
+    for (const message of general) {
+        const item = document.createElement("li");
+        item.textContent = message;
+        list.append(item);
+    }
+
+    const body = document.createElement("div");
+    body.className = "notice__body";
+    body.append(title, list);
+
+    const notice = document.createElement("div");
+    notice.className = "notice notice--error";
+    notice.setAttribute("role", "alert");
+    notice.append(buildIcon("alert", "icon--md notice__icon"), body);
+
+    errorElement.replaceChildren(notice);
     errorElement.hidden = false;
+    errorElement.focus();
+}
+
+function showError(message) {
+    showSummary([], [message]);
 }
 
 function hideError() {
@@ -49,12 +95,13 @@ function clearErrors(form) {
     });
 }
 
-/* Shows { fieldName: message } errors next to their fields. Anything that
-   is not a field (_form, network, server) goes in the box above the form. */
+/* Shows { fieldName: message } errors next to their fields and lists them all
+   in the summary box. Anything that is not a field (_form, network, server)
+   goes only in the summary box. */
 function showErrors(form, errors) {
     clearErrors(form);
     const general = [];
-    let first = null;
+    const fieldProblems = [];
 
     for (const [name, message] of Object.entries(errors)) {
         const wrap = fieldWrapper(form, name);
@@ -66,8 +113,8 @@ function showErrors(form, errors) {
         const isChoice = wrap.classList.contains("choice-group");
         const note = document.createElement("p");
         note.id = `f-${name}-error`;
+        // No role="alert" here: the summary box is the one announcement
         note.className = "field-error";
-        note.setAttribute("role", "alert");
         note.dataset.fieldError = "";
         note.append(buildIcon("alert", "icon--sm"), message);
         wrap.classList.add("has-error");
@@ -79,11 +126,13 @@ function showErrors(form, errors) {
         const ids = target.getAttribute("aria-describedby");
         target.setAttribute("aria-describedby", ids ? `${ids} ${note.id}` : note.id);
 
-        first ??= wrap.querySelector('input:not([type="hidden"]):not(:disabled), textarea');
+        // The box the summary link focuses: first choice, or the typing box
+        const focusTarget = wrap.querySelector('input:not([type="hidden"]):not(:disabled), textarea');
+        if (focusTarget) fieldProblems.push({ message, target: focusTarget });
+        else general.push(message);
     }
 
-    if (general.length) showError(general.join(" "));
-    first?.focus();
+    if (fieldProblems.length || general.length) showSummary(fieldProblems, general);
 }
 
 function updateLastSavedLine(iso) {
