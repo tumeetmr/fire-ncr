@@ -1,0 +1,29 @@
+/* C-021 Choice group. A labelled set of choice cards: single-select (radios)
+   for Yes/No, disposition and decision; multi-select (checkboxes) for
+   financial recovery. The card and group look come from atoms/choice.css;
+   this file only sizes the cards in the row. js/components/choice-group.js
+   keeps aria-checked in step with the inputs.
+
+   Single-select:
+   <div class="choice-group" role="radiogroup" aria-labelledby="marked-label" data-choice-group>
+       <span class="label" id="marked-label">Item marked nonconforming</span>
+       <div class="choice-group__options">
+           <label class="choice choice--card"><input class="choice__input" type="radio" name="marked" value="true"> Yes</label>
+           <label class="choice choice--card"><input class="choice__input" type="radio" name="marked" value="false"> No</label>
+       </div>
+   </div>
+
+   Multi-select: the same markup with type="checkbox" and role="group".
+
+   Keyboard: Tab enters the group, arrow keys move and choose (native radio
+   behaviour), Space ticks a checkbox. */
+.choice-group__options > .choice--card {
+    flex: 1 1 8rem;
+}
+
+/* On a narrow screen each card is a full-width tap target */
+@media (max-width: 480px) {
+    .choice-group__options > .choice--card {
+        flex-basis: 100%;
+    }
+}

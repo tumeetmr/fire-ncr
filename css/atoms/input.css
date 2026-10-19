@@ -95,6 +95,7 @@
 }
 
 /* Required: yellow */
+.field.is-required,
 .form-field.is-required,
 .input.is-required,
 .select.is-required,
@@ -103,6 +104,7 @@
 }
 
 /* Optional: light blue */
+.field.is-optional,
 .form-field.is-optional,
 .input.is-optional,
 .select.is-optional,
@@ -117,6 +119,9 @@
 .input.is-readonly,
 .select.is-readonly,
 .textarea.is-readonly,
+.field.is-readonly .input,
+.field.is-readonly .select,
+.field.is-readonly .textarea,
 .form-field.is-readonly .input,
 .form-field.is-readonly .select,
 .form-field.is-readonly .textarea {
@@ -128,6 +133,7 @@
 
 .select[aria-readonly="true"],
 .select.is-readonly,
+.field.is-readonly .select,
 .form-field.is-readonly .select {
     cursor: default;
 }
@@ -138,6 +144,9 @@
 .input.has-error,
 .select.has-error,
 .textarea.has-error,
+.field.has-error .input,
+.field.has-error .select,
+.field.has-error .textarea,
 .form-field.has-error .input,
 .form-field.has-error .select,
 .form-field.has-error .textarea,

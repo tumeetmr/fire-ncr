@@ -1299,12 +1299,104 @@
 
                 <section id="c-020-form-field" class="kit-component" aria-labelledby="c-020-form-field-title">
                     <h3 id="c-020-form-field-title">Form field <span class="kit-id mono">C-020</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/369">UI6 #369</a> adds: label + control + hint + error wrapper used by every field.</p>
+                    <p>The wrapper every field sits in, <code>.field</code> in <code>css/molecules/field.css</code> (<code>.form-field</code> still works). It stacks a label, the control, a hint and an error. The hint and error ids go in the control's <code>aria-describedby</code>; the error also sets <code>aria-invalid="true"</code> on the control.</p>
+
+                    <div class="kit-fields">
+                        <div class="field">
+                            <label class="label" for="kit-field-plain">Label only</label>
+                            <input class="input" id="kit-field-plain" name="kit-field-plain" type="text">
+                        </div>
+                        <div class="field is-required">
+                            <label class="label" for="kit-field-hint">With a hint <span class="label__star" aria-hidden="true">*</span></label>
+                            <input class="input" id="kit-field-hint" name="kit-field-hint" type="text" required aria-describedby="kit-field-hint-help">
+                            <p class="hint" id="kit-field-hint-help">Not applicable to production orders.</p>
+                        </div>
+                        <div class="field is-required has-error">
+                            <label class="label" for="kit-field-error">With an error <span class="label__star" aria-hidden="true">*</span></label>
+                            <input class="input" id="kit-field-error" name="kit-field-error" type="text" required aria-invalid="true" aria-describedby="kit-field-error-help kit-field-error-error">
+                            <p class="hint" id="kit-field-error-help">Not applicable to production orders.</p>
+                            <p class="field-error" id="kit-field-error-error" role="alert">
+                                <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                                Enter a PO or production number
+                            </p>
+                        </div>
+                        <div class="field is-optional">
+                            <label class="label" for="kit-field-optional">Optional textarea</label>
+                            <textarea class="textarea" id="kit-field-optional" name="kit-field-optional" rows="3"></textarea>
+                        </div>
+                        <div class="field is-readonly">
+                            <label class="label" for="kit-field-readonly">Read-only</label>
+                            <input class="input" id="kit-field-readonly" name="kit-field-readonly" type="text" value="Assigned when saved" readonly>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-021-choice-group" class="kit-component" aria-labelledby="c-021-choice-group-title">
                     <h3 id="c-021-choice-group-title">Choice group <span class="kit-id mono">C-021</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/369">UI6 #369</a> adds: single-select cards (Yes/No, disposition, decision); multi-select cards (financial recovery); keyboard arrows, aria-checked.</p>
+                    <p>A labelled set of choice cards in <code>css/molecules/choice-group.css</code> (the cards themselves are in <code>css/atoms/choice.css</code>). Single-select uses real radios in a <code>role="radiogroup"</code>; multi-select uses checkboxes in a <code>role="group"</code>. <code>js/components/choice-group.js</code> keeps <code>aria-checked</code> in step. Tab into the group, then arrow keys move and choose in a radio group; Space ticks a checkbox.</p>
+
+                    <h4>Single-select: Yes / No</h4>
+                    <div class="kit-demo">
+                        <div class="choice-group" role="radiogroup" aria-labelledby="kit-yn-label" data-choice-group>
+                            <span class="label" id="kit-yn-label">Item marked nonconforming</span>
+                            <div class="choice-group__options">
+                                <label class="choice choice--card"><input class="choice__input" type="radio" name="yn" value="true"> Yes</label>
+                                <label class="choice choice--card"><input class="choice__input" type="radio" name="yn" value="false"> No</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4>Single-select: more options, one chosen</h4>
+                    <div class="kit-demo">
+                        <div class="choice-group" role="radiogroup" aria-labelledby="kit-disp-label" data-choice-group>
+                            <span class="label" id="kit-disp-label">Disposition</span>
+                            <div class="choice-group__options">
+                                <label class="choice choice--card"><input class="choice__input" type="radio" name="disp" value="use"> Use as is</label>
+                                <label class="choice choice--card"><input class="choice__input" type="radio" name="disp" value="rework" checked> Rework</label>
+                                <label class="choice choice--card"><input class="choice__input" type="radio" name="disp" value="repair"> Repair</label>
+                                <label class="choice choice--card"><input class="choice__input" type="radio" name="disp" value="scrap"> Scrap</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4>Multi-select (financial recovery)</h4>
+                    <div class="kit-demo">
+                        <div class="choice-group" role="group" aria-labelledby="kit-fin-label" data-choice-group>
+                            <span class="label" id="kit-fin-label">Financial recovery</span>
+                            <div class="choice-group__options">
+                                <label class="choice choice--card"><input class="choice__input" type="checkbox" name="fin-0" value="scrap" checked> Scrap cost</label>
+                                <label class="choice choice--card"><input class="choice__input" type="checkbox" name="fin-1" value="rework"> Rework cost</label>
+                                <label class="choice choice--card"><input class="choice__input" type="checkbox" name="fin-2" value="credit"> Supplier credit</label>
+                                <label class="choice choice--card"><input class="choice__input" type="checkbox" name="fin-3" value="none"> None</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4>Error</h4>
+                    <div class="kit-demo">
+                        <div class="choice-group has-error" role="radiogroup" aria-labelledby="kit-err-label" data-choice-group>
+                            <span class="label" id="kit-err-label">Engineering required</span>
+                            <div class="choice-group__options">
+                                <label class="choice choice--card"><input class="choice__input" type="radio" name="err" value="true" aria-describedby="kit-err-error"> Yes</label>
+                                <label class="choice choice--card"><input class="choice__input" type="radio" name="err" value="false" aria-describedby="kit-err-error"> No</label>
+                            </div>
+                            <p class="field-error" id="kit-err-error" role="alert">
+                                <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                                Choose one option
+                            </p>
+                        </div>
+                    </div>
+
+                    <h4>Disabled</h4>
+                    <div class="kit-demo">
+                        <div class="choice-group" role="radiogroup" aria-labelledby="kit-dis-label" data-choice-group>
+                            <span class="label" id="kit-dis-label">Decision</span>
+                            <div class="choice-group__options">
+                                <label class="choice choice--card"><input class="choice__input" type="radio" disabled name="dis" value="a" checked> Approved</label>
+                                <label class="choice choice--card"><input class="choice__input" type="radio" disabled name="dis" value="b"> Rejected</label>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-022-segmented-filter-and-filter-chips" class="kit-component" aria-labelledby="c-022-segmented-filter-and-filter-chips-title">
@@ -1319,7 +1411,38 @@
 
                 <section id="c-024-notice-callout" class="kit-component" aria-labelledby="c-024-notice-callout-title">
                     <h3 id="c-024-notice-callout-title">Notice / callout <span class="kit-id mono">C-024</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/369">UI6 #369</a> adds: info (blue), warning (amber), error (red), success (green).</p>
+                    <p>A message that sits in the page, <code>.notice</code> in <code>css/molecules/notice.css</code>. Each kind has an icon and a text heading as well as a colour. Use <code>role="alert"</code> for an error that appears after an action and <code>role="status"</code> for other messages that appear later; text that is there on load needs no role.</p>
+
+                    <div class="kit-demo">
+                        <div class="notice notice--info">
+                            <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-info"></use></svg>
+                            <div class="notice__body">
+                                <p class="notice__title">Note</p>
+                                <p class="notice__text">Engineering reviews every NCR marked as requiring it.</p>
+                            </div>
+                        </div>
+                        <div class="notice notice--warning">
+                            <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                            <div class="notice__body">
+                                <p class="notice__title">Warning</p>
+                                <p class="notice__text">Defective quantity is higher than received quantity.</p>
+                            </div>
+                        </div>
+                        <div class="notice notice--error" role="alert">
+                            <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                            <div class="notice__body">
+                                <p class="notice__title">Error</p>
+                                <p class="notice__text">The NCR could not be created. Try again.</p>
+                            </div>
+                        </div>
+                        <div class="notice notice--success" role="status">
+                            <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>
+                            <div class="notice__body">
+                                <p class="notice__title">Done</p>
+                                <p class="notice__text">NCR 2026-014 was created.</p>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-025-collapsible-details" class="kit-component" aria-labelledby="c-025-collapsible-details-title">
@@ -1369,7 +1492,20 @@
 
                 <section id="c-034-toast-inline-save-status" class="kit-component" aria-labelledby="c-034-toast-inline-save-status-title">
                     <h3 id="c-034-toast-inline-save-status-title">Toast / inline save status <span class="kit-id mono">C-034</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/369">UI6 #369</a> adds: &#x27;Draft saved&#x27;, &#x27;Upload failed&#x27;.</p>
+                    <p>A toast is a short message at the bottom of the screen that closes itself after 5 seconds or with its button. Call <code>showToast(message, "success" | "error")</code> from <code>js/components/notifications.js</code>. A success toast is read politely, an error toast interrupts (<code>role="alert"</code>). The inline save status is the same message beside a button: <code>showSaveStatus(el, "Draft saved" | "Upload failed")</code>.</p>
+
+                    <h4>Toast</h4>
+                    <div class="kit-row">
+                        <button type="button" class="btn btn--primary" data-kit-toast="success">Show success toast</button>
+                        <button type="button" class="btn btn--secondary" data-kit-toast="error">Show error toast</button>
+                    </div>
+
+                    <h4>Inline save status</h4>
+                    <div class="kit-row">
+                        <button type="button" class="btn btn--primary" data-kit-save="Draft saved">Save draft</button>
+                        <button type="button" class="btn btn--secondary" data-kit-save="Upload failed">Upload file</button>
+                        <p id="kit-save-status" class="save-status" hidden></p>
+                    </div>
                 </section>
 
                 <section id="c-035-footer-action-bar" class="kit-component" aria-labelledby="c-035-footer-action-bar-title">

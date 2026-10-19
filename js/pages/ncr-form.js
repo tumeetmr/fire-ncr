@@ -1,25 +1,25 @@
 import { createNcr, getLookups, getNcrById, updateSection } from "../services/ncr-service.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
-import { showToast } from "../components/notifications.js";
+import { showToast, showInlineAlert, showSaveStatus } from "../components/notifications.js";
+import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
 const breadcrumbElement = document.querySelector("#breadcrumb-number");
 
 function showError(message) {
-    let errorElement = document.querySelector("#form-error, [role=\"alert\"]");
+    let errorElement = document.getElementById("form-error");
 
     if (!errorElement) {
-        errorElement = document.createElement("p");
+        errorElement = document.createElement("div");
         errorElement.id = "form-error";
-        errorElement.className = "alert alert-error";
-        errorElement.setAttribute("role", "alert");
         const form = document.getElementById("ncr-form");
         form?.before(errorElement);
     }
 
-    errorElement.textContent = message;
+    errorElement.replaceChildren();
+    showInlineAlert(errorElement, message, "error");
     errorElement.hidden = false;
 }
 
@@ -31,7 +31,7 @@ function hideError() {
 // The box around one field: a choice pair, a picker or a plain field
 function fieldWrapper(form, name) {
     return form.querySelector(`[data-name="${name}"], [data-picker-name="${name}"]`)
-        ?? form.querySelector(`#f-${name}`)?.closest(".form-field");
+        ?? form.querySelector(`#f-${name}`)?.closest(".field");
 }
 
 function clearErrors(form) {
@@ -66,7 +66,7 @@ function showErrors(form, errors) {
         note.className = "field-error";
         note.setAttribute("role", "alert");
         note.dataset.fieldError = "";
-        note.textContent = message;
+        note.append(buildIcon("alert", "icon--sm"), message);
         wrap.classList.add("has-error");
         wrap.append(note);
 
@@ -86,8 +86,7 @@ function showErrors(form, errors) {
 function updateLastSavedLine(iso) {
     const line = document.getElementById("last-saved");
     if (!line || !iso) return;
-    line.textContent = `Last saved at ${formatDateTime(iso)}`;
-    line.hidden = false;
+    showSaveStatus(line, "Draft saved", `at ${formatDateTime(iso)}`);
 }
 
 /* Save changes on the edit page. Every save adds an Updated row to the
@@ -230,7 +229,7 @@ function buildStar() {
 
 function buildField({ name, label, type = "text", required = false, readonly = false, placeholder = "", help = "" }) {
     const wrap = document.createElement("div");
-    wrap.className = `form-field ${stateClass(required, readonly)}`;
+    wrap.className = `field ${stateClass(required, readonly)}`;
 
     let input;
     if (type === "textarea") {
@@ -260,7 +259,7 @@ function buildField({ name, label, type = "text", required = false, readonly = f
     if (type === "date") {
         control = document.createElement("div");
         control.className = "input-group";
-        control.append(input, buildCalendarIcon());
+        control.append(input, buildIcon("calendar", "icon--md input-group__icon"));
     }
 
     wrap.append(lab, control);
@@ -272,14 +271,14 @@ function buildField({ name, label, type = "text", required = false, readonly = f
     return wrap;
 }
 
-function buildCalendarIcon() {
+function buildIcon(name, classes) {
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "icon icon--md input-group__icon");
+    svg.setAttribute("class", `icon ${classes}`);
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     const use = document.createElementNS(NS, "use");
-    use.setAttribute("href", "/assets/icons/sprite.svg#icon-calendar");
+    use.setAttribute("href", `/assets/icons/sprite.svg#icon-${name}`);
     svg.append(use);
     return svg;
 }
@@ -288,7 +287,8 @@ function buildChoicePair({ name, label, required = false, options, value = "", h
     const wrap = document.createElement("div");
     wrap.className = `choice-group ${stateClass(required, false)}`;
     wrap.dataset.name = name;
-    wrap.setAttribute("role", "group");
+    wrap.setAttribute("role", "radiogroup");
+    wrap.dataset.choiceGroup = "";
 
     const title = document.createElement("span");
     title.id = `f-${name}-label`;
@@ -306,7 +306,7 @@ function buildChoicePair({ name, label, required = false, options, value = "", h
 
         const box = document.createElement("input");
         box.className = "choice__input";
-        box.type = "checkbox";
+        box.type = "radio";
         box.name = name;
         box.value = option.value;
         box.checked = option.value === value;
@@ -314,13 +314,6 @@ function buildChoicePair({ name, label, required = false, options, value = "", h
         lab.append(box, option.label);
         row.append(lab);
     }
-
-    row.addEventListener("change", (e) => {
-        if (!e.target.checked) return;
-        for (const box of row.querySelectorAll("input")) {
-            if (box !== e.target) box.checked = false;
-        }
-    });
 
     wrap.append(title, row);
     if (help) wrap.append(helpText(`f-${name}-help`, help));
@@ -343,7 +336,7 @@ function syncSupplier(form, supplierPicker) {
    form submits it the same way a <select> would. */
 function buildSearchablePicker({ name, label, required = false, placeholder = "", help = "" }) {
     const wrap = document.createElement("div");
-    wrap.className = `form-field ${stateClass(required, false)}`;
+    wrap.className = `field ${stateClass(required, false)}`;
     wrap.dataset.pickerName = name;
 
     const search = document.createElement("input");
@@ -537,6 +530,7 @@ async function init() {
         if (f.type === "select") return buildSearchablePicker(f);
         return buildField(f);
     }));
+    initChoiceGroups(section);
 
     // Off until the lists (and on the edit page the saved NCR) are in the
     // form, so a half-loaded form is never sent
@@ -628,8 +622,8 @@ function serializeSection(sectionKey) {
         if (field.name === "ncrNumber") continue;
 
         if (field.type === "choice") {
-            // Checkboxes, so read the value of the ticked one, not .checked
-            const ticked = section.querySelector(`[data-name="${field.name}"] input[type="checkbox"]:checked`);
+            // Radios, so read the value of the chosen one, not .checked
+            const ticked = section.querySelector(`[data-name="${field.name}"] input[type="radio"]:checked`);
             if (!ticked) data[field.name] = null;
             else if (field.options === YES_NO) data[field.name] = ticked.value === "true";
             else data[field.name] = ticked.value;
@@ -656,8 +650,9 @@ function fillForm(form, ncr, pickers) {
                 ? ncr.ncrProcessType
                 : String(Boolean(ncr[field.name]));
 
-            form.querySelectorAll(`[data-name="${field.name}"] input[type="checkbox"]`)
+            form.querySelectorAll(`[data-name="${field.name}"] input[type="radio"]`)
                 .forEach((el) => { el.checked = el.value === value; });
+            refreshChoiceGroup(form.querySelector(`[data-name="${field.name}"]`));
         } else if (field.type === "select") {
             pickers[field.name].setValue(ncr[field.name], ncr[PICKER_RECORDS[field.name]]);
         } else if (field.type === "date") {
