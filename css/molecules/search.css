@@ -1,0 +1,98 @@
+/* C-023 Search bar. A <form role="search"> with a labelled input, a search
+   icon and a clear button. The label is visible to screen readers only
+   (.sr-only), so the placeholder never has to carry the name.
+
+   <form class="search" role="search" data-search>
+       <label class="sr-only" for="header-search">Search NCRs</label>
+       <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+       <input class="search__input" id="header-search" type="search" name="q" placeholder="Search NCRs" autocomplete="off">
+       <button type="button" class="search__clear" aria-label="Clear search" hidden>
+           <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg>
+       </button>
+   </form>
+
+   Sizes: the default is the header search (rounded, 44px).
+   .search--toolbar is the table-toolbar version (square corners, white
+   field, fills the toolbar row).
+   js/components/search.js shows the clear button when there is text, clears
+   on the button or Escape, and fires "search" with event.detail.query. */
+.search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 24rem;
+}
+
+.search__icon {
+    position: absolute;
+    left: var(--space-3);
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.search__input {
+    width: 100%;
+    min-height: var(--touch-target);
+    padding: var(--space-2) calc(var(--touch-target) - var(--space-1)) var(--space-2) calc(var(--space-3) + 20px + var(--space-2));
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--font-size-input);
+    line-height: var(--line-height-base);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+    .search__input::placeholder {
+        color: var(--muted);
+        opacity: 1;
+    }
+
+    /* The clear button below replaces the browser's own */
+    .search__input::-webkit-search-cancel-button {
+        display: none;
+    }
+
+    .search__input:hover {
+        border-color: var(--muted);
+    }
+
+.search__clear {
+    position: absolute;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+    .search__clear:hover {
+        color: var(--navy);
+    }
+
+    .search__clear[hidden] {
+        display: none;
+    }
+
+/* Table toolbar: fills the row, square like the filter fields next to it */
+.search--toolbar {
+    max-width: none;
+}
+
+    .search--toolbar .search__input {
+        border-radius: var(--radius);
+    }
+
+    .search--toolbar .search__clear {
+        border-radius: var(--radius);
+    }

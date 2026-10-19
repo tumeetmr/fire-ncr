@@ -1,0 +1,83 @@
+/* C-030 Pagination. Previous, page buttons, next and a "Showing x to y of z"
+   line. Built by js/components/pagination.js, which renders this markup:
+
+   <div class="pagination">
+       <p class="pagination__summary" aria-live="polite">Showing 1 to 10 of 47</p>
+       <nav class="pagination__nav" aria-label="Pagination">
+           <button type="button" class="pagination__btn" aria-label="Previous page" disabled>...</button>
+           <button type="button" class="pagination__btn" aria-label="Page 1" aria-current="page">1</button>
+           <span class="pagination__gap" aria-hidden="true">&hellip;</span>
+           <button type="button" class="pagination__btn" aria-label="Next page">...</button>
+       </nav>
+   </div>
+
+   Previous and next are disabled at the ends. Every button is 44px square. */
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.pagination__summary {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-base);
+}
+
+.pagination__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.pagination__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--touch-target);
+    height: var(--touch-target);
+    padding: 0 var(--space-2);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--navy);
+    font: inherit;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+    .pagination__btn:hover {
+        background: var(--row-hover);
+    }
+
+    .pagination__btn[aria-current="page"] {
+        border-color: var(--navy);
+        background: var(--navy);
+        color: var(--on-navy);
+    }
+
+    .pagination__btn:disabled {
+        background: var(--surface);
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+/* The sprite has one chevron (pointing down); turn it for each direction */
+.pagination__btn--prev .icon {
+    transform: rotate(90deg);
+}
+
+.pagination__btn--next .icon {
+    transform: rotate(-90deg);
+}
+
+.pagination__gap {
+    min-width: 1.5em;
+    color: var(--muted);
+    text-align: center;
+}

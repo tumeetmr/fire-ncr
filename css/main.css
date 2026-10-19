@@ -28,6 +28,10 @@
 @import url("./molecules/choice-group.css");
 @import url("./molecules/notice.css");
 @import url("./molecules/toast.css");
+@import url("./molecules/segmented.css");
+@import url("./molecules/search.css");
+@import url("./molecules/tabs.css");
+@import url("./molecules/pagination.css");
 
 /* 3 Organisms: e.g. @import url("./organisms/data-table.css"); */
 
