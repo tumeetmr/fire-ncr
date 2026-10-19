@@ -1,0 +1,47 @@
+/* C-041 Locked previous-stage summary list. The stages already completed,
+   collapsed above the current stage's card. Each one is a collapsible with its
+   stage number, title and a chip, and what is inside is read-only: a lock
+   line says so. Built from the collapsible molecule.
+
+   <ol class="stage-summary" aria-label="Completed stages">
+       <li class="stage-summary__item">
+           <details class="collapsible">
+               <summary class="collapsible__summary">
+                   <svg class="icon collapsible__chevron" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                   <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                   <span class="collapsible__title">1 / Quality Representative</span>
+                   <span class="chip chip--green">Done</span>
+               </summary>
+               <div class="collapsible__body">
+                   <p class="stage-summary__lock"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg> Read-only. This stage is complete.</p>
+                   <dl class="kv">...</dl>
+               </div>
+           </details>
+       </li>
+   </ol> */
+.stage-summary {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.stage-summary .stage-num {
+    --stage-num-size: 24px;
+    font-size: var(--font-size-sm);
+}
+
+/* Read-only: the open body is shaded like a locked field */
+.stage-summary .collapsible__body {
+    background: var(--page);
+}
+
+.stage-summary__lock {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-2);
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}

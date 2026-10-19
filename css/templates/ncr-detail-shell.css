@@ -1,0 +1,50 @@
+/* C-050 NCR detail shell. The page template for the details, create and edit
+   screens: the NCR header card, the stage stepper, tabs, and the form column.
+   The rail is the page's <aside id="rail">, which the app shell
+   (css/templates/app-shell.css) puts to the right of the page from 1024px and
+   under it on phones, so the template itself is one column.
+
+   <main id="main">
+       <div class="ncr-shell">
+           <nav class="breadcrumb" aria-label="Breadcrumb">...</nav>
+           <header class="ncr-header">...</header>                    NCR header card
+           <section class="ncr-shell__stepper" aria-label="Stage tracker">   stepper
+           <div class="tabs ncr-shell__tabs" data-tabs>...</div>      tabs; leave out on create
+           <div class="ncr-shell__form">...stage cards...</div>       without tabs, the form column
+       </div>
+   </main>
+   <aside id="rail" aria-label="NCR context">...rail cards...</aside> */
+.ncr-shell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.ncr-shell .breadcrumb {
+    margin: 0;
+    font-size: var(--font-size-sm);
+}
+
+/* The form column: stage summaries above the current stage's card */
+.ncr-shell__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+/* Tab panels sit on the page, so the first card needs no extra space above */
+.ncr-shell__tabs .tabs__panel {
+    padding-top: var(--space-3);
+}
+
+/* A panel for a feature that comes later */
+.ncr-shell__placeholder {
+    margin: 0;
+    padding: var(--space-4);
+    border: var(--border-width) dashed var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-align: center;
+}

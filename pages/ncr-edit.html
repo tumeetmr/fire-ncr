@@ -15,25 +15,82 @@
 </head>
 <body>
     <main id="main">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-            <ol>
-                <li><a href="/pages/ncr-history.html">NCR Log</a></li>
-                <!-- The script points this at the NCR's details page -->
-                <li><a id="breadcrumb-number" href="/pages/ncr-history.html">NCR Details</a></li>
-                <li><span aria-current="page">Edit</span></li>
-            </ol>
-        </nav>
-            <h1 id="edit-heading">Edit NCR</h1>
-            <form id="ncr-form">
-                <fieldset class="section-card" data-section="quality">
-                    <legend class="section-card-title section-card-title--quality">1 / Quality Representative</legend>
-                    <div class="field-grid"></div>
-                </fieldset>
-                <div class="form-actions">
-                    <button type="submit" class="btn btn--primary" id="submit-btn">Save Changes</button>
+        <div class="ncr-shell">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <ol>
+                    <li><a href="/pages/ncr-history.html">NCR Log</a></li>
+                    <!-- The script points this at the NCR's details page -->
+                    <li><a id="breadcrumb-number" href="/pages/ncr-history.html">NCR Details</a></li>
+                    <li><span aria-current="page">Edit</span></li>
+                </ol>
+            </nav>
+
+            <header class="ncr-header">
+                <div class="ncr-header__main">
+                    <h1 class="ncr-header__number mono" id="edit-heading">Edit NCR</h1>
+                    <div class="ncr-header__chips">
+                        <span id="ncr-status" class="chip chip--blue">Loading...</span>
+                        <span id="ncr-stage" class="chip chip--quality">Quality</span>
+                    </div>
+                <dl class="ncr-header__meta" id="ncr-meta" hidden>
+                    <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
+                    <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
+                    <div><dt>SKU</dt><dd class="mono" data-meta="sku"></dd></div>
+                </dl>
                 </div>
-                <p id="last-saved" class="save-status" hidden></p>
-            </form>
-        </main>
+            </header>
+
+            <section id="stage-tracker" class="ncr-shell__stepper" aria-labelledby="stage-heading">
+                <h2 id="stage-heading" class="sr-only">Stage Tracker</h2>
+            </section>
+
+            <div class="ncr-shell__form">
+                <form id="ncr-form" class="stage-card" data-state="current" aria-labelledby="stage-card-title">
+                    <header class="stage-card__header">
+                        <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
+                        <h2 class="stage-card__title" id="stage-card-title">Quality Representative</h2>
+                        <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
+                        <span class="chip chip--blue" data-stage-status>Current</span>
+                    </header>
+                    <div class="stage-card__body" data-section="quality">
+                        <div class="field-grid"></div>
+                    </div>
+                    <div class="stage-card__footer action-bar">
+                        <p id="last-saved" class="save-status action-bar__note" hidden></p>
+                        <a class="btn btn--secondary" href="/pages/ncr-history.html" id="cancel-link">Cancel</a>
+                        <button type="submit" class="btn btn--primary" id="submit-btn">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <aside id="rail" aria-label="NCR context">
+        <section class="rail-card rail-card--legend" aria-labelledby="rail-legend-title">
+            <h2 class="rail-card__title" id="rail-legend-title">Field legend</h2>
+            <div class="rail-card__body">
+                <ul class="rail-legend">
+                    <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span>Required</li>
+                    <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span>Optional</li>
+                    <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span>Read-only</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="rail-card rail-card--routing" aria-labelledby="rail-routing-title">
+            <h2 class="rail-card__title" id="rail-routing-title">Workflow routing</h2>
+            <div class="rail-card__body">
+                <ol class="rail-routing" id="rail-routing" aria-label="Workflow stages"></ol>
+            </div>
+        </section>
+
+        <section class="rail-card rail-card--activity" aria-labelledby="rail-activity-title">
+            <h2 class="rail-card__title" id="rail-activity-title">Recent activity</h2>
+            <div class="rail-card__body">
+                <p class="rail-card__empty" id="rail-activity-empty">No activity yet.</p>
+                <ul class="rail-activity" id="rail-activity" aria-label="Recent activity" hidden></ul>
+            </div>
+        </section>
+    </aside>
 </body>
 </html>

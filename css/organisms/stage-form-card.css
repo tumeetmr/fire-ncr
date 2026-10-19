@@ -1,0 +1,76 @@
+/* C-040 Stage form card. One card per workflow stage: a header (stage number,
+   title, form ID, status chip), a body that holds that stage's fields, and a
+   footer with the action bar. Quality's fields go in the body today; each
+   later stage plugs its own fields into the same body, so the layout, status
+   and actions are already done.
+
+   <section class="stage-card" data-state="current" aria-labelledby="stage-1-title">
+       <header class="stage-card__header">
+           <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
+           <h2 class="stage-card__title" id="stage-1-title">Quality Representative</h2>
+           <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
+           <span class="chip chip--blue" data-stage-status>Current</span>
+       </header>
+       <div class="stage-card__body" data-section="quality">...fields...</div>
+       <div class="stage-card__footer action-bar">...</div>        optional
+   </section>
+
+   The card can also be a <form class="stage-card">. data-state is current,
+   done or locked; js/components/stage-card.js sets it with the chip. A done or
+   locked card is read-only: its body is muted and takes no part in the form. */
+.stage-card {
+    min-width: 0;
+    margin: 0;
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.stage-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border-bottom: var(--border-width) solid var(--line);
+}
+
+.stage-card__title {
+    flex: 1 1 12ch;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+}
+
+.stage-card__form-id {
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
+
+.stage-card__body {
+    padding: var(--space-3);
+}
+
+/* The footer is the action bar, so it only needs to round the card's corners */
+.stage-card__footer {
+    border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.stage-card[data-state="done"] .stage-card__body {
+    background: var(--page);
+}
+
+.stage-card[data-state="locked"] {
+    border-color: var(--line);
+    background: var(--field-readonly);
+    color: var(--field-readonly-text);
+}
+
+/* Two columns on a wide screen, one when narrow, with no media query.
+   min() stops a column overflowing on very small phones. Put it in the body. */
+.stage-card .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: var(--space-3);
+}
