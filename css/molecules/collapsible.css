@@ -1,0 +1,78 @@
+/* C-025 Collapsible. A native <details>/<summary>, so Enter and Space open and
+   close it with no JavaScript. Used for a completed stage (title + status chip)
+   and for the mobile context section. The chevron turns when it is open.
+
+   <details class="collapsible">
+       <summary class="collapsible__summary">
+           <svg class="icon collapsible__chevron" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+           <span class="collapsible__title">1 / Quality Representative</span>
+           <span class="chip chip--green">Done</span>
+       </summary>
+       <div class="collapsible__body">...</div>
+   </details>
+
+   Add collapsible--context for a plain section (no chip) such as the mobile
+   NCR context. */
+.collapsible {
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.collapsible__summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    cursor: pointer;
+    list-style: none;
+}
+
+/* Safari still draws its own marker unless it is hidden this way too */
+.collapsible__summary::-webkit-details-marker {
+    display: none;
+}
+
+.collapsible__summary:hover {
+    background: var(--row-hover);
+}
+
+.collapsible__summary:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.collapsible__title {
+    flex: 1;
+    min-width: 0;
+    font-weight: var(--font-weight-semibold);
+}
+
+/* The sprite chevron points down; closed shows it pointing right */
+.collapsible__chevron {
+    flex: none;
+    color: var(--muted);
+    transform: rotate(-90deg);
+    transition: transform 0.15s ease;
+}
+
+.collapsible[open] > .collapsible__summary .collapsible__chevron {
+    transform: none;
+}
+
+.collapsible__body {
+    padding: var(--space-3);
+    border-top: var(--border-width) solid var(--line);
+}
+
+.collapsible--context {
+    background: var(--page);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .collapsible__chevron {
+        transition: none;
+    }
+}

@@ -1,0 +1,44 @@
+/* C-033 Audit signature row. Who signed a stage, in what role, when, and a
+   short hash that ties the entry to the audit trail. The date is a <time> so
+   the exact moment is machine-readable; the hash is mono so it is easy to
+   compare.
+
+   <div class="signature-row">
+       <span class="signature-row__name">Jordan Lee</span>
+       <span class="signature-row__role">Quality Representative · U-1042</span>
+       <time class="signature-row__date" datetime="2026-10-14T09:30">Oct 14, 2026, 9:30 AM</time>
+       <span class="signature-row__hash">
+           <span class="sr-only">Hash</span>
+           <code class="mono">a3f9c2e1</code>
+       </span>
+   </div> */
+.signature-row {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    border-left: var(--accent-width) solid var(--line-strong);
+    background: var(--page);
+    font-size: var(--font-size-base);
+}
+
+.signature-row__name {
+    font-weight: var(--font-weight-semibold);
+}
+
+.signature-row__role,
+.signature-row__date {
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
+
+.signature-row__hash {
+    font-size: var(--font-size-sm);
+}
+
+@media (min-width: 700px) {
+    .signature-row {
+        grid-template-columns: 1.5fr 2fr 1.5fr auto;
+        align-items: center;
+        gap: var(--space-3);
+    }
+}

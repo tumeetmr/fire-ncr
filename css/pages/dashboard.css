@@ -23,67 +23,10 @@
         margin-bottom: var(--space-3);
     }
 
-/* Summary cards: as many per row as fit, no media queries needed */
+/* Summary cards (css/molecules/stat-card.css): as many per row as fit, no media queries needed */
 .dashboard-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: var(--space-3);
     margin-top: var(--space-4);
-}
-
-.card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-4);
-    background-color: var(--surface);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius);
-}
-
-    /* The label comes first in the HTML for screen readers, but shows under the number */
-    .card h3 {
-        order: 2;
-        margin: 0;
-        font-size: var(--font-size-base);
-        font-weight: var(--font-weight-normal);
-        color: var(--text-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-.card-value {
-    order: 1;
-    margin: 0 0 var(--space-1);
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
-    line-height: 1.2;
-    color: var(--text);
-}
-
-/* Coloured dot in the corner of each stage card, matching the stage chips */
-.card-stage::before {
-    content: "";
-    position: absolute;
-    top: var(--space-3);
-    right: var(--space-3);
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-}
-
-.card-quality::before {
-    background-color: #4F81BD;
-}
-
-.card-engineering::before {
-    background-color: #9BBB59;
-}
-
-.card-operations::before {
-    background-color: #F79646;
-}
-
-.card-procurement::before {
-    background-color: #7F7F7F;
 }
