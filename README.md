@@ -102,11 +102,10 @@ Fire-NCR/
 │       └── team-logo.png
 │
 ├── pages/
-│   ├── dashboard.html                 # Dashboard
+│   ├── dashboard.html                 # Dashboard = the NCR log
 │   ├── ncr-create.html                # Create an NCR
 │   ├── ncr-details.html               # View one NCR
 │   ├── ncr-edit.html                  # Edit an NCR
-│   ├── ncr-history.html               # Browse NCR history
 │   └── help.html                      # User help page
 │
 ├── css/
@@ -114,10 +113,8 @@ Fire-NCR/
 │   ├── variables.css                  # Shared design values
 │   ├── base.css                       # Base element styles
 │   ├── layout.css                     # Shared page layout
-│   ├── components.css                 # Reusable UI components
 │   ├── print.css                      # Print styles
 │   └── pages/
-│       ├── dashboard.css
 │       ├── landing.css
 │       ├── ncr-form.css
 │       └── ncr-details.css
@@ -131,8 +128,7 @@ Fire-NCR/
 │   │   ├── dashboard.js
 │   │   ├── landing.js
 │   │   ├── ncr-details.js
-│   │   ├── ncr-form.js
-│   │   └── ncr-history.js
+│   │   └── ncr-form.js
 │   ├── services/
 │   │   ├── api-client.js              # Fetch wrapper for API requests
 │   │   ├── ncr-service.js             # NCR API operations

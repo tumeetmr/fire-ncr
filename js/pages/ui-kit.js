@@ -5,6 +5,8 @@ import { initSearch } from "../components/search.js";
 import { initTabs } from "../components/tabs.js";
 import { createPagination } from "../components/pagination.js";
 import { showToast, showSaveStatus } from "../components/notifications.js";
+import { createTableControls } from "../components/table-controls.js";
+import { buildNcrRow, STAGE_ORDER } from "../components/ncr-log-row.js";
 
 // Show the current value of each colour token next to its swatch, read
 // straight from css/variables.css so the UI kit never goes out of date.
@@ -67,5 +69,111 @@ document.querySelectorAll("[data-kit-toast]").forEach(button => {
 document.querySelectorAll("[data-kit-save]").forEach(button => {
     button.addEventListener("click", () => {
         showSaveStatus(document.getElementById("kit-save-status"), button.dataset.kitSave);
+    });
+});
+
+// == C-043 / C-059: the NCR log table with fake rows
+
+const FAKE_SUPPLIERS = [
+    { Id: 1, supName: "Acme Fasteners Inc.", item: "M8 hex bolt, zinc plated", sap: "4001872" },
+    { Id: 2, supName: "Lakeshore Coatings", item: "Powder coat finish primer", sap: "6200115" },
+    { Id: 3, supName: "Delta Machining Ltd.", item: "Brass bushing sleeve 14 mm ID", sap: "4400210" },
+    { Id: 4, supName: "Northern Steel", item: "Vibrating screen side plate", sap: "004512" }
+];
+const FAKE_DEFECTS = ["Thread pitch out of tolerance", "Primer viscosity out of range", "Wrong batch label on drums", "Bore undersize on received lot", "Holes drilled 3 mm off centre"];
+
+// 28 NCRs, newest first; every 4th is closed and the rest are spread over the stages
+const fakeLog = Array.from({ length: 28 }, (_, i) => {
+    const n = 28 - i;
+    const supplier = FAKE_SUPPLIERS[i % FAKE_SUPPLIERS.length];
+    const closed = i % 4 === 3;
+    const day = String(n).padStart(2, "0");
+    return {
+        Id: n,
+        ncrNumber: `2026-${String(n).padStart(3, "0")}`,
+        ncrStatus: closed ? "Closed" : "Active",
+        ncrStage: closed ? "Quality Close-out" : STAGE_ORDER[i % 4],
+        supplier: { Id: supplier.Id, supName: supplier.supName },
+        product: { prodDescription: supplier.item, prodSAPNumber: supplier.sap },
+        ncrQuantityReceived: 100 + i,
+        ncrQuantityDefective: 3 + (i % 9),
+        ncrDefectDescription: FAKE_DEFECTS[i % FAKE_DEFECTS.length],
+        ncrQualityDate: `2026-09-${day}`,
+        ncrCreatedAt: `2026-09-${day}T09:00:00Z`,
+        replacement: null
+    };
+});
+
+const kitQueues = {
+    mine: ncr => ncr.ncrStatus === "Active" && ncr.ncrStage === "Quality",
+    active: ncr => ncr.ncrStatus === "Active",
+    closed: ncr => ncr.ncrStatus === "Closed"
+};
+const kitQueue = document.getElementById("kit-log-queue");
+const kitSearch = document.getElementById("kit-log-search-input");
+const kitSupplier = document.getElementById("kit-log-supplier");
+const kitStage = document.getElementById("kit-log-stage");
+const kitSort = document.getElementById("kit-log-sort");
+
+kitSupplier.append(...FAKE_SUPPLIERS.map(s => new Option(s.supName, s.Id)));
+kitStage.append(...STAGE_ORDER.map(stage => new Option(stage, stage)));
+kitQueue.querySelectorAll(".segmented__btn").forEach(button => {
+    setFilterCount(button, fakeLog.filter(kitQueues[button.dataset.value]).length);
+});
+
+const kitLog = createTableControls({
+    table: document.getElementById("kit-log-table"),
+    pager: document.getElementById("kit-log-pager"),
+    pageSize: 5,
+    columns: 7,
+    sort: { key: "created", dir: "desc" },
+    sorters: {
+        number: ncr => ncr.ncrNumber,
+        supplier: ncr => ncr.supplier.supName,
+        stage: ncr => STAGE_ORDER.indexOf(ncr.ncrStage) + (ncr.ncrStatus === "Closed" ? STAGE_ORDER.length : 0),
+        created: ncr => `${ncr.ncrQualityDate} ${ncr.ncrCreatedAt}`
+    },
+    matches(ncr, { queue, search, supplierId, stage }) {
+        if (!kitQueues[queue](ncr)) return false;
+        if (supplierId && String(ncr.supplier.Id) !== supplierId) return false;
+        if (stage && ncr.ncrStage !== stage) return false;
+        const haystack = [ncr.ncrNumber, ncr.supplier.supName, ncr.product.prodSAPNumber, ncr.product.prodDescription].join(" ").toLowerCase();
+        return !search || haystack.includes(search.toLowerCase());
+    },
+    renderRow: ncr => buildNcrRow(ncr, { myStage: "Quality" }),
+    states: {
+        loading: () => ["Loading NCRs…"],
+        empty: () => ["No NCRs yet. ", Object.assign(document.createElement("a"), { href: "#c-043-ncr-log-table", textContent: "Create one" })],
+        noMatches: () => ["No NCRs match your filters."],
+        error: () => ["Could not load NCRs. ", Object.assign(document.createElement("button"), {
+            type: "button", className: "btn btn--secondary", textContent: "Retry",
+            onclick: () => kitLog.setRows(fakeLog)
+        })]
+    },
+    onChange() {
+        const { key, dir } = kitLog.getSort();
+        kitSort.value = [...kitSort.options].some(o => o.value === `${key}-${dir}`) ? `${key}-${dir}` : "";
+    }
+});
+
+kitLog.setFilters({ queue: "mine", search: "", supplierId: "", stage: "" });
+kitLog.setRows(fakeLog);
+
+kitQueue.addEventListener("filterchange", event => kitLog.setFilters({ queue: event.detail.value }));
+kitSearch.addEventListener("input", () => kitLog.setFilters({ search: kitSearch.value.trim() }));
+kitSupplier.addEventListener("change", () => kitLog.setFilters({ supplierId: kitSupplier.value }));
+kitStage.addEventListener("change", () => kitLog.setFilters({ stage: kitStage.value }));
+kitSort.addEventListener("change", () => kitLog.setSort(...kitSort.value.split("-")));
+
+document.querySelectorAll("[data-kit-log-state]").forEach(button => {
+    button.addEventListener("click", () => {
+        const state = button.dataset.kitLogState;
+        if (state === "rows") kitLog.setRows(fakeLog);
+        else if (state === "empty") kitLog.setRows([]);
+        else if (state === "noMatches") {
+            kitLog.setRows(fakeLog);
+            kitSearch.value = "zzzz";
+            kitLog.setFilters({ search: "zzzz" });
+        } else kitLog.showState(state);
     });
 });

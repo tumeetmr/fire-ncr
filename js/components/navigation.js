@@ -10,9 +10,9 @@ const DESKTOP = window.matchMedia("(min-width: 1024px)");
 const CURRENT_USER = { name: "Quality Rep", roles: ["Quality"] };
 
 const NEW_NCR = { href: "/pages/ncr-create.html", label: "New NCR", icon: "plus" };
+// The dashboard is the NCR log, there is no separate list page
 const NAV_ITEMS = [
-    { href: "/pages/dashboard.html", label: "Dashboard", icon: "dashboard" },
-    { href: "/pages/ncr-history.html", label: "NCR list", icon: "list" }
+    { href: "/pages/dashboard.html", label: "Dashboard (NCR log)", tabLabel: "Dashboard", icon: "dashboard" }
 ];
 const HELP = { href: "/pages/help.html", label: "Help", icon: "help" };
 
@@ -33,7 +33,7 @@ function sideLink(item, path) {
 }
 
 function tabLink(item, path) {
-    return `<a class="tab-bar__tab" href="${item.href}"${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.label}</span></a>`;
+    return `<a class="tab-bar__tab" href="${item.href}"${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span></a>`;
 }
 
 /* Bell with a count badge. The badge is aria-hidden, so the count is in the
@@ -103,7 +103,7 @@ function sideNavHtml(path) {
 function tabBarHtml(path) {
     return `
         <nav class="tab-bar" aria-label="Quick links">
-            ${[NAV_ITEMS[0], NAV_ITEMS[1], NEW_NCR, HELP].map(item => tabLink(item, path)).join("")}
+            ${[NAV_ITEMS[0], NEW_NCR, HELP].map(item => tabLink(item, path)).join("")}
         </nav>`;
 }
 
@@ -143,13 +143,13 @@ function initDrawer(shell) {
     });
 }
 
-// Header search lands on the NCR list, which reads ?search= on load
+// Header search lands on the dashboard (the NCR log), which reads ?search= on load
 function initHeaderSearch(shell) {
     initSearch(shell);
     shell.querySelector(".app-header__search").addEventListener("search", event => {
         const query = event.detail.query;
         if (query) {
-            window.location.href = `/pages/ncr-history.html?search=${encodeURIComponent(query)}`;
+            window.location.href = `/pages/dashboard.html?search=${encodeURIComponent(query)}`;
         }
     });
 }

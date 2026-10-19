@@ -450,3 +450,10 @@ code {
 .kit-wire__main { grid-area: main; min-height: 120px; }
 .kit-wire__rail { grid-area: rail; }
 .kit-wire__tabs { grid-area: tabs; }
+
+/* A row of buttons in a demo */
+.kit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}

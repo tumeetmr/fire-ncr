@@ -84,7 +84,7 @@
     font-size: var(--font-size-sm);
 }
 
-/* Desktop only: phones reach search through the NCR list */
+/* Desktop only: phones reach search through the dashboard (NCR log) */
 .app-header__search {
     display: none;
 }

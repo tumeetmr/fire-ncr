@@ -1,0 +1,98 @@
+/* C-032 Table row / cell types. What goes inside a <td> of the NCR log table
+   (css/organisms/log-table.css). Every cell holds ONE wrapper element, so the
+   table can turn into cards on a phone. js/components/ncr-log-row.js builds
+   these for the real page.
+
+   Text                  <div class="cell-text">42 of 500 received<br>Thread pitch out of tolerance</div>
+   Mono ID link          <div class="cell-id"><a class="link-id" href="...">2026-014</a></div>
+                         add a chip under the link: <span class="chip chip--red">...</span>
+   Name + detail         <div class="cell-main"><strong class="cell-main__title">Acme Fasteners Inc.</strong>
+                             <span class="cell-main__detail">M8 hex bolt &middot; SAP 4001872</span></div>
+   Stage progress bar    <div class="cell-stage"><ol class="progress-steps" aria-label="Stage 1 of 5">...</ol>
+                             <span class="cell-stage__label">1 &middot; Quality</span></div>
+   Chips                 <div class="cell-chips"><span class="chip chip--blue">Your turn</span></div>
+   Date                  <div class="cell-date">Sep 23, 2026</div>
+   Action icon buttons   <div class="cell-actions"><a class="icon-btn" aria-label="Edit NCR 2026-014">...</a></div>
+   Action link           <div class="cell-actions"><a class="cell-open" href="...">Open <span aria-hidden="true">&rarr;</span></a></div>
+
+   Give each <td> a data-label with its column name; the card layout on
+   phones shows it before the value. */
+.cell-text {
+    min-width: 8rem;
+    color: var(--ink);
+}
+
+.cell-id {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+}
+
+    .cell-id .link-id {
+        font-size: var(--font-size-md);
+        font-weight: var(--font-weight-semibold);
+    }
+
+.cell-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 10rem;
+}
+
+.cell-main__title {
+    color: var(--ink);
+    font-weight: var(--font-weight-semibold);
+}
+
+.cell-main__detail {
+    color: var(--muted);
+}
+
+.cell-stage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 8.5rem;
+}
+
+    .cell-stage .progress-steps {
+        max-width: 8.5rem;
+    }
+
+.cell-stage__label {
+    color: var(--muted);
+    font-size: var(--font-size-base);
+}
+
+.cell-chips {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+}
+
+.cell-date {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cell-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1);
+}
+
+/* "Open →": a text link, 44px tall so it is easy to tap */
+.cell-open {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--touch-target);
+    color: var(--blue-strong);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+}
