@@ -1786,18 +1786,163 @@
                 <p class="kit-lead">Larger sections of a page built from molecules.</p>
 
                 <section id="c-036-app-header" class="kit-component" aria-labelledby="c-036-app-header-title">
-                    <h3 id="c-036-app-header-title">App header <span class="kit-id mono">C-036</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/372">UI9 #372</a> adds: logo, search, notifications, user, role chips; mobile hamburger + bell.</p>
+                    <p>The navy bar across the top of every page, <code>.app-header</code> in <code>css/organisms/app-header.css</code>. It reuses the icon button, avatar, chip and search bar. The shell makes it stick to the top; on its own it is a plain block.</p>
+                    <p><strong>Phones (under 1024px):</strong> hamburger, logo and bell only. <strong>Desktop:</strong> logo, search, role chips, bell and the user. Resize the window to see both. The notification button needs its count in the <code>aria-label</code> because the badge is <code>aria-hidden</code>.</p>
+
+                    <h4>With a notification badge</h4>
+                    <div class="kit-frame">
+                        <header class="app-header">
+                            <button type="button" class="icon-btn icon-btn--on-dark app-header__menu" aria-label="Menu" aria-expanded="false">
+                                <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-menu"></use></svg>
+                            </button>
+                            <a class="app-header__brand" href="#c-036-app-header">
+                                <span class="app-header__brand-mark">
+                                    <img src="/assets/images/crossfire-wordmark.png" alt="Crossfire" width="600" height="143">
+                                </span>
+                                <span class="app-header__brand-name">Fire-NCR</span>
+                                <span class="app-header__brand-tagline">Non-Conformance Reports</span>
+                            </a>
+                            <form class="search app-header__search" role="search" data-search>
+                                <label class="sr-only" for="kit-header-badge-search">Search NCRs</label>
+                                <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                                <input class="search__input" id="kit-header-badge-search" type="search" name="q" placeholder="Search NCRs" autocomplete="off">
+                                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </form>
+                            <div class="app-header__actions">
+                                <ul class="app-header__roles" aria-label="Your roles">
+                                    <li><span class="chip chip--on-dark">Quality</span></li>
+                                    <li><span class="chip chip--on-dark">Engineering</span></li>
+                                </ul>
+                                <button type="button" class="icon-btn icon-btn--on-dark" aria-label="Notifications, 3 new">
+                                    <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg>
+                                <span class="icon-btn__badge" aria-hidden="true">3</span>
+                                </button>
+                                <div class="app-header__user">
+                                    <span class="avatar"><span aria-hidden="true">QR</span><span class="sr-only">Quality Rep</span></span>
+                                    <span class="app-header__user-name" aria-hidden="true">Quality Rep</span>
+                                </div>
+                            </div>
+                        </header>
+                    </div>
+
+                    <h4>No new notifications</h4>
+                    <div class="kit-frame">
+                        <header class="app-header">
+                            <button type="button" class="icon-btn icon-btn--on-dark app-header__menu" aria-label="Menu" aria-expanded="false">
+                                <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-menu"></use></svg>
+                            </button>
+                            <a class="app-header__brand" href="#c-036-app-header">
+                                <span class="app-header__brand-mark">
+                                    <img src="/assets/images/crossfire-wordmark.png" alt="Crossfire" width="600" height="143">
+                                </span>
+                                <span class="app-header__brand-name">Fire-NCR</span>
+                                <span class="app-header__brand-tagline">Non-Conformance Reports</span>
+                            </a>
+                            <form class="search app-header__search" role="search" data-search>
+                                <label class="sr-only" for="kit-header-plain-search">Search NCRs</label>
+                                <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                                <input class="search__input" id="kit-header-plain-search" type="search" name="q" placeholder="Search NCRs" autocomplete="off">
+                                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </form>
+                            <div class="app-header__actions">
+                                <ul class="app-header__roles" aria-label="Your roles">
+                                    <li><span class="chip chip--on-dark">Quality</span></li>
+                                    <li><span class="chip chip--on-dark">Engineering</span></li>
+                                </ul>
+                                <button type="button" class="icon-btn icon-btn--on-dark" aria-label="Notifications">
+                                    <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg>
+                                </button>
+                                <div class="app-header__user">
+                                    <span class="avatar"><span aria-hidden="true">QR</span><span class="sr-only">Quality Rep</span></span>
+                                    <span class="app-header__user-name" aria-hidden="true">Quality Rep</span>
+                                </div>
+                            </div>
+                        </header>
+                    </div>
                 </section>
 
                 <section id="c-037-side-navigation-drawer" class="kit-component" aria-labelledby="c-037-side-navigation-drawer-title">
-                    <h3 id="c-037-side-navigation-drawer-title">Side navigation / drawer <span class="kit-id mono">C-037</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/372">UI9 #372</a> adds: desktop side nav; mobile drawer with focus trap, Esc to close, scrim.</p>
+                    <p><code>.side-nav</code> in <code>css/organisms/side-nav.css</code>: one <code>&lt;nav aria-label="Main"&gt;</code> that is a side panel from 1024px up and a drawer below it. The current page link has <code>aria-current="page"</code>.</p>
+                    <p><strong>Try the real drawer:</strong> make this window narrower than 1024px and use the menu button in the header of this page. It opens over a scrim, keeps Tab inside, closes on <kbd>Esc</kbd>, the close button or a click on the scrim, and puts focus back on the menu button. The focus helper is <code>js/components/focus-trap.js</code>.</p>
+
+                    <h4>Desktop side nav</h4>
+                    <div class="kit-panel kit-demo">
+                        <nav class="side-nav" aria-label="Main (desktop demo)">
+                            <a class="side-nav__cta" href="#c-037-side-navigation-drawer"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>New NCR</a>
+                            <a class="side-nav__link" href="#c-037-side-navigation-drawer" aria-current="page"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-dashboard"></use></svg>Dashboard</a>
+                            <a class="side-nav__link" href="#c-037-side-navigation-drawer"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-list"></use></svg>NCR list</a>
+                            <p class="side-nav__label">Support</p>
+                            <a class="side-nav__link" href="#c-037-side-navigation-drawer"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-help"></use></svg>Help</a>
+                            <p class="side-nav__footer">Form 8.3.1</p>
+                        </nav>
+                    </div>
+
+                    <h4>Mobile drawer, open</h4>
+                    <div class="kit-phone">
+                        <div class="scrim"></div>
+                        <nav class="side-nav" aria-label="Main (drawer demo)">
+                            <div class="side-nav__head">
+                                <span class="side-nav__title">Menu</span>
+                                <button type="button" class="icon-btn" aria-label="Close menu"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </div>
+                            <a class="side-nav__cta" href="#c-037-side-navigation-drawer"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>New NCR</a>
+                            <a class="side-nav__link" href="#c-037-side-navigation-drawer" aria-current="page"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-dashboard"></use></svg>Dashboard</a>
+                            <a class="side-nav__link" href="#c-037-side-navigation-drawer"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-list"></use></svg>NCR list</a>
+                            <p class="side-nav__label">Support</p>
+                            <a class="side-nav__link" href="#c-037-side-navigation-drawer"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-help"></use></svg>Help</a>
+                            <p class="side-nav__footer">Form 8.3.1</p>
+                        </nav>
+                    </div>
                 </section>
 
                 <section id="c-038-bottom-tab-bar-mobile" class="kit-component" aria-labelledby="c-038-bottom-tab-bar-mobile-title">
-                    <h3 id="c-038-bottom-tab-bar-mobile-title">Bottom tab bar (mobile) <span class="kit-id mono">C-038</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/372">UI9 #372</a> adds: tab icons + labels, active state, badge.</p>
+                    <p><code>.tab-bar</code> in <code>css/organisms/tab-bar.css</code>: an icon over a label for each of the main places. The shell pins it to the bottom of the screen on phones and hides it from 1024px up. The current tab has <code>aria-current="page"</code> and a bold label, so colour is not the only clue.</p>
+
+                    <h4>Active tab</h4>
+                    <div class="kit-phone kit-phone--short">
+                        <nav class="tab-bar" aria-label="Quick links (demo)">
+                            <a class="tab-bar__tab" href="#c-038-bottom-tab-bar-mobile" aria-current="page">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-dashboard"></use></svg>
+                                <span class="tab-bar__label">Dashboard</span>
+                            </a>
+                            <a class="tab-bar__tab" href="#c-038-bottom-tab-bar-mobile">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-list"></use></svg>
+                                <span class="tab-bar__label">NCR list</span>
+                            </a>
+                            <a class="tab-bar__tab" href="#c-038-bottom-tab-bar-mobile">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>
+                                <span class="tab-bar__label">New NCR</span>
+                            </a>
+                            <a class="tab-bar__tab" href="#c-038-bottom-tab-bar-mobile">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-help"></use></svg>
+                                <span class="tab-bar__label">Help</span>
+                            </a>
+                        </nav>
+                    </div>
+
+                    <h4>With a badge</h4>
+                    <p>The count goes in the tab's <code>aria-label</code> too. Counts over 9 show <code>9+</code>.</p>
+                    <div class="kit-phone kit-phone--short">
+                        <nav class="tab-bar" aria-label="Quick links (badge demo)">
+                            <a class="tab-bar__tab" href="#c-038-bottom-tab-bar-mobile">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-dashboard"></use></svg>
+                                <span class="tab-bar__label">Dashboard</span>
+                            </a>
+                            <a class="tab-bar__tab" href="#c-038-bottom-tab-bar-mobile" aria-current="page" aria-label="NCR list, 3 new">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-list"></use></svg>
+                                <span class="tab-bar__label">NCR list</span>
+                                <span class="tab-bar__badge" aria-hidden="true">3</span>
+                            </a>
+                            <a class="tab-bar__tab" href="#c-038-bottom-tab-bar-mobile">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>
+                                <span class="tab-bar__label">New NCR</span>
+                            </a>
+                            <a class="tab-bar__tab" href="#c-038-bottom-tab-bar-mobile">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-help"></use></svg>
+                                <span class="tab-bar__label">Help</span>
+                            </a>
+                        </nav>
+                    </div>
                 </section>
 
                 <section id="c-039-ncr-header-card" class="kit-component" aria-labelledby="c-039-ncr-header-card-title">
@@ -1855,8 +2000,36 @@
                 <p class="kit-lead">Page layouts that place organisms.</p>
 
                 <section id="c-049-app-shell" class="kit-component" aria-labelledby="c-049-app-shell-title">
-                    <h3 id="c-049-app-shell-title">App shell <span class="kit-id mono">C-049</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/372">UI9 #372</a> adds: header + side nav or tab bar + main area with optional right rail.</p>
+                    <p>The frame around every page, <code>.app-shell</code> in <code>css/templates/app-shell.css</code>. <code>renderNavigation()</code> in <code>js/components/navigation.js</code> builds it on every page and moves the page's <code>&lt;main id="main"&gt;</code> inside. <strong>This page is wearing it right now.</strong> The skip link comes first in <code>&lt;body&gt;</code>, so it is the first Tab stop.</p>
+
+                    <h4>Layout</h4>
+                    <p>Phones: header, main, rail (if any), and the tab bar pinned to the bottom. The side nav is a drawer. From 1024px: header across the top, side nav on the left, main in the middle.</p>
+                    <div class="kit-row">
+                        <div class="kit-wire kit-wire--mobile">
+                            <div class="kit-box kit-wire__header">header</div>
+                            <div class="kit-box kit-wire__main">main</div>
+                            <div class="kit-box kit-wire__rail">rail</div>
+                            <div class="kit-box kit-wire__tabs">tab bar</div>
+                        </div>
+                    </div>
+                    <div class="kit-wire kit-wire--desktop">
+                        <div class="kit-box kit-wire__header">header</div>
+                        <div class="kit-box kit-wire__nav">side nav</div>
+                        <div class="kit-box kit-wire__main">main</div>
+                    </div>
+
+                    <h4>Optional right rail</h4>
+                    <p>Add an <code>&lt;aside id="rail"&gt;</code> next to <code>&lt;main id="main"&gt;</code> and the shell adds <code>.app-shell--rail</code> and moves it into a <code>--rail-width</code> column on the right. It stays in view while main scrolls and drops under main on phones. Give the aside an <code>aria-label</code>. Pages with no <code>#rail</code> get no rail column. (For a rail inside the page content, <code>.split</code> above still works.)</p>
+                    <div class="kit-wire kit-wire--rail">
+                        <div class="kit-box kit-wire__header">header</div>
+                        <div class="kit-box kit-wire__nav">side nav</div>
+                        <div class="kit-box kit-wire__main">main</div>
+                        <div class="kit-box kit-wire__rail">rail</div>
+                    </div>
+                    <pre class="kit-code"><code>&lt;body&gt;
+    &lt;main id="main"&gt;...&lt;/main&gt;
+    &lt;aside id="rail" aria-label="Key facts"&gt;...&lt;/aside&gt;   &lt;!-- optional --&gt;
+&lt;/body&gt;</code></pre>
                 </section>
 
                 <section id="c-050-ncr-detail-shell" class="kit-component" aria-labelledby="c-050-ncr-detail-shell-title">

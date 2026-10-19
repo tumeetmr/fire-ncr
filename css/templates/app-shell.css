@@ -1,0 +1,120 @@
+/* C-049 App shell. The frame around every page: skip link, app header, side
+   nav (drawer on phones), main area with an optional right rail, and the
+   bottom tab bar on phones. js/components/navigation.js builds it around the
+   page's <main id="main"> (and <aside id="rail">, if the page has one).
+
+   <a class="skip-link" href="#main">Skip to main content</a>
+   <div class="app-shell">                      add .app-shell--rail for a rail
+       <header class="app-header">...</header>
+       <nav class="side-nav" id="side-nav">...</nav>
+       <div class="scrim" data-drawer-scrim hidden></div>
+       <div class="app-shell__main"><main id="main">...</main></div>
+       <div class="app-shell__rail"><aside id="rail" aria-label="...">...</aside></div>
+       <nav class="tab-bar">...</nav>
+   </div>
+
+   Phones: header on top, main below it (rail under main), tab bar pinned to
+   the bottom, side nav is a drawer. 1024px and up: header across the top,
+   side nav on the left, main in the middle and the rail on the right. */
+.app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+        "header"
+        "main"
+        "rail";
+    min-height: 100vh;
+    min-height: 100dvh;
+    /* Room for the tab bar so it never covers the end of the page */
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+
+.app-shell > .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    grid-area: header;
+}
+
+.app-shell__main {
+    grid-area: main;
+    min-width: 0;
+    padding: var(--space-3);
+}
+
+/* Only rendered when the page has an <aside id="rail"> */
+.app-shell__rail {
+    grid-area: rail;
+    min-width: 0;
+    padding: 0 var(--space-3) var(--space-3);
+}
+
+.app-shell > .tab-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Keep the skip link off-screen until keyboard-focused. It is the first
+   element in <body>, so it is the first Tab stop on every page. */
+.skip-link {
+    position: absolute;
+    left: var(--space-2);
+    top: 0;
+    z-index: 1000;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--navy);
+    transform: translateY(-200%);
+}
+
+    .skip-link:focus {
+        top: var(--space-2);
+        transform: none;
+    }
+
+@media (min-width: 1024px) {
+    .app-shell {
+        grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        grid-template-areas:
+            "header header"
+            "nav main";
+        padding-bottom: 0;
+    }
+
+    .app-shell > .side-nav {
+        grid-area: nav;
+        align-self: start;
+    }
+
+    .app-shell__main {
+        padding: var(--space-4);
+    }
+
+    .app-shell--rail {
+        grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--rail-width);
+        grid-template-areas:
+            "header header header"
+            "nav main rail";
+    }
+
+    /* Same sticky behaviour as .split__rail */
+    .app-shell__rail {
+        position: sticky;
+        top: var(--topbar-height);
+        align-self: start;
+        max-height: calc(100vh - var(--topbar-height));
+        max-height: calc(100dvh - var(--topbar-height));
+        padding: var(--space-4) var(--space-4) var(--space-4) 0;
+        overflow-y: auto;
+    }
+
+    .app-shell > .tab-bar {
+        display: none;
+    }
+}

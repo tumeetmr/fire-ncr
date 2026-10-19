@@ -262,5 +262,8 @@ searchInput.addEventListener("input", () => {
 
 for (const select of selects) select.addEventListener("change", loadList);
 
+// The header search sends people here with ?search=
+searchInput.value = new URLSearchParams(window.location.search).get("search") ?? "";
+
 loadLookups();
 loadList();

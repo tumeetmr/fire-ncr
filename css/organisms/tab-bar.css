@@ -1,0 +1,89 @@
+/* C-038 Bottom tab bar (mobile). Up to five big tabs along the bottom of the
+   screen, each an icon over a label. The shell (css/templates/app-shell.css)
+   pins it to the bottom on phones and hides it from 1024px up; on its own it
+   is a plain row.
+
+   <nav class="tab-bar" aria-label="Quick links">
+       <a class="tab-bar__tab" href="/pages/dashboard.html" aria-current="page">
+           <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-dashboard"></use></svg>
+           <span class="tab-bar__label">Dashboard</span>
+       </a>
+       <a class="tab-bar__tab" href="/pages/ncr-history.html" aria-label="NCR list, 3 new">
+           <svg .../>
+           <span class="tab-bar__label">NCR list</span>
+           <span class="tab-bar__badge" aria-hidden="true">3</span>
+       </a>
+   </nav>
+
+   With a badge, put the count in the tab's aria-label because the badge is
+   aria-hidden. The current tab has aria-current="page"; the styles read that. */
+.tab-bar {
+    display: flex;
+    background: var(--surface);
+    border-top: var(--border-width) solid var(--line-strong);
+    box-shadow: 0 -1px 4px rgb(20 36 53 / 0.08);
+}
+
+.tab-bar__tab {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 56px;
+    padding: var(--space-1) var(--space-1);
+    color: var(--muted);
+    text-decoration: none;
+}
+
+    .tab-bar__tab:hover {
+        background: var(--row-hover);
+        color: var(--navy);
+    }
+
+    /* Inset so the ring is not clipped by the screen edge */
+    .tab-bar__tab:focus-visible {
+        outline-offset: calc(-1 * var(--focus-ring-width));
+    }
+
+    /* Current tab: navy label and icon, plus a blue bar on top. The label is
+       bold too, so colour is not the only clue. */
+    .tab-bar__tab[aria-current="page"] {
+        color: var(--navy);
+        box-shadow: inset 0 var(--accent-width) 0 var(--blue);
+    }
+
+        .tab-bar__tab[aria-current="page"] .tab-bar__label {
+            font-weight: var(--font-weight-bold);
+        }
+
+.tab-bar__label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-tight);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Count in the top-right of the icon. The label carries the number. */
+.tab-bar__badge {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 4px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 2px solid var(--surface);
+    border-radius: var(--radius-pill);
+    background: var(--red);
+    color: var(--on-navy);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: 14px;
+    text-align: center;
+}
