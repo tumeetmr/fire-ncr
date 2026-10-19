@@ -1,0 +1,98 @@
+/* C-009 Stage number. A circle with the stage's number, in the stage's colour:
+   n1 Quality, n2 Engineering, n3 Operations, n4 Procurement, n5 Closed.
+   Done turns green with a check, locked turns grey with a lock, and skipped
+   gets a dashed outline for a stage that is not required.
+
+   The number is aria-hidden and the full meaning is in .sr-only, so a screen
+   reader says "Stage 2, Engineering, done", not just "2".
+
+   <span class="stage-num stage-num--n2">
+       <span aria-hidden="true">2</span>
+       <span class="sr-only">Stage 2, Engineering</span>
+   </span>
+
+   <span class="stage-num stage-num--done">
+       <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>
+       <span class="sr-only">Stage 2, Engineering, done</span>
+   </span>
+
+   <span class="stage-num stage-num--locked">
+       <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>
+       <span class="sr-only">Stage 4, Procurement, locked</span>
+   </span> */
+.stage-num {
+    --stage-num-size: 32px;
+    --stage-num-bg: var(--stage-q);
+    --stage-num-fg: var(--on-navy);
+
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--stage-num-size);
+    height: var(--stage-num-size);
+    border: 2px solid var(--stage-num-bg);
+    border-radius: 50%;
+    background: var(--stage-num-bg);
+    color: var(--stage-num-fg);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Quality and Procurement are darkened a little so white text reaches 4.5:1 */
+.stage-num--n1 {
+    --stage-num-bg: color-mix(in srgb, var(--stage-q) 80%, black);
+    --stage-num-fg: var(--on-navy);
+}
+
+.stage-num--n2 {
+    --stage-num-bg: var(--stage-e);
+    --stage-num-fg: var(--ink);
+}
+
+.stage-num--n3 {
+    --stage-num-bg: var(--stage-o);
+    --stage-num-fg: var(--ink);
+}
+
+.stage-num--n4 {
+    --stage-num-bg: color-mix(in srgb, var(--stage-p) 80%, black);
+    --stage-num-fg: var(--on-navy);
+}
+
+.stage-num--n5 {
+    --stage-num-bg: var(--stage-c);
+    --stage-num-fg: var(--on-navy);
+}
+
+.stage-num--done {
+    --stage-num-bg: var(--green);
+    --stage-num-fg: var(--on-navy);
+}
+
+.stage-num--locked {
+    --stage-num-bg: var(--field-readonly);
+    --stage-num-fg: var(--field-readonly-text);
+    border-color: var(--line-strong);
+}
+
+/* Not required for this NCR: empty circle with a dashed outline */
+.stage-num--skipped {
+    --stage-num-bg: var(--surface);
+    --stage-num-fg: var(--muted);
+    border-style: dashed;
+    border-color: var(--muted);
+}
+
+.stage-num--sm {
+    --stage-num-size: 24px;
+    font-size: var(--font-size-sm);
+}
+
+.stage-num--lg {
+    --stage-num-size: 40px;
+    font-size: var(--font-size-md);
+}

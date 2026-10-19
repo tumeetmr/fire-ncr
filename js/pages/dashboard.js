@@ -83,7 +83,7 @@ function buildRecentRow(ncr) {
     addCell(row, link);
 
     const badge = document.createElement("span");
-    badge.className = "badge " + (ncr.ncrStatus === "Closed" ? "badge-closed" : "badge-active");
+    badge.className = "chip " + (ncr.ncrStatus === "Closed" ? "chip--green" : "chip--blue");
     badge.textContent = ncr.ncrStatus;
     addCell(row, badge);
 

@@ -12,9 +12,8 @@
     overflow: visible;
 }
 
-/* Coloured band with the section name. The colour comes from the
-   stage chip classes (chip-quality, chip-engineering, ...) so the form
-   matches the progress tracker. Floating the legend lets it fill the
+/* Coloured band with the section name. The colour is the stage colour so the
+   form matches the progress tracker. Floating the legend lets it fill the
    full width of the card instead of sitting on the border. */
 .section-card-title {
     float: left;
@@ -23,6 +22,11 @@
     padding: var(--space-2) var(--space-3);
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--letter-spacing-brand);
+}
+
+.section-card-title--quality {
+    background: color-mix(in srgb, var(--stage-q) 80%, black);
+    color: var(--on-navy);
 }
 
 /* Two columns on a wide screen, one when narrow, with no media query.

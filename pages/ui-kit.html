@@ -771,12 +771,88 @@
 
                 <section id="c-008-chip-badge" class="kit-component" aria-labelledby="c-008-chip-badge-title">
                     <h3 id="c-008-chip-badge-title">Chip / badge <span class="kit-id mono">C-008</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/368">UI5 #368</a> adds: blue, red, green, amber, grey, on-dark; with-dot, with-icon.</p>
+                    <p>In <code>css/atoms/chip.css</code>. A small label for a status or a stage. The text always says the status, so colour is never the only signal. Every colour passes 4.5:1.</p>
+                    <pre class="kit-code"><code>&lt;span class="chip chip--blue"&gt;Active&lt;/span&gt;
+&lt;span class="chip chip--amber chip--dot"&gt;Pending&lt;/span&gt;
+&lt;span class="chip chip--green"&gt;
+    &lt;svg class="icon icon--sm" aria-hidden="true" focusable="false"&gt;&lt;use href="/assets/icons/sprite.svg#icon-check"&gt;&lt;/use&gt;&lt;/svg&gt;
+    Approved
+&lt;/span&gt;</code></pre>
+
+                    <h4>Colours</h4>
+                    <div class="kit-row kit-demo">
+                        <span class="chip chip--blue">Active</span>
+                        <span class="chip chip--red">Rejected</span>
+                        <span class="chip chip--green">Closed</span>
+                        <span class="chip chip--amber">Pending</span>
+                        <span class="chip chip--grey">Draft</span>
+                    </div>
+
+                    <h4>With a dot: <code>.chip--dot</code></h4>
+                    <div class="kit-row kit-demo">
+                        <span class="chip chip--blue chip--dot">Active</span>
+                        <span class="chip chip--red chip--dot">Rejected</span>
+                        <span class="chip chip--green chip--dot">Closed</span>
+                        <span class="chip chip--amber chip--dot">Pending</span>
+                        <span class="chip chip--grey chip--dot">Draft</span>
+                    </div>
+
+                    <h4>With an icon</h4>
+                    <div class="kit-row kit-demo">
+                        <span class="chip chip--green"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>Approved</span>
+                        <span class="chip chip--red"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>Overdue</span>
+                        <span class="chip chip--blue"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-info"></use></svg>In review</span>
+                        <span class="chip chip--grey"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>Locked</span>
+                    </div>
+
+                    <h4>On dark: <code>.chip--on-dark</code></h4>
+                    <div class="kit-row kit-demo kit-dark">
+                        <span class="chip chip--on-dark">Active</span>
+                        <span class="chip chip--on-dark chip--dot">Pending</span>
+                        <span class="chip chip--on-dark"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>Approved</span>
+                    </div>
+
+                    <h4>Stage chips</h4>
+                    <div class="kit-row kit-demo">
+                        <span class="chip chip--quality">Quality</span>
+                        <span class="chip chip--engineering">Engineering</span>
+                        <span class="chip chip--operations">Operations</span>
+                        <span class="chip chip--procurement">Procurement</span>
+                        <span class="chip chip--closed">Closed</span>
+                    </div>
                 </section>
 
                 <section id="c-009-stage-number" class="kit-component" aria-labelledby="c-009-stage-number-title">
                     <h3 id="c-009-stage-number-title">Stage number <span class="kit-id mono">C-009</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/368">UI5 #368</a> adds: n1 to n5 colored circles; done (green check); locked.</p>
+                    <p>In <code>css/atoms/stage-number.css</code>. A circle with the stage&rsquo;s number in the stage colour. The number is <code>aria-hidden</code> and the meaning is in <code>.sr-only</code>, so a screen reader says &ldquo;Stage 2, Engineering, done&rdquo;. Where the stage name is already written next to the circle, put <code>aria-hidden="true"</code> on the whole circle.</p>
+                    <pre class="kit-code"><code>&lt;span class="stage-num stage-num--n2"&gt;
+    &lt;span aria-hidden="true"&gt;2&lt;/span&gt;
+    &lt;span class="sr-only"&gt;Stage 2, Engineering&lt;/span&gt;
+&lt;/span&gt;</code></pre>
+
+                    <h4>Stages 1 to 5</h4>
+                    <div class="kit-row kit-demo">
+                        <span class="stage-num stage-num--n1"><span aria-hidden="true">1</span><span class="sr-only">Stage 1, Quality</span></span>
+                        <span class="stage-num stage-num--n2"><span aria-hidden="true">2</span><span class="sr-only">Stage 2, Engineering</span></span>
+                        <span class="stage-num stage-num--n3"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Operations</span></span>
+                        <span class="stage-num stage-num--n4"><span aria-hidden="true">4</span><span class="sr-only">Stage 4, Procurement</span></span>
+                        <span class="stage-num stage-num--n5"><span aria-hidden="true">5</span><span class="sr-only">Stage 5, Closed</span></span>
+                    </div>
+
+                    <h4>Done, locked and skipped</h4>
+                    <div class="kit-row kit-demo">
+                        <span class="stage-num stage-num--done"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg><span class="sr-only">Stage 2, Engineering, done</span></span>
+                        <span class="stage-num stage-num--locked"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg><span class="sr-only">Stage 4, Procurement, locked</span></span>
+                        <span class="stage-num stage-num--skipped"><span aria-hidden="true">&ndash;</span><span class="sr-only">Stage 2, Engineering, not required</span></span>
+                    </div>
+
+                    <h4>Sizes</h4>
+                    <p><code>.stage-num--sm</code> (24px), default (32px), <code>.stage-num--lg</code> (40px).</p>
+                    <div class="kit-row kit-demo">
+                        <span class="stage-num stage-num--n3 stage-num--sm"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Operations</span></span>
+                        <span class="stage-num stage-num--n3"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Operations</span></span>
+                        <span class="stage-num stage-num--n3 stage-num--lg"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Operations</span></span>
+                    </div>
                 </section>
 
                 <section id="c-010-text-input" class="kit-component" aria-labelledby="c-010-text-input-title">
@@ -1115,7 +1191,56 @@
 
                 <section id="c-017-progress-bar" class="kit-component" aria-labelledby="c-017-progress-bar-title">
                     <h3 id="c-017-progress-bar-title">Progress bar <span class="kit-id mono">C-017</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/368">UI5 #368</a> adds: linear determinate (upload, storage, SLA); stage-segments bar (turnaround).</p>
+                    <p>In <code>css/atoms/progress.css</code>. Two read-only bars. The linear one is a real <code>&lt;progress&gt;</code> with a visible label, so the value is also said in words. The stage-segments bar shows turnaround as one segment per stage; the current segment is striped as well as coloured, and each segment says its state in <code>.sr-only</code>.</p>
+                    <pre class="kit-code"><code>&lt;label for="storage"&gt;Storage used: 62%&lt;/label&gt;
+&lt;progress id="storage" class="progress" max="100" value="62"&gt;62%&lt;/progress&gt;
+
+&lt;ol class="progress-steps" aria-label="Turnaround: stage 2 of 5"&gt;
+    &lt;li class="progress-steps__item is-done"&gt;&lt;span class="sr-only"&gt;Stage 1, Quality, done&lt;/span&gt;&lt;/li&gt;
+    &lt;li class="progress-steps__item is-current"&gt;&lt;span class="sr-only"&gt;Stage 2, Engineering, current&lt;/span&gt;&lt;/li&gt;
+    &lt;li class="progress-steps__item"&gt;&lt;span class="sr-only"&gt;Stage 3, Operations, upcoming&lt;/span&gt;&lt;/li&gt;
+&lt;/ol&gt;</code></pre>
+
+                    <h4>Linear: upload, storage, SLA</h4>
+                    <div class="kit-demo">
+                        <label for="kit-progress-upload">Uploading photo.jpg: 40%</label>
+                        <progress id="kit-progress-upload" class="progress" max="100" value="40">40%</progress>
+                    </div>
+                    <div class="kit-demo">
+                        <label for="kit-progress-storage">Storage used: 82%</label>
+                        <progress id="kit-progress-storage" class="progress progress--warning" max="100" value="82">82%</progress>
+                    </div>
+                    <div class="kit-demo">
+                        <label for="kit-progress-sla">SLA used: 100% (overdue)</label>
+                        <progress id="kit-progress-sla" class="progress progress--danger" max="100" value="100">100%</progress>
+                    </div>
+                    <div class="kit-demo">
+                        <label for="kit-progress-done">Import complete: 100%</label>
+                        <progress id="kit-progress-done" class="progress progress--success" max="100" value="100">100%</progress>
+                    </div>
+
+                    <h4>Stage segments: turnaround</h4>
+                    <ol class="progress-steps kit-demo" aria-label="Turnaround: stage 2 of 5">
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li>
+                        <li class="progress-steps__item is-current"><span class="sr-only">Stage 2, Engineering, current</span></li>
+                        <li class="progress-steps__item"><span class="sr-only">Stage 3, Operations, upcoming</span></li>
+                        <li class="progress-steps__item"><span class="sr-only">Stage 4, Procurement, upcoming</span></li>
+                        <li class="progress-steps__item"><span class="sr-only">Stage 5, Closed, upcoming</span></li>
+                    </ol>
+                    <ol class="progress-steps kit-demo" aria-label="Turnaround: stage 4 of 5">
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li>
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li>
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Operations, done</span></li>
+                        <li class="progress-steps__item is-current"><span class="sr-only">Stage 4, Procurement, current</span></li>
+                        <li class="progress-steps__item"><span class="sr-only">Stage 5, Closed, upcoming</span></li>
+                    </ol>
+                    <ol class="progress-steps kit-demo" aria-label="Turnaround: all 5 stages done">
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li>
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li>
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Operations, done</span></li>
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 4, Procurement, done</span></li>
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 5, Closed, done</span></li>
+                    </ol>
                 </section>
 
                 <section id="c-018-spinner" class="kit-component" aria-labelledby="c-018-spinner-title">
@@ -1138,7 +1263,34 @@
 
                 <section id="c-019-divider-and-key-value-row" class="kit-component" aria-labelledby="c-019-divider-and-key-value-row-title">
                     <h3 id="c-019-divider-and-key-value-row-title">Divider and key-value row <span class="kit-id mono">C-019</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/368">UI5 #368</a> adds: kv rows used in side cards.</p>
+                    <p>In <code>css/atoms/kv.css</code>. A <code>&lt;dl&gt;</code> of label and value pairs, each pair in a <code>.kv__row</code>. <code>.kv--stacked</code> puts the label above the value. <code>.divider</code> is a plain line between blocks.</p>
+                    <pre class="kit-code"><code>&lt;dl class="kv"&gt;
+    &lt;div class="kv__row"&gt;&lt;dt&gt;Supplier&lt;/dt&gt;&lt;dd&gt;Niagara Steel Supply&lt;/dd&gt;&lt;/div&gt;
+    &lt;div class="kv__row"&gt;&lt;dt&gt;PO number&lt;/dt&gt;&lt;dd class="mono"&gt;4500123789&lt;/dd&gt;&lt;/div&gt;
+&lt;/dl&gt;
+
+&lt;hr class="divider"&gt;</code></pre>
+
+                    <h4>Key-value rows (side card)</h4>
+                    <dl class="kv kit-demo" style="max-width: var(--rail-width)">
+                        <div class="kv__row"><dt>Supplier</dt><dd>Niagara Steel Supply</dd></div>
+                        <div class="kv__row"><dt>PO number</dt><dd class="mono">4500123789</dd></div>
+                        <div class="kv__row"><dt>Qty defective</dt><dd>12 of 150</dd></div>
+                        <div class="kv__row"><dt>Raised by</dt><dd>Quality Inspector</dd></div>
+                    </dl>
+
+                    <h4>Stacked: <code>.kv--stacked</code></h4>
+                    <dl class="kv kv--stacked kit-demo" style="max-width: var(--rail-width)">
+                        <div class="kv__row"><dt>Item</dt><dd>1045-A &mdash; Cold-rolled steel plate</dd></div>
+                        <div class="kv__row"><dt>Defect description</dt><dd>Protective coating is chipped on two plates; drawing and dimensions remain conforming.</dd></div>
+                    </dl>
+
+                    <h4>Divider</h4>
+                    <p>Text above the line.</p>
+                    <hr class="divider">
+                    <p>Text between the lines (<code>.divider--strong</code> below).</p>
+                    <hr class="divider divider--strong">
+                    <p>Text below the line.</p>
                 </section>
             </section>
             <section id="molecules" class="kit-level" aria-labelledby="molecules-title">

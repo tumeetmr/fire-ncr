@@ -35,6 +35,14 @@ const STATE_TEXT = {
     skipped: "Not required"
 };
 
+// The stage number atom modifier for each state ({n} is the step number)
+const STAGE_NUM_CLASS = {
+    done: "stage-num--done",
+    current: "stage-num--n{n}",
+    upcoming: "stage-num--locked",
+    skipped: "stage-num--skipped"
+};
+
 // Show a 1 / 0 database flag as Yes or No
 function yesNo(value) {
     if (value === null || value === undefined) return null;
@@ -45,28 +53,27 @@ function yesNo(value) {
 function showError(message) {
     loadingElement.hidden = true;
     statusElement.textContent = "Unavailable";
-    statusElement.className = "badge";
+    statusElement.className = "chip chip--grey";
     errorElement.textContent = message;
     errorElement.hidden = false;
 }
 
-// Create a paragraph to display one field of NCR information
+// Add one label and value row to the key-value list
 function addField(container, label, value) {
-    const paragraph = document.createElement("p");
-    const labelElement = document.createElement("strong");
+    const row = document.createElement("div");
+    row.className = "kv__row";
 
-    // Make the label bold and add its text
-    labelElement.textContent = `${label}: `;
-    paragraph.appendChild(labelElement);
+    const labelElement = document.createElement("dt");
+    labelElement.textContent = label;
 
     // Display the value safely as text
-    paragraph.appendChild(document.createTextNode(
-        value === null || value === undefined || value === ""
-            ? "Not provided"
-            : String(value)
-    ));
+    const valueElement = document.createElement("dd");
+    valueElement.textContent = value === null || value === undefined || value === ""
+        ? "Not provided"
+        : String(value);
 
-    container.appendChild(paragraph);
+    row.append(labelElement, valueElement);
+    container.appendChild(row);
 }
 
 // Work out whether one step is done, current, upcoming or skipped
@@ -99,11 +106,17 @@ function showStageTracker(ncr) {
         item.className = `stage stage-${slug} stage-${state}`;
         if (state === "current") item.setAttribute("aria-current", "step");
 
-        // The circle shows a tick when done, a dash when skipped, otherwise the step number
+        // The stage number atom: green tick when done, grey lock when upcoming,
+        // dashed when skipped, otherwise the stage colour with its number.
+        // The name and state are written beside it, so screen readers skip the circle.
         const marker = document.createElement("span");
-        marker.className = "stage-marker";
+        marker.className = "stage-num " + STAGE_NUM_CLASS[state].replace("{n}", index + 1);
         marker.setAttribute("aria-hidden", "true");
-        marker.textContent = state === "done" ? "✓" : state === "skipped" ? "–" : String(index + 1);
+        if (state === "done" || state === "upcoming") {
+            marker.innerHTML = `<svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-${state === "done" ? "check" : "lock"}"></use></svg>`;
+        } else {
+            marker.textContent = state === "skipped" ? "–" : String(index + 1);
+        }
 
         const name = document.createElement("span");
         name.className = "stage-name";
@@ -243,10 +256,10 @@ async function loadNcr() {
         breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
         document.title = `NCR ${ncr.ncrNumber} | Fire-NCR`;
 
-        // Display the NCR status and use the matching badge style
+        // Display the NCR status and use the matching chip colour
         statusElement.textContent = ncr.ncrStatus || "Unknown";
-        statusElement.className = "badge " +
-            (ncr.ncrStatus === "Closed" ? "badge-closed" : "badge-active");
+        statusElement.className = "chip " +
+            (ncr.ncrStatus === "Closed" ? "chip--green" : "chip--blue");
 
         // Show how far the NCR has got through the workflow
         showStageTracker(ncr);

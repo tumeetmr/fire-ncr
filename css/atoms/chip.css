@@ -1,0 +1,103 @@
+/* C-008 Chip / badge. A small rounded label for a status or a stage. The text
+   always says the status, so colour is never the only signal. Every colour
+   passes 4.5:1 for its text.
+
+   <span class="chip chip--blue">Active</span>
+   <span class="chip chip--green">Closed</span>
+
+   With a dot (a small coloured mark before the text, hidden from screen readers):
+   <span class="chip chip--amber chip--dot">Pending</span>
+
+   With an icon, the icon goes before the text and is aria-hidden:
+   <span class="chip chip--green">
+       <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>
+       Approved
+   </span>
+
+   Stage chips use the stage colours: chip--quality, chip--engineering,
+   chip--operations, chip--procurement, chip--closed. */
+.chip {
+    /* Each colour sets these; the dot reads --chip-dot */
+    --chip-bg: var(--soft);
+    --chip-fg: var(--blue-strong);
+    --chip-dot: currentColor;
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    background: var(--chip-bg);
+    color: var(--chip-fg);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-tight);
+    white-space: nowrap;
+}
+
+.chip--blue {
+    --chip-bg: var(--soft);
+    --chip-fg: var(--blue-strong);
+}
+
+.chip--red {
+    --chip-bg: var(--red-soft);
+    --chip-fg: var(--red);
+}
+
+.chip--green {
+    --chip-bg: var(--green-soft);
+    --chip-fg: var(--green);
+}
+
+.chip--amber {
+    --chip-bg: var(--amber-soft);
+    --chip-fg: var(--amber);
+}
+
+.chip--grey {
+    --chip-bg: var(--field-readonly);
+    --chip-fg: var(--field-readonly-text);
+}
+
+/* For the navy top bar and other dark surfaces */
+.chip--on-dark {
+    --chip-bg: rgb(255 255 255 / 0.16);
+    --chip-fg: var(--on-navy);
+}
+
+/* Stage colours. Quality and Procurement are darkened a little so white
+   text reaches 4.5:1; Engineering and Operations use dark text. */
+.chip--quality {
+    --chip-bg: color-mix(in srgb, var(--stage-q) 80%, black);
+    --chip-fg: var(--on-navy);
+}
+
+.chip--engineering {
+    --chip-bg: var(--stage-e);
+    --chip-fg: var(--ink);
+}
+
+.chip--operations {
+    --chip-bg: var(--stage-o);
+    --chip-fg: var(--ink);
+}
+
+.chip--procurement {
+    --chip-bg: color-mix(in srgb, var(--stage-p) 80%, black);
+    --chip-fg: var(--on-navy);
+}
+
+.chip--closed {
+    --chip-bg: var(--stage-c);
+    --chip-fg: var(--on-navy);
+}
+
+.chip--dot::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--chip-dot);
+}

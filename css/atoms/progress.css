@@ -1,0 +1,86 @@
+/* C-017 Progress bar. Two kinds, both read-only.
+
+   Linear, for a known amount (upload, storage used, SLA used). Use a real
+   <progress> and a visible label, so the value is also said in words:
+   <label for="storage">Storage used: 62%</label>
+   <progress id="storage" class="progress" max="100" value="62">62%</progress>
+
+   Colour changes with a modifier: progress--warning (amber), progress--danger (red).
+
+   Stage segments, for turnaround: one segment per stage. Each segment says its
+   state in .sr-only; the list label says where the NCR is.
+   <ol class="progress-steps" aria-label="Turnaround: stage 2 of 5">
+       <li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li>
+       <li class="progress-steps__item is-current"><span class="sr-only">Stage 2, Engineering, current</span></li>
+       <li class="progress-steps__item"><span class="sr-only">Stage 3, Operations, upcoming</span></li>
+   </ol> */
+.progress {
+    --progress-fill: var(--blue-strong);
+
+    display: block;
+    width: 100%;
+    height: 8px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    color: var(--progress-fill);
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.progress::-webkit-progress-bar {
+    background: var(--line);
+}
+
+.progress::-webkit-progress-value {
+    border-radius: var(--radius-pill);
+    background: var(--progress-fill);
+    transition: width 0.2s ease;
+}
+
+.progress::-moz-progress-bar {
+    border-radius: var(--radius-pill);
+    background: var(--progress-fill);
+}
+
+.progress--warning {
+    --progress-fill: var(--amber);
+}
+
+.progress--danger {
+    --progress-fill: var(--red);
+}
+
+.progress--success {
+    --progress-fill: var(--green);
+}
+
+/* Stage segments */
+.progress-steps {
+    display: flex;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.progress-steps__item {
+    flex: 1;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+}
+
+    .progress-steps__item.is-done {
+        background: var(--blue-strong);
+    }
+
+    /* The current segment is striped as well as coloured, so it is not told apart by colour alone */
+    .progress-steps__item.is-current {
+        background: repeating-linear-gradient(
+            135deg,
+            var(--blue-strong) 0 4px,
+            var(--blue) 4px 8px
+        );
+    }

@@ -83,53 +83,6 @@
     }
 
 
-/* Status badges */
-.badge {
-    display: inline-block;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-bold);
-}
-
-.badge-active {
-    background: #DCEAF7;
-    color: var(--navy);
-}
-
-.badge-closed {
-    background: #E8F5E9;
-    color: var(--success);
-}
-
-/* Stage chips */
-.chip {
-    display: inline-block;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius);
-    color: var(--on-navy);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-bold);
-}
-
-.chip-quality {
-    background: #4F81BD;
-}
-
-.chip-engineering {
-    background: #9BBB59;
-    color: var(--text);
-}
-
-.chip-operations {
-    background: #F79646;
-    color: var(--text);
-}
-
-.chip-procurement {
-    background: #7F7F7F;
-}
-
 /* Alert messages */
 .alert {
     padding: var(--space-3);
