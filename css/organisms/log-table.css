@@ -1,0 +1,210 @@
+/* C-043 NCR log table. A real <table> inside a bordered card, with the
+   pagination under it. Sorting, filtering and paging are done by
+   js/components/table-controls.js.
+
+   <div class="log-table">
+       <div class="log-table__scroll">
+           <table class="log-table__table">
+               <caption class="sr-only">NCR log</caption>
+               <thead><tr>
+                   <th scope="col" aria-sort="descending">
+                       <button type="button" class="sort-btn" data-sort="created">Created</button>
+                   </th>
+                   <th scope="col">Defect</th>        a column that cannot be sorted is plain text
+               </tr></thead>
+               <tbody>...rows (css/molecules/table-cells.css)...</tbody>
+           </table>
+       </div>
+       <div class="log-table__footer"><div id="pager"></div></div>
+   </div>
+
+   A sortable header is a <button> inside the <th>; the <th> carries
+   aria-sort, so a screen reader says "Created, sorted descending".
+
+   Messages (loading, empty, no matches, error) are one row with
+   <td class="log-table__state" colspan="...">.
+
+   Phones (under 768px): the header row is hidden and each row becomes a
+   card. Each <td> has data-label="Column name", shown before its value. The
+   toolbar's "Sort by" list takes over from the hidden headers. */
+.log-table {
+    overflow: hidden;
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+}
+
+.log-table__scroll {
+    overflow-x: auto;
+}
+
+.log-table__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-base);
+}
+
+.log-table__table th,
+.log-table__table td {
+    padding: var(--space-3);
+    border-bottom: var(--border-width) solid var(--line);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.log-table__table thead th {
+    background: var(--surface);
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.log-table__table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.log-table__table tbody tr:hover {
+    background: var(--row-hover);
+}
+
+/* Sort button: looks like header text, 44px tall, arrow shows the direction */
+.sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--touch-target);
+    margin: calc(-1 * var(--space-2)) 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+    .sort-btn:hover {
+        color: var(--navy);
+    }
+
+    /* Both arrows, faint, so it is clear the column can be sorted */
+    .sort-btn::after {
+        content: "\2195" / "";
+        color: var(--line-strong);
+        font-size: var(--font-size-md);
+    }
+
+th[aria-sort] .sort-btn {
+    color: var(--navy);
+}
+
+th[aria-sort="ascending"] .sort-btn::after {
+    content: "\25B2" / "";
+    color: var(--navy);
+    font-size: var(--font-size-xs);
+}
+
+th[aria-sort="descending"] .sort-btn::after {
+    content: "\25BC" / "";
+    color: var(--navy);
+    font-size: var(--font-size-xs);
+}
+
+/* Loading, empty, no matches and error messages */
+.log-table__state {
+    padding: var(--space-5) var(--space-3);
+    color: var(--muted);
+    text-align: center;
+}
+
+.log-table__footer {
+    padding: var(--space-3);
+    border-top: var(--border-width) solid var(--line);
+}
+
+    .log-table__footer:empty,
+    .log-table__footer[hidden] {
+        display: none;
+    }
+
+/* The "Sort by" list is only for the card layout */
+.log-sort {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .log-table {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .log-table__table,
+    .log-table__table tbody {
+        display: block;
+    }
+
+    /* Hidden from the eye but still read to screen readers */
+    .log-table__table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .log-table__table tbody tr {
+        display: block;
+        margin-bottom: var(--space-3);
+        border: var(--border-width) solid var(--line-strong);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+    }
+
+    .log-table__table td {
+        display: grid;
+        grid-template-columns: 6.5rem minmax(0, 1fr);
+        gap: var(--space-2);
+        align-items: start;
+        padding: var(--space-2) var(--space-3);
+    }
+
+    .log-table__table tbody tr:last-child td {
+        border-bottom: var(--border-width) solid var(--line);
+    }
+
+    .log-table__table tbody tr td:last-child {
+        border-bottom: 0;
+    }
+
+    .log-table__table td[data-label]::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-bold);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    /* A message row and the Open link are not labelled card fields */
+    .log-table__table td:not([data-label]) {
+        display: block;
+    }
+
+    .cell-actions {
+        justify-content: flex-start;
+    }
+
+    .log-table__footer {
+        border: 0;
+        padding: 0;
+    }
+
+    .log-sort {
+        display: flex;
+    }
+}

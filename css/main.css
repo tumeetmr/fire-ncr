@@ -37,6 +37,7 @@
 @import url("./molecules/stat-card.css");
 @import url("./molecules/signature-row.css");
 @import url("./molecules/action-bar.css");
+@import url("./molecules/table-cells.css");
 
 /* 3 Organisms: e.g. @import url("./organisms/data-table.css"); */
 @import url("./organisms/app-header.css");
@@ -46,11 +47,10 @@
 @import url("./organisms/stage-form-card.css");
 @import url("./organisms/stage-summary.css");
 @import url("./organisms/rail-card.css");
+@import url("./organisms/log-table.css");
 
 /* 4 Templates: e.g. @import url("./templates/form-page.css"); */
 @import url("./templates/app-shell.css");
 @import url("./templates/ncr-detail-shell.css");
+@import url("./templates/dashboard-page.css");
 
-/* Older shared component styles. Move each one into its atomic file above
-   as its UI issue is built, then delete it from here. */
-@import url("./components.css");

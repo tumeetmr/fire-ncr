@@ -1,0 +1,62 @@
+/* C-051 Dashboard page shell (the NCR log). There is no separate list page:
+   the dashboard IS the log. Title and subtitle with one action on the right,
+   a toolbar of filters, then the log table (css/organisms/log-table.css).
+
+   <main id="main" class="dashboard-page">
+       <header class="dashboard-page__header">
+           <div><h1>NCR log</h1><p class="dashboard-page__lead">...</p></div>
+           <button type="button" class="btn btn--secondary">Export CSV</button>
+       </header>
+       <div class="dashboard-page__toolbar" role="group" aria-label="Filter the NCR log">
+           segmented filter, search (.search--toolbar), selects (.select)
+       </div>
+       <div class="log-table">...</div>
+   </main>
+
+   Phones: everything stacks in one column. 768px and up: the toolbar is one
+   wrapping row, with the search taking the space that is left. */
+.dashboard-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.dashboard-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+    .dashboard-page__header h1 {
+        margin: 0;
+    }
+
+.dashboard-page__lead {
+    margin: var(--space-1) 0 0;
+    color: var(--muted);
+    font-size: var(--font-size-md);
+}
+
+.dashboard-page__toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+    .dashboard-page__toolbar .segmented {
+        justify-self: start;
+    }
+
+@media (min-width: 768px) {
+    .dashboard-page__toolbar {
+        grid-template-columns: auto minmax(12rem, 1fr) auto auto;
+        align-items: center;
+    }
+
+        .dashboard-page__toolbar .select {
+            width: auto;
+            min-width: 10rem;
+        }
+}

@@ -7,7 +7,7 @@
    Breadcrumb: a list of links, the last item is the current page.
    <nav class="breadcrumb" aria-label="Breadcrumb">
        <ol>
-           <li><a href="/pages/ncr-history.html">NCR Log</a></li>
+           <li><a href="/pages/dashboard.html">NCR Log</a></li>
            <li><span aria-current="page">NCR 2026-014</span></li>
        </ol>
    </nav>

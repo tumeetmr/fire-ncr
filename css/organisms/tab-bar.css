@@ -8,9 +8,9 @@
            <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-dashboard"></use></svg>
            <span class="tab-bar__label">Dashboard</span>
        </a>
-       <a class="tab-bar__tab" href="/pages/ncr-history.html" aria-label="NCR list, 3 new">
+       <a class="tab-bar__tab" href="/pages/ncr-create.html" aria-label="My queue, 3 new">
            <svg .../>
-           <span class="tab-bar__label">NCR list</span>
+           <span class="tab-bar__label">My queue</span>
            <span class="tab-bar__badge" aria-hidden="true">3</span>
        </a>
    </nav>

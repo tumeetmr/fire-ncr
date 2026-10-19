@@ -730,7 +730,7 @@
                     <p>A list inside <code>&lt;nav aria-label="Breadcrumb"&gt;</code>. The &ldquo;/&rdquo; is drawn by CSS, and the last item has <code>aria-current="page"</code>.</p>
                     <pre class="kit-code"><code>&lt;nav class="breadcrumb" aria-label="Breadcrumb"&gt;
     &lt;ol&gt;
-        &lt;li&gt;&lt;a href="/pages/ncr-history.html"&gt;NCR Log&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href="/pages/dashboard.html"&gt;NCR Log&lt;/a&gt;&lt;/li&gt;
         &lt;li&gt;&lt;span aria-current="page"&gt;NCR 2026-014&lt;/span&gt;&lt;/li&gt;
     &lt;/ol&gt;
 &lt;/nav&gt;</code></pre>
@@ -1734,7 +1734,59 @@
 
                 <section id="c-032-table-row-cell-types" class="kit-component" aria-labelledby="c-032-table-row-cell-types-title">
                     <h3 id="c-032-table-row-cell-types-title">Table row / cell types <span class="kit-id mono">C-032</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/374">UI11 #374</a> adds: text, mono ID link, chip, stage progress bar, action icon buttons.</p>
+                    <p>What goes inside a table cell, in <code>css/molecules/table-cells.css</code>. Every <code>&lt;td&gt;</code> holds <strong>one</strong> wrapper element and has a <code>data-label</code> with its column name, which the card layout on phones shows. <code>js/components/ncr-log-row.js</code> builds a full row from an NCR.</p>
+                    <pre class="kit-code"><code>&lt;td data-label="NCR no."&gt;
+    &lt;div class="cell-id"&gt;
+        &lt;a class="link-id" href="/pages/ncr-details.html?id=14"&gt;2026-014&lt;/a&gt;
+        &lt;span class="chip chip--red"&gt;P1 Critical&lt;/span&gt;
+    &lt;/div&gt;
+&lt;/td&gt;</code></pre>
+
+                    <h4>One of each cell type</h4>
+                    <div class="kit-demo">
+                        <div class="log-table">
+                            <div class="log-table__scroll">
+                                <table class="log-table__table">
+                                    <caption class="sr-only">Cell types</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Cell type</th>
+                                            <th scope="col">Mono ID link</th>
+                                            <th scope="col">Name + detail</th>
+                                            <th scope="col">Text</th>
+                                            <th scope="col">Stage bar</th>
+                                            <th scope="col">Chips</th>
+                                            <th scope="col">Date</th>
+                                            <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td data-label="Cell type">Default</td>
+                                            <td data-label="Mono ID link"><div class="cell-id"><a class="link-id" href="#c-032-table-row-cell-types">2026-013</a></div></td>
+                                            <td data-label="Name + detail"><div class="cell-main"><strong class="cell-main__title">Lakeshore Coatings</strong><span class="cell-main__detail">Powder coat primer &middot; SAP 6200115</span></div></td>
+                                            <td data-label="Text"><div class="cell-text">12 of 80<br>Primer viscosity out of range</div></td>
+                                            <td data-label="Stage bar"><div class="cell-stage"><ol class="progress-steps" aria-label="Stage 3 of 5"><li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li><li class="progress-steps__item is-current"><span class="sr-only">Stage 3, Operations, current</span></li><li class="progress-steps__item"><span class="sr-only">Stage 4, Procurement, upcoming</span></li><li class="progress-steps__item"><span class="sr-only">Stage 5, Quality Close-out, upcoming</span></li></ol><span class="cell-stage__label">3 &middot; Operations</span></div></td>
+                                            <td data-label="Chips"><div class="cell-chips"><span class="chip chip--grey">With Operations</span></div></td>
+                                            <td data-label="Date"><div class="cell-date">Sep 20, 2026</div></td>
+                                            <td><div class="cell-actions"><a class="cell-open" href="#c-032-table-row-cell-types">Open <span aria-hidden="true">&rarr;</span><span class="sr-only"> NCR 2026-013</span></a></div></td>
+                                        </tr>
+                                        <tr>
+                                            <td data-label="Cell type">With priority chip, stacked chips, icon buttons</td>
+                                            <td data-label="Mono ID link"><div class="cell-id"><a class="link-id" href="#c-032-table-row-cell-types">2026-014</a><span class="chip chip--red"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>P1 Critical</span></div></td>
+                                            <td data-label="Name + detail"><div class="cell-main"><strong class="cell-main__title">Acme Fasteners Inc.</strong><span class="cell-main__detail">M8 hex bolt, zinc plated &middot; SAP 4001872</span></div></td>
+                                            <td data-label="Text"><div class="cell-text">42 of 500<br>Thread pitch out of tolerance</div></td>
+                                            <td data-label="Stage bar"><div class="cell-stage"><ol class="progress-steps" aria-label="Closed, all 5 stages done"><li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Operations, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 4, Procurement, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 5, Quality Close-out, done</span></li></ol><span class="cell-stage__label">Closed</span></div></td>
+                                            <td data-label="Chips"><div class="cell-chips"><span class="chip chip--amber">Awaiting sign-off</span><span class="chip chip--blue">Your turn</span></div></td>
+                                            <td data-label="Date"><div class="cell-date">Sep 23, 2026</div></td>
+                                            <td><div class="cell-actions"><a class="icon-btn" href="#c-032-table-row-cell-types" aria-label="Edit NCR 2026-014"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg></a><a class="icon-btn" href="#c-032-table-row-cell-types" aria-label="Download NCR 2026-014"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg></a></div></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="kit-note">The stage bar says where the NCR is in words too (<code>aria-label</code> and the hidden text in each segment), so colour is never the only signal. The last cell has no <code>data-label</code>: on a phone it is the card&rsquo;s action row.</p>
                 </section>
 
                 <section id="c-033-audit-signature-row" class="kit-component" aria-labelledby="c-033-audit-signature-row-title">
@@ -2232,7 +2284,75 @@
 
                 <section id="c-043-ncr-log-table" class="kit-component" aria-labelledby="c-043-ncr-log-table-title">
                     <h3 id="c-043-ncr-log-table-title">NCR log table <span class="kit-id mono">C-043</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/374">UI11 #374</a> adds: filters, sort, table-to-card switch on mobile.</p>
+                    <p>A real <code>&lt;table&gt;</code> with a <code>&lt;caption&gt;</code> and <code>&lt;th scope="col"&gt;</code>, in <code>css/organisms/log-table.css</code>. A sortable header is a <code>&lt;button&gt;</code> inside the <code>&lt;th&gt;</code>, and the <code>&lt;th&gt;</code> carries <code>aria-sort</code>, so a screen reader says &ldquo;Created, sorted descending&rdquo;. Under 768px every row becomes a card with its labels, and the &ldquo;Sort by&rdquo; list takes over from the hidden headers. <strong>Make this window narrow (or open it at 360px) to see the cards.</strong></p>
+
+                    <h4>Working table with fake rows (28 NCRs, 5 per page)</h4>
+                    <div class="kit-demo">
+                        <div class="dashboard-page__toolbar" role="group" aria-label="Filter the demo table">
+                            <div class="segmented" id="kit-log-queue" role="group" aria-label="Show NCRs" data-segmented>
+                                <button type="button" class="segmented__btn" data-value="mine" aria-pressed="true">My queue <span class="segmented__count">0</span></button>
+                                <button type="button" class="segmented__btn" data-value="active" aria-pressed="false">All active <span class="segmented__count">0</span></button>
+                                <button type="button" class="segmented__btn" data-value="closed" aria-pressed="false">Closed <span class="segmented__count">0</span></button>
+                            </div>
+                            <form class="search search--toolbar" role="search" data-search id="kit-log-search">
+                                <label class="sr-only" for="kit-log-search-input">Filter by NCR, supplier or SAP number</label>
+                                <svg class="icon search__icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                                <input class="search__input" id="kit-log-search-input" type="search" name="q" placeholder="Filter by NCR, supplier or SAP number" autocomplete="off">
+                                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </form>
+                            <div>
+                                <label class="sr-only" for="kit-log-supplier">Supplier</label>
+                                <select class="select" id="kit-log-supplier" name="supplier"><option value="">All suppliers</option></select>
+                            </div>
+                            <div>
+                                <label class="sr-only" for="kit-log-stage">Stage</label>
+                                <select class="select" id="kit-log-stage" name="stage"><option value="">All stages</option></select>
+                            </div>
+                            <div class="log-sort">
+                                <label class="sr-only" for="kit-log-sort">Sort by</label>
+                                <select class="select" id="kit-log-sort" name="sort">
+                                    <option value="created-desc">Sort: newest first</option>
+                                    <option value="created-asc">Sort: oldest first</option>
+                                    <option value="number-asc">Sort: NCR no. low to high</option>
+                                    <option value="number-desc">Sort: NCR no. high to low</option>
+                                    <option value="supplier-asc">Sort: supplier A to Z</option>
+                                    <option value="stage-asc">Sort: stage</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="log-table">
+                            <div class="log-table__scroll">
+                                <table class="log-table__table" id="kit-log-table">
+                                    <caption class="sr-only">Demo NCR log. Use the column header buttons to sort.</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col"><button type="button" class="sort-btn" data-sort="number">NCR no.</button></th>
+                                            <th scope="col"><button type="button" class="sort-btn" data-sort="supplier">Supplier / item</button></th>
+                                            <th scope="col">Defect</th>
+                                            <th scope="col"><button type="button" class="sort-btn" data-sort="stage">Stage</button></th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col"><button type="button" class="sort-btn" data-sort="created">Created</button></th>
+                                            <th scope="col"><span class="sr-only">Open</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                            <div class="log-table__footer"><div id="kit-log-pager"></div></div>
+                        </div>
+                    </div>
+
+                    <h4>The four states</h4>
+                    <p>The table shows one message row for each. Press a button to see it, then &ldquo;Show rows&rdquo; to come back.</p>
+                    <div class="kit-demo">
+                        <div class="kit-actions" role="group" aria-label="Show a table state">
+                            <button type="button" class="btn btn--secondary" data-kit-log-state="loading">Loading</button>
+                            <button type="button" class="btn btn--secondary" data-kit-log-state="empty">Empty</button>
+                            <button type="button" class="btn btn--secondary" data-kit-log-state="noMatches">No matches</button>
+                            <button type="button" class="btn btn--secondary" data-kit-log-state="error">Error</button>
+                            <button type="button" class="btn btn--primary" data-kit-log-state="rows">Show rows</button>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-044-suppliers-and-products-table-toolbar-pagination" class="kit-component" aria-labelledby="c-044-suppliers-and-products-table-toolbar-pagination-title">
@@ -2322,8 +2442,16 @@
                 </section>
 
                 <section id="c-051-list-page-shell" class="kit-component" aria-labelledby="c-051-list-page-shell-title">
-                    <h3 id="c-051-list-page-shell-title">List page shell <span class="kit-id mono">C-051</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/374">UI11 #374</a> adds: title + stats + toolbar + table.</p>
+                    <h3 id="c-051-list-page-shell-title">Dashboard page shell (NCR log) <span class="kit-id mono">C-051</span></h3>
+                    <p>In <code>css/templates/dashboard-page.css</code>. There is no separate list page: <strong>the dashboard is the NCR log</strong>. The template is a title and subtitle with one action on the right (Export CSV), a toolbar (segmented filter, search, selects), then the NCR log table. Phones stack everything in one column; from 768px the toolbar is one row. The &ldquo;working table&rdquo; demo under C-043 uses the same toolbar and table. See <code>pages/dashboard.html</code> for the real thing.</p>
+                    <pre class="kit-code"><code>&lt;main id="main" class="dashboard-page"&gt;
+    &lt;header class="dashboard-page__header"&gt;
+        &lt;div&gt;&lt;h1&gt;NCR log&lt;/h1&gt;&lt;p class="dashboard-page__lead"&gt;...&lt;/p&gt;&lt;/div&gt;
+        &lt;button type="button" class="btn btn--secondary"&gt;Export CSV&lt;/button&gt;
+    &lt;/header&gt;
+    &lt;div class="dashboard-page__toolbar" role="group" aria-label="Filter the NCR log"&gt;...&lt;/div&gt;
+    &lt;div class="log-table"&gt;...&lt;/div&gt;
+&lt;/main&gt;</code></pre>
                 </section>
 
                 <section id="c-052-report-preview-shell" class="kit-component" aria-labelledby="c-052-report-preview-shell-title">
@@ -2367,7 +2495,17 @@
 
                 <section id="c-059-table-filter-search-pagination" class="kit-component" aria-labelledby="c-059-table-filter-search-pagination-title">
                     <h3 id="c-059-table-filter-search-pagination-title">Table filter, search, pagination <span class="kit-id mono">C-059</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/374">UI11 #374</a> adds it.</p>
+                    <p><code>createTableControls()</code> in <code>js/components/table-controls.js</code>. The page hands it <em>all</em> the rows once and it filters, sorts and pages them in the browser, so the segmented filter, the search, the selects, the sort and the pages always work together. Changing a filter or sort goes back to page 1; the pagination (C-030) keeps keyboard focus when you page. It keeps the four states from the table above: loading, empty, no matches and error. Try it in the working table under C-043.</p>
+                    <pre class="kit-code"><code>const table = createTableControls({
+    table, pager, pageSize: 10, columns: 7,
+    sort: { key: "created", dir: "desc" },
+    sorters: { number: ncr =&gt; ncr.ncrNumber },
+    matches: (ncr, filters) =&gt; true,
+    renderRow: ncr =&gt; buildNcrRow(ncr),
+    states: { empty: () =&gt; [...], noMatches: () =&gt; [...] }
+});
+table.setRows(rows);
+table.setFilters({ search: "acme" });</code></pre>
                 </section>
 
                 <section id="c-060-drawer-and-modal-focus-management" class="kit-component" aria-labelledby="c-060-drawer-and-modal-focus-management-title">

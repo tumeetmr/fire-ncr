@@ -116,7 +116,7 @@ it.
 | Page | File | Endpoints it calls | Owner |
 |---|---|---|---|
 | Dashboard | `index.html` | `GET /api/stats`, `GET /api/ncrs?limit=5` | |
-| NCR history / search | `pages/ncr-history.html` | `GET /api/ncrs` (with filters), `GET /api/lookups` (for the filter dropdowns) | |
+| NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/lookups` (for the filter dropdowns) | |
 | Create NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
 | NCR details | `pages/ncr-details.html` | `GET /api/ncrs/:id` | |
 | Edit NCR | `pages/ncr-edit.html` | `GET /api/ncrs/:id`, `GET /api/lookups`, `PATCH /api/ncrs/:id/sections/:section`, `POST /api/ncrs/:id/sections/:section/submit` | |
@@ -181,7 +181,9 @@ not the full NCR. An empty result is `[]`, not an error.
       "product": { "Id": 7, "prodSAPNumber": "004512", "prodDescription": "Vibrating screen side plate" },
       "ncrPOProductionNo": "PO-44821",
       "ncrSalesOrderNo": "SO-10233",
+      "ncrQuantityReceived": 40,
       "ncrQuantityDefective": 4,
+      "ncrDefectDescription": "Holes drilled 3 mm off centre on four plates.",
       "ncrQualityDate": "2026-09-28",
       "ncrCreatedAt": "2026-09-28T15:12:00Z",
       "ncrUpdatedAt": "2026-09-29T09:40:00Z",
