@@ -45,7 +45,9 @@ video {
 }
 
 /* Form controls use the page font, fill their container on phones,
-   and are big enough that phones don't zoom in when they are tapped */
+   and are big enough that phones don't zoom in when they are tapped.
+   :where() keeps this easy to override: the .input, .select and .textarea
+   atoms (css/atoms/input.css) take over from here. */
 input,
 select,
 textarea,
@@ -57,9 +59,7 @@ button {
     cursor: pointer;
 }
 
-input:not([type="checkbox"]):not([type="radio"]),
-select,
-textarea {
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
     width: 100%;
     max-width: 100%;
     min-height: var(--touch-target);

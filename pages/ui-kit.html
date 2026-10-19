@@ -781,32 +781,305 @@
 
                 <section id="c-010-text-input" class="kit-component" aria-labelledby="c-010-text-input-title">
                     <h3 id="c-010-text-input-title">Text input <span class="kit-id mono">C-010</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: default, required (yellow), optional, read-only (grey + lock), error, disabled, trailing icon.</p>
+                    <p>One base class, <code>.input</code>, in <code>css/atoms/input.css</code>. Put the state class on the input or on the <code>.form-field</code> around it. The star is decoration; the real <code>required</code> attribute is what screen readers use.</p>
+                    <div class="kit-fields">
+                    <div class="form-field">
+                        <label class="label" for="kit-input-default">Default</label>
+                        <input class="input" id="kit-input-default" name="kit-input-default" type="text">
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-input-required">Required (yellow) <span class="label__star" aria-hidden="true">*</span></label>
+                        <input class="input is-required" id="kit-input-required" name="kit-input-required" type="text" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-input-optional">Optional</label>
+                        <input class="input is-optional" id="kit-input-optional" name="kit-input-optional" type="text">
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-input-readonly">Read-only (grey + lock)</label>
+                        <input class="input is-required" id="kit-input-readonly" name="kit-input-readonly" type="text" value="NCR-2026-014" readonly>
+                        <p class="hint">Set by the system.</p>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-input-error">Error <span class="label__star" aria-hidden="true">*</span></label>
+                        <input class="input is-required" id="kit-input-error" name="kit-input-error" type="text" value="12 Brisbane Rd" required aria-invalid="true" aria-describedby="kit-input-error-error">
+                        <p class="field-error" id="kit-input-error-error" role="alert">
+                            <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                            Enter a supplier name
+                        </p>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-input-disabled">Disabled</label>
+                        <input class="input is-optional" id="kit-input-disabled" name="kit-input-disabled" type="text" disabled>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-input-icon">Trailing icon</label>
+                        <div class="input-group">
+                            <input class="input is-optional" id="kit-input-icon" name="kit-input-icon" type="text" placeholder="Search suppliers">
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                        </div>
+                    </div>
+                    </div>
                 </section>
 
                 <section id="c-011-textarea" class="kit-component" aria-labelledby="c-011-textarea-title">
                     <h3 id="c-011-textarea-title">Textarea <span class="kit-id mono">C-011</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: same states as text input + character counter.</p>
+                    <p><code>.textarea</code> shares every state with the text input. The counter is <code>data-char-counter</code> plus a <code>aria-live="polite"</code> element after the textarea, wired by <code>js/components/char-counter.js</code>.</p>
+                    <div class="kit-fields">
+                    <div class="form-field">
+                        <label class="label" for="kit-textarea-default">Default</label>
+                        <textarea class="textarea" id="kit-textarea-default" name="kit-textarea-default" rows="3" maxlength="200" data-char-counter></textarea>
+                        <span class="hint" aria-live="polite"></span>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-textarea-required">Required (yellow) <span class="label__star" aria-hidden="true">*</span></label>
+                        <textarea class="textarea is-required" id="kit-textarea-required" name="kit-textarea-required" rows="3" maxlength="200" data-char-counter required></textarea>
+                        <span class="hint" aria-live="polite"></span>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-textarea-optional">Optional</label>
+                        <textarea class="textarea is-optional" id="kit-textarea-optional" name="kit-textarea-optional" rows="3" maxlength="200" data-char-counter></textarea>
+                        <span class="hint" aria-live="polite"></span>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-textarea-readonly">Read-only (grey + lock)</label>
+                        <textarea class="textarea is-required" id="kit-textarea-readonly" name="kit-textarea-readonly" rows="3" readonly>Holes drilled 3 mm off centre.</textarea>
+                        <p class="hint">Set by the system.</p>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-textarea-error">Error <span class="label__star" aria-hidden="true">*</span></label>
+                        <textarea class="textarea is-required" id="kit-textarea-error" name="kit-textarea-error" rows="3" maxlength="200" data-char-counter required aria-invalid="true" aria-describedby="kit-textarea-error-error"></textarea>
+                        <span class="hint" aria-live="polite"></span>
+                        <p class="field-error" id="kit-textarea-error-error" role="alert">
+                            <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                            Describe the defect
+                        </p>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-textarea-disabled">Disabled</label>
+                        <textarea class="textarea is-optional" id="kit-textarea-disabled" name="kit-textarea-disabled" rows="3" disabled></textarea>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-textarea-icon">Trailing icon</label>
+                        <div class="input-group">
+                            <textarea class="textarea is-optional" id="kit-textarea-icon" name="kit-textarea-icon" rows="3"></textarea>
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg>
+                        </div>
+                    </div>
+                    </div>
                 </section>
 
                 <section id="c-012-select" class="kit-component" aria-labelledby="c-012-select-title">
                     <h3 id="c-012-select-title">Select <span class="kit-id mono">C-012</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: same states as text input.</p>
+                    <p><code>.select</code> keeps the browser&rsquo;s own dropdown, so it works on every phone. A <code>&lt;select&gt;</code> has no <code>readonly</code> attribute: use <code>aria-readonly="true"</code> with <code>.is-readonly</code> and keep only the chosen option in it.</p>
+                    <div class="kit-fields">
+                    <div class="form-field">
+                        <label class="label" for="kit-select-default">Default</label>
+                        <select class="select" id="kit-select-default" name="kit-select-default">
+                            <option value="">Select a person</option>
+                            <option>Dana Whitfield</option>
+                            <option>Priya Nair</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-select-required">Required (yellow) <span class="label__star" aria-hidden="true">*</span></label>
+                        <select class="select is-required" id="kit-select-required" name="kit-select-required" required>
+                            <option value="">Select a person</option>
+                            <option>Dana Whitfield</option>
+                            <option>Priya Nair</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-select-optional">Optional</label>
+                        <select class="select is-optional" id="kit-select-optional" name="kit-select-optional">
+                            <option value="">Select a person</option>
+                            <option>Dana Whitfield</option>
+                            <option>Priya Nair</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-select-readonly">Read-only (grey + lock)</label>
+                        <select class="select is-required" id="kit-select-readonly" name="kit-select-readonly" aria-readonly="true">
+                            <option>Dana Whitfield</option>
+                        </select>
+                        <p class="hint">Set by the system.</p>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-select-error">Error <span class="label__star" aria-hidden="true">*</span></label>
+                        <select class="select is-required" id="kit-select-error" name="kit-select-error" required aria-invalid="true" aria-describedby="kit-select-error-error">
+                            <option value="">Select a person</option>
+                            <option>Dana Whitfield</option>
+                            <option>Priya Nair</option>
+                        </select>
+                        <p class="field-error" id="kit-select-error-error" role="alert">
+                            <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                            Choose a person
+                        </p>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-select-disabled">Disabled</label>
+                        <select class="select is-optional" id="kit-select-disabled" name="kit-select-disabled" disabled>
+                            <option value="">Select a person</option>
+                            <option>Dana Whitfield</option>
+                            <option>Priya Nair</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-select-icon">Trailing icon</label>
+                        <div class="input-group">
+                            <select class="select is-optional" id="kit-select-icon" name="kit-select-icon"><option value="">Select a person</option><option>Dana Whitfield</option></select>
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-user"></use></svg>
+                        </div>
+                    </div>
+                    </div>
                 </section>
 
                 <section id="c-013-date-input" class="kit-component" aria-labelledby="c-013-date-input-title">
                     <h3 id="c-013-date-input-title">Date input <span class="kit-id mono">C-013</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: same states, calendar icon.</p>
+                    <p>A <code>.input</code> with <code>type="date"</code> inside an <code>.input-group</code>. Tapping the calendar icon opens the browser&rsquo;s date picker.</p>
+                    <div class="kit-fields">
+                    <div class="form-field">
+                        <label class="label" for="kit-date-default">Default</label>
+                        <div class="input-group">
+                            <input class="input" id="kit-date-default" name="kit-date-default" type="date">
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-date-required">Required (yellow) <span class="label__star" aria-hidden="true">*</span></label>
+                        <div class="input-group">
+                            <input class="input is-required" id="kit-date-required" name="kit-date-required" type="date" required>
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-date-optional">Optional</label>
+                        <div class="input-group">
+                            <input class="input is-optional" id="kit-date-optional" name="kit-date-optional" type="date">
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-date-readonly">Read-only (grey + lock)</label>
+                        <div class="input-group">
+                            <input class="input is-required" id="kit-date-readonly" name="kit-date-readonly" type="date" value="2026-10-19" readonly>
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg>
+                        </div>
+                        <p class="hint">Set by the system.</p>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-date-error">Error <span class="label__star" aria-hidden="true">*</span></label>
+                        <div class="input-group">
+                            <input class="input is-required" id="kit-date-error" name="kit-date-error" type="date" value="2026-10-19" required aria-invalid="true" aria-describedby="kit-date-error-error">
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg>
+                        </div>
+                        <p class="field-error" id="kit-date-error-error" role="alert">
+                            <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                            Enter a date
+                        </p>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-date-disabled">Disabled</label>
+                        <div class="input-group">
+                            <input class="input is-optional" id="kit-date-disabled" name="kit-date-disabled" type="date" disabled>
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label class="label" for="kit-date-icon">Trailing icon</label>
+                        <div class="input-group">
+                            <input class="input is-optional" id="kit-date-icon" name="kit-date-icon" type="date">
+                            <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg>
+                        </div>
+                    </div>
+                    </div>
                 </section>
 
                 <section id="c-014-checkbox-radio" class="kit-component" aria-labelledby="c-014-checkbox-radio-title">
                     <h3 id="c-014-checkbox-radio-title">Checkbox / radio <span class="kit-id mono">C-014</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: unchecked, checked, disabled; plain control and big choice-card.</p>
+                    <p>The real <code>&lt;input&gt;</code> stays in the page and is only redrawn, so Tab, Space and arrow keys work. Radios in one group share a <code>name</code>.</p>
+
+                    <h4>Checkbox, plain</h4>
+                    <div class="kit-row">
+                        <label class="choice"><input class="choice__input" type="checkbox" name="kit-checkbox-unchecked"> Unchecked</label>
+                        <label class="choice"><input class="choice__input" type="checkbox" name="kit-checkbox-checked" checked> Checked</label>
+                        <label class="choice"><input class="choice__input" type="checkbox" name="kit-checkbox-disabled" disabled> Disabled</label>
+                        <label class="choice"><input class="choice__input" type="checkbox" name="kit-checkbox-disabled," disabled checked> Disabled, checked</label>
+                        <label class="choice"><input class="choice__input" type="checkbox" name="kit-checkbox-error" aria-invalid="true"> Error</label>
+                    </div>
+
+                    <h4>Radio, plain</h4>
+                    <div class="kit-row">
+                        <label class="choice"><input class="choice__input" type="radio" name="kit-radio-0"> Unchecked</label>
+                        <label class="choice"><input class="choice__input" type="radio" name="kit-radio-1" checked> Checked</label>
+                        <label class="choice"><input class="choice__input" type="radio" name="kit-radio-2" disabled> Disabled</label>
+                        <label class="choice"><input class="choice__input" type="radio" name="kit-radio-3" disabled checked> Disabled, checked</label>
+                        <label class="choice"><input class="choice__input" type="radio" name="kit-radio-4" aria-invalid="true"> Error</label>
+                    </div>
+
+                    <h4>Checkbox, big choice-card</h4>
+                    <div class="kit-row">
+                        <label class="choice choice--card"><input class="choice__input" type="checkbox" name="kit-card-checkbox-unchecked"> Unchecked</label>
+                        <label class="choice choice--card"><input class="choice__input" type="checkbox" name="kit-card-checkbox-checked" checked> Checked</label>
+                        <label class="choice choice--card"><input class="choice__input" type="checkbox" name="kit-card-checkbox-disabled" disabled> Disabled</label>
+                        <label class="choice choice--card"><input class="choice__input" type="checkbox" name="kit-card-checkbox-disabled," disabled checked> Disabled, checked</label>
+                        <label class="choice choice--card"><input class="choice__input" type="checkbox" name="kit-card-checkbox-error" aria-invalid="true"> Error</label>
+                    </div>
+
+                    <h4>Radio, big choice-card</h4>
+                    <div class="kit-row">
+                        <label class="choice choice--card"><input class="choice__input" type="radio" name="kit-card-radio-0"> Unchecked</label>
+                        <label class="choice choice--card"><input class="choice__input" type="radio" name="kit-card-radio-1" checked> Checked</label>
+                        <label class="choice choice--card"><input class="choice__input" type="radio" name="kit-card-radio-2" disabled> Disabled</label>
+                        <label class="choice choice--card"><input class="choice__input" type="radio" name="kit-card-radio-3" disabled checked> Disabled, checked</label>
+                        <label class="choice choice--card"><input class="choice__input" type="radio" name="kit-card-radio-4" aria-invalid="true"> Error</label>
+                    </div>
+
+                    <h4>A group with a label and an error</h4>
+                    <div class="choice-group has-error" role="group" aria-labelledby="kit-group-label">
+                        <span class="label" id="kit-group-label">Item marked nonconforming <span class="label__star" aria-hidden="true">*</span></span>
+                        <div class="choice-group__options">
+                            <label class="choice choice--card"><input class="choice__input" type="radio" name="kit-group" value="yes" aria-describedby="kit-group-error"> Yes</label>
+                            <label class="choice choice--card"><input class="choice__input" type="radio" name="kit-group" value="no" aria-describedby="kit-group-error"> No</label>
+                        </div>
+                        <p class="field-error" id="kit-group-error" role="alert">
+                            <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                            Choose Yes or No
+                        </p>
+                    </div>
                 </section>
 
                 <section id="c-015-label-and-hint" class="kit-component" aria-labelledby="c-015-label-and-hint-title">
                     <h3 id="c-015-label-and-hint-title">Label and hint <span class="kit-id mono">C-015</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/367">UI4 #367</a> adds: label with required star + side note; hint text; inline error message (role=alert).</p>
+                    <p>Three small text parts in <code>css/atoms/label.css</code>: <code>.label</code> (with <code>.label__star</code> and <code>.label__note</code>), <code>.hint</code> and <code>.field-error</code>.</p>
+
+                    <div class="kit-fields">
+                        <div class="form-field">
+                            <label class="label" for="kit-label-plain">Label only</label>
+                            <input class="input" id="kit-label-plain" name="kit-label-plain" type="text">
+                        </div>
+                        <div class="form-field">
+                            <label class="label" for="kit-label-star">Required star <span class="label__star" aria-hidden="true">*</span></label>
+                            <input class="input is-required" id="kit-label-star" name="kit-label-star" type="text" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="label" for="kit-label-note">Quantity defective <span class="label__star" aria-hidden="true">*</span> <span class="label__note">whole numbers only</span></label>
+                            <input class="input is-required" id="kit-label-note" name="kit-label-note" type="text" inputmode="numeric" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="label" for="kit-label-hint">With a hint</label>
+                            <input class="input" id="kit-label-hint" name="kit-label-hint" type="text" aria-describedby="kit-label-hint-text">
+                            <p class="hint" id="kit-label-hint-text">Not applicable to production orders.</p>
+                        </div>
+                        <div class="form-field">
+                            <label class="label" for="kit-label-error">With an error</label>
+                            <input class="input" id="kit-label-error" name="kit-label-error" type="text" aria-invalid="true" aria-describedby="kit-label-error-text">
+                            <p class="field-error" id="kit-label-error-text" role="alert">
+                                <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                                This field is required
+                            </p>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-016-avatar" class="kit-component" aria-labelledby="c-016-avatar-title">

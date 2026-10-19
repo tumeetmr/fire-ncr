@@ -1,0 +1,62 @@
+/* C-015 Label and hint. The text parts of a form field: the label above the
+   control, the hint under it, and the error message that replaces the hint
+   when the value is wrong.
+
+   <label class="label" for="qty">
+       Quantity defective
+       <span class="label__star" aria-hidden="true">*</span>
+       <span class="label__note">whole numbers only</span>
+   </label>
+   <input class="input" id="qty" required aria-describedby="qty-hint">
+   <p class="hint" id="qty-hint">Not applicable to production orders.</p>
+
+   The star is decoration: the input's own required attribute is what screen
+   readers announce. The side note is read as part of the label.
+
+   Inline error: add it after the control, link it with aria-describedby and
+   set aria-invalid="true" on the control. role="alert" makes screen readers
+   read it the moment it appears.
+   <p class="field-error" id="qty-error" role="alert">
+       <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+       Enter a number of 1 or more
+   </p> */
+.label {
+    display: block;
+    color: var(--ink);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+}
+
+.label__star {
+    margin-left: var(--space-1);
+    color: var(--red);
+}
+
+.label__note {
+    margin-left: var(--space-1);
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-normal);
+}
+
+/* .helper-text is the old name */
+.hint,
+.helper-text {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
+
+.field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--red);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+    .field-error > .icon {
+        margin-top: 0.15em;
+    }

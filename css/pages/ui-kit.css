@@ -317,3 +317,10 @@ code {
     border-radius: var(--radius);
     background: var(--navy);
 }
+
+/* Grid of example fields, one per state */
+.kit-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: var(--space-3);
+}

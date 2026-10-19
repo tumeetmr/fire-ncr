@@ -1,0 +1,188 @@
+/* C-010 Text input, C-011 Textarea, C-012 Select, C-013 Date input.
+   These four share one base, so every field looks and behaves the same.
+   Always pair one with a visible <label> (see label.css).
+
+   <label class="label" for="sap">SAP number</label>
+   <input class="input" id="sap" name="sap" type="text">
+   <textarea class="textarea" id="why" name="why" rows="4"></textarea>
+   <select class="select" id="who" name="who">...</select>
+
+   States (the field colours are a business rule from the client):
+   .is-required            yellow, for a field that must be filled in
+   .is-optional            light blue
+   [readonly]              grey with a lock icon; still focusable and readable.
+                           A <select> cannot be readonly, so use
+                           aria-readonly="true" with .is-readonly and keep
+                           only the chosen <option> in it.
+   [aria-invalid="true"]   red border (or .has-error)
+   :disabled               grey and faded; skipped by the keyboard
+
+   Put .is-required, .is-optional or .is-readonly on the control, or on the
+   .form-field around it. Add required (or aria-required) on the control too;
+   the colour is only a hint, the attribute is what screen readers use.
+
+   Trailing icon: wrap the control in .input-group and add an icon after it.
+   The icon is decoration and never gets the click.
+   <div class="input-group">
+       <input class="input" id="date" name="date" type="date">
+       <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg>
+   </div>
+
+   Font size is 16px (--font-size-input) so iOS doesn't zoom in on focus.
+   The focus ring comes from :focus-visible in base.css.
+
+   The lock and the select arrow are inline SVG backgrounds because a
+   background image cannot use the sprite. Their stroke colour is --muted
+   (#5B6B7C) written out, since var() does not work inside a data URI. */
+.input,
+.select,
+.textarea {
+    --field-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B7C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
+    --field-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B7C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius);
+    background-color: var(--field-bg, var(--surface));
+    background-image: var(--field-icon, none);
+    background-repeat: no-repeat;
+    background-position: right var(--space-3) center;
+    background-size: 20px 20px;
+    color: var(--field-fg, var(--ink));
+    font: inherit;
+    font-size: var(--font-size-input);
+    line-height: var(--line-height-base);
+}
+
+.input::placeholder,
+.textarea::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+/* Textarea: grows downward only, never sideways */
+.textarea {
+    min-height: calc(var(--touch-target) * 2);
+    resize: vertical;
+}
+
+/* Select: drop the browser arrow and draw our own */
+.select {
+    --field-icon: var(--field-arrow);
+    appearance: none;
+    padding-right: calc(var(--space-3) * 2 + 20px);
+    cursor: pointer;
+}
+
+/* Date: keep the browser's picker working, but make its own icon invisible
+   and stretch it over the icon slot so a tap there still opens the calendar */
+.input[type="date"] {
+    position: relative;
+}
+
+.input[type="date"]::-webkit-calendar-picker-indicator {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--touch-target);
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* Required: yellow */
+.form-field.is-required,
+.input.is-required,
+.select.is-required,
+.textarea.is-required {
+    --field-bg: var(--field-required);
+}
+
+/* Optional: light blue */
+.form-field.is-optional,
+.input.is-optional,
+.select.is-optional,
+.textarea.is-optional {
+    --field-bg: var(--field-optional);
+}
+
+/* Read-only: grey with a lock. Still focusable so it can be read and copied. */
+.input[readonly],
+.textarea[readonly],
+.select[aria-readonly="true"],
+.input.is-readonly,
+.select.is-readonly,
+.textarea.is-readonly,
+.form-field.is-readonly .input,
+.form-field.is-readonly .select,
+.form-field.is-readonly .textarea {
+    --field-bg: var(--field-readonly);
+    --field-fg: var(--field-readonly-text);
+    --field-icon: var(--field-lock);
+    padding-right: calc(var(--space-3) * 2 + 20px);
+}
+
+.select[aria-readonly="true"],
+.select.is-readonly,
+.form-field.is-readonly .select {
+    cursor: default;
+}
+
+/* Error: red border. The extra inset line makes it thicker without moving
+   the text. Always show the message too (see .field-error in label.css),
+   so colour is never the only clue. */
+.input.has-error,
+.select.has-error,
+.textarea.has-error,
+.form-field.has-error .input,
+.form-field.has-error .select,
+.form-field.has-error .textarea,
+.input[aria-invalid="true"],
+.select[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+    border-color: var(--red);
+    box-shadow: inset 0 0 0 1px var(--red);
+}
+
+/* Disabled: grey and faded. Comes last so it wins over the states above. */
+.input:disabled,
+.select:disabled,
+.textarea:disabled {
+    --field-bg: var(--field-readonly);
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Trailing icon slot */
+.input-group {
+    position: relative;
+}
+
+    .input-group > .input,
+    .input-group > .select {
+        padding-right: calc(var(--space-3) * 2 + 20px);
+    }
+
+.input-group__icon {
+    position: absolute;
+    top: 50%;
+    right: var(--space-3);
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+}
+
+/* A read-only field already shows the lock in the same spot */
+.input-group:has([readonly], .is-readonly) > .input-group__icon {
+    display: none;
+}
+
+/* The date picker overlay is the same spot as the icon, so on a disabled
+   field the icon fades with the field */
+.input-group:has(:disabled) > .input-group__icon {
+    opacity: 0.6;
+}
