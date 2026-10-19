@@ -48,6 +48,7 @@
 @import url("./organisms/stage-summary.css");
 @import url("./organisms/rail-card.css");
 @import url("./organisms/log-table.css");
+@import url("./organisms/modal.css");
 
 /* 4 Templates: e.g. @import url("./templates/form-page.css"); */
 @import url("./templates/app-shell.css");

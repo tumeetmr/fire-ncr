@@ -4,6 +4,7 @@ import { initSegmented, setFilterCount } from "../components/segmented.js";
 import { initSearch } from "../components/search.js";
 import { initTabs } from "../components/tabs.js";
 import { createPagination } from "../components/pagination.js";
+import { initModals, closeModal } from "../components/modal.js";
 import { showToast, showSaveStatus } from "../components/notifications.js";
 import { createTableControls } from "../components/table-controls.js";
 import { buildNcrRow, STAGE_ORDER } from "../components/ncr-log-row.js";
@@ -176,4 +177,10 @@ document.querySelectorAll("[data-kit-log-state]").forEach(button => {
             kitLog.setFilters({ search: "zzzz" });
         } else kitLog.showState(state);
     });
+});
+
+initModals();
+document.querySelector("[data-kit-modal-confirm]").addEventListener("click", () => {
+    closeModal();
+    showResult("kit-modal-result", "NCR closed (demo only, nothing was saved)");
 });

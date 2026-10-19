@@ -1,0 +1,188 @@
+/* C-045 Modal / bottom sheet. A centred dialog from 768px up, a sheet that
+   slides up from the bottom of the screen below that.
+
+   <dialog class="modal" id="confirm-close" aria-labelledby="confirm-close-title" aria-modal="true">
+       <div class="modal__panel">
+           <header class="modal__head">
+               <h2 class="modal__title" id="confirm-close-title">Close this NCR?</h2>
+               <button type="button" class="icon-btn" data-modal-close aria-label="Close dialog">...</button>
+           </header>
+           <div class="modal__body">...</div>
+           <footer class="modal__foot">
+               <button type="button" class="btn btn--secondary" data-modal-close>Cancel</button>
+               <button type="button" class="btn btn--primary">Close NCR</button>
+           </footer>
+       </div>
+   </dialog>
+
+   The panel must be the only child and fill the <dialog>: js/components/modal.js
+   treats a click that lands on the <dialog> itself as a click on the scrim.
+   openModal(dialog, { opener }) opens it, traps focus, closes on Esc, the
+   scrim and [data-modal-close], and locks the page behind it. Put the safe
+   action first in the footer (Cancel) and the main one last.
+   modal__panel--sheet shows the sheet at any window width (UI kit preview). */
+.modal {
+    width: min(560px, calc(100% - 2 * var(--space-3)));
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+}
+
+.modal::backdrop {
+    background: rgb(14 35 56 / 0.55);
+}
+
+/* Lock the page behind the open modal */
+.has-modal {
+    overflow: hidden;
+}
+
+.modal__panel {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 2 * var(--space-4));
+    max-height: calc(100dvh - 2 * var(--space-4));
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+}
+
+.modal__head {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-2);
+}
+
+.modal__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+}
+
+/* Long content scrolls here, the head and the footer stay in view */
+.modal__body {
+    flex: 1 1 auto;
+    padding: var(--space-2) var(--space-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.modal__body > :first-child {
+    margin-top: 0;
+}
+
+.modal__body > :last-child {
+    margin-bottom: 0;
+}
+
+.modal__body > * + * {
+    margin-top: var(--space-3);
+}
+
+.modal__foot {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-top: var(--border-width) solid var(--line);
+}
+
+/* Phones: a sheet pinned to the bottom edge, buttons share the width */
+.modal__panel--sheet {
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.modal__panel--sheet::before {
+    content: "";
+    flex: none;
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    margin-top: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--line-strong);
+}
+
+.modal__panel--sheet .modal__head {
+    padding-top: var(--space-2);
+}
+
+.modal__panel--sheet .modal__foot {
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+}
+
+.modal__panel--sheet .modal__foot > .btn {
+    flex: 1 1 0;
+}
+
+@media (max-width: 767px) {
+    .modal {
+        width: 100%;
+        margin: auto 0 0;
+    }
+
+    .modal__panel {
+        max-height: 85vh;
+        max-height: 85dvh;
+        border-bottom: 0;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .modal__panel::before {
+        content: "";
+        flex: none;
+        align-self: center;
+        width: 36px;
+        height: 4px;
+        margin-top: var(--space-2);
+        border-radius: var(--radius-pill);
+        background: var(--line-strong);
+    }
+
+    .modal__head {
+        padding-top: var(--space-2);
+    }
+
+    .modal__foot {
+        padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .modal__foot > .btn {
+        flex: 1 1 0;
+    }
+
+    .modal[open] .modal__panel {
+        animation: modal-sheet-in 0.2s ease;
+    }
+}
+
+@keyframes modal-sheet-in {
+    from { transform: translateY(100%); }
+}
+
+@media (min-width: 768px) {
+    .modal[open] .modal__panel {
+        animation: modal-in 0.15s ease;
+    }
+}
+
+@keyframes modal-in {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal[open] .modal__panel {
+        animation: none;
+    }
+}
