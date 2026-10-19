@@ -15,6 +15,9 @@
 @import url("./atoms/button.css");
 @import url("./atoms/icon-button.css");
 @import url("./atoms/link.css");
+@import url("./atoms/label.css");
+@import url("./atoms/input.css");
+@import url("./atoms/choice.css");
 
 /* 2 Molecules: e.g. @import url("./molecules/form-field.css"); */
 

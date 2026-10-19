@@ -60,10 +60,11 @@ function showErrors(form, errors) {
             continue;
         }
 
-        const isChoice = wrap.classList.contains("choice-pair");
-        const note = document.createElement(isChoice ? "span" : "small");
+        const isChoice = wrap.classList.contains("choice-group");
+        const note = document.createElement("p");
         note.id = `f-${name}-error`;
-        note.className = isChoice ? "error-message" : "error";
+        note.className = "field-error";
+        note.setAttribute("role", "alert");
         note.dataset.fieldError = "";
         note.textContent = message;
         wrap.classList.add("has-error");
@@ -201,11 +202,30 @@ function stateClass(required, readonly) {
 }
 
 function helpText(id, help) {
-    const small = document.createElement("small");
+    const small = document.createElement("p");
     small.id = id;
-    small.className = "helper-text";
+    small.className = "hint";
     small.textContent = help;
     return small;
+}
+
+// <label class="label"> with the aria-hidden star. The input's own required
+// attribute is what screen readers announce, so the star is only for eyes.
+function buildLabel(text, forId, required) {
+    const lab = document.createElement("label");
+    lab.className = "label";
+    lab.htmlFor = forId;
+    lab.append(text);
+    if (required) lab.append(buildStar());
+    return lab;
+}
+
+function buildStar() {
+    const star = document.createElement("span");
+    star.className = "label__star";
+    star.setAttribute("aria-hidden", "true");
+    star.textContent = "*";
+    return star;
 }
 
 function buildField({ name, label, type = "text", required = false, readonly = false, placeholder = "", help = "" }) {
@@ -215,9 +235,11 @@ function buildField({ name, label, type = "text", required = false, readonly = f
     let input;
     if (type === "textarea") {
         input = document.createElement("textarea");
+        input.className = "textarea";
         input.rows = 4;
     } else {
         input = document.createElement("input");
+        input.className = "input";
         input.type = type;
         if (type === "number") {
             input.min = "1";
@@ -231,11 +253,17 @@ function buildField({ name, label, type = "text", required = false, readonly = f
     if (required) input.required = true;
     if (readonly) input.readOnly = true;
 
-    const lab = document.createElement("label");
-    lab.htmlFor = input.id;
-    lab.textContent = label;
+    const lab = buildLabel(label, input.id, required);
 
-    wrap.append(lab, input);
+    // The calendar icon sits in the trailing slot of the input
+    let control = input;
+    if (type === "date") {
+        control = document.createElement("div");
+        control.className = "input-group";
+        control.append(input, buildCalendarIcon());
+    }
+
+    wrap.append(lab, control);
     if (help) {
         const helpId = `${input.id}-help`;
         input.setAttribute("aria-describedby", helpId);
@@ -244,26 +272,40 @@ function buildField({ name, label, type = "text", required = false, readonly = f
     return wrap;
 }
 
+function buildCalendarIcon() {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "icon icon--md input-group__icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const use = document.createElementNS(NS, "use");
+    use.setAttribute("href", "/assets/icons/sprite.svg#icon-calendar");
+    svg.append(use);
+    return svg;
+}
+
 function buildChoicePair({ name, label, required = false, options, value = "", help = "" }) {
     const wrap = document.createElement("div");
-    wrap.className = `choice-pair ${stateClass(required, false)}`;
+    wrap.className = `choice-group ${stateClass(required, false)}`;
     wrap.dataset.name = name;
     wrap.setAttribute("role", "group");
 
     const title = document.createElement("span");
     title.id = `f-${name}-label`;
-    title.className = "choice-pair-label";
-    title.textContent = label + (required ? " *" : "");
+    title.className = "label";
+    title.append(label);
+    if (required) title.append(buildStar());
     wrap.setAttribute("aria-labelledby", title.id);
 
     const row = document.createElement("div");
-    row.className = "choice-pair-options";
+    row.className = "choice-group__options";
 
     for (const option of options) {
         const lab = document.createElement("label");
-        lab.className = "choice-pair-option";
+        lab.className = "choice choice--card";
 
         const box = document.createElement("input");
+        box.className = "choice__input";
         box.type = "checkbox";
         box.name = name;
         box.value = option.value;
@@ -292,6 +334,8 @@ function syncSupplier(form, supplierPicker) {
     supplierPicker.setDisabled(isWip);
     field.classList.toggle("is-required", !isWip);
     field.classList.toggle("is-readonly", isWip);
+    const star = field.querySelector(".label__star");
+    if (star) star.hidden = isWip;
 }
 
 /* Text box that filters a list as you type (ARIA combobox pattern).
@@ -303,6 +347,7 @@ function buildSearchablePicker({ name, label, required = false, placeholder = ""
     wrap.dataset.pickerName = name;
 
     const search = document.createElement("input");
+    search.className = "input";
     search.type = "text";
     search.id = `f-${name}`;
     search.autocomplete = "off";
@@ -326,9 +371,7 @@ function buildSearchablePicker({ name, label, required = false, placeholder = ""
     list.setAttribute("role", "listbox");
     list.hidden = true;
 
-    const lab = document.createElement("label");
-    lab.htmlFor = search.id;
-    lab.textContent = label;
+    const lab = buildLabel(label, search.id, required);
 
     wrap.append(lab, search, hidden, list);
     if (help) {
