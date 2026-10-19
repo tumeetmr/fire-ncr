@@ -1497,12 +1497,136 @@
 
                 <section id="c-025-collapsible-details" class="kit-component" aria-labelledby="c-025-collapsible-details-title">
                     <h3 id="c-025-collapsible-details-title">Collapsible (details) <span class="kit-id mono">C-025</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/371">UI8 #371</a> adds: completed-stage summary row with chevron + chip; mobile context section.</p>
+                    <p>Native <code>&lt;details&gt;</code> in <code>css/molecules/collapsible.css</code>, so Enter and Space open and close it with no JavaScript. The chevron points right when closed and turns down when open.</p>
+
+                    <h4>Completed stage (closed and open)</h4>
+                    <div class="kit-demo">
+                        <details class="collapsible">
+                            <summary class="collapsible__summary">
+                                <svg class="icon collapsible__chevron" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                <span class="collapsible__title">1 / Quality Representative</span>
+                                <span class="chip chip--green">Done</span>
+                            </summary>
+                            <div class="collapsible__body">The completed stage's fields go here.</div>
+                        </details>
+                        <details class="collapsible" open>
+                            <summary class="collapsible__summary">
+                                <svg class="icon collapsible__chevron" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                <span class="collapsible__title">2 / Engineering</span>
+                                <span class="chip chip--green">Done</span>
+                            </summary>
+                            <div class="collapsible__body">The completed stage's fields go here.</div>
+                        </details>
+                    </div>
+
+                    <h4>Mobile context section</h4>
+                    <div class="kit-demo">
+                        <details class="collapsible collapsible--context">
+                            <summary class="collapsible__summary">
+                                <svg class="icon collapsible__chevron" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                <span class="collapsible__title">NCR context</span>
+                            </summary>
+                            <div class="collapsible__body">Supplier, item and quantities go here.</div>
+                        </details>
+                    </div>
                 </section>
 
                 <section id="c-026-stage-stepper" class="kit-component" aria-labelledby="c-026-stage-stepper-title">
                     <h3 id="c-026-stage-stepper-title">Stage stepper <span class="kit-id mono">C-026</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/371">UI8 #371</a> adds: horizontal cards (desktop), compact pills (mobile); done, active, locked.</p>
+                    <p>An ordered list in <code>css/molecules/stepper.css</code> that uses the stage number atom. Compact pills on phones, a row of cards from 700px (resize the window to see both). The active step has <code>aria-current="step"</code>; locked and skipped steps say so in text.</p>
+
+                    <h4>Active at Operations</h4>
+                    <div class="kit-demo">
+                        <ol class="stepper" aria-label="NCR progress, at Operations">
+                                <li class="stepper__step stepper__step--done">
+                                    <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                    <span class="stepper__name">Quality</span>
+                                    <span class="stepper__state">Done</span>
+                                </li>
+                                <li class="stepper__step stepper__step--done">
+                                    <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                    <span class="stepper__name">Engineering</span>
+                                    <span class="stepper__state">Done</span>
+                                </li>
+                                <li class="stepper__step stepper__step--active" aria-current="step">
+                                    <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
+                                    <span class="stepper__name">Operations</span>
+                                    <span class="stepper__state">Current</span>
+                                </li>
+                                <li class="stepper__step stepper__step--locked">
+                                    <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
+                                    <span class="stepper__name">Procurement</span>
+                                    <span class="stepper__state">Locked</span>
+                                </li>
+                                <li class="stepper__step stepper__step--locked">
+                                    <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
+                                    <span class="stepper__name">Quality Close-out</span>
+                                    <span class="stepper__state">Locked</span>
+                                </li>
+                        </ol>
+                    </div>
+
+                    <h4>Engineering not required (skipped)</h4>
+                    <div class="kit-demo">
+                        <ol class="stepper" aria-label="NCR progress, Engineering not required">
+                                <li class="stepper__step stepper__step--done">
+                                    <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                    <span class="stepper__name">Quality</span>
+                                    <span class="stepper__state">Done</span>
+                                </li>
+                                <li class="stepper__step stepper__step--skipped">
+                                    <span class="stage-num stage-num--skipped" aria-hidden="true">–</span>
+                                    <span class="stepper__name">Engineering</span>
+                                    <span class="stepper__state">Not required</span>
+                                </li>
+                                <li class="stepper__step stepper__step--active" aria-current="step">
+                                    <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
+                                    <span class="stepper__name">Operations</span>
+                                    <span class="stepper__state">Current</span>
+                                </li>
+                                <li class="stepper__step stepper__step--locked">
+                                    <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
+                                    <span class="stepper__name">Procurement</span>
+                                    <span class="stepper__state">Locked</span>
+                                </li>
+                                <li class="stepper__step stepper__step--locked">
+                                    <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
+                                    <span class="stepper__name">Quality Close-out</span>
+                                    <span class="stepper__state">Locked</span>
+                                </li>
+                        </ol>
+                    </div>
+
+                    <h4>Closed (every step done)</h4>
+                    <div class="kit-demo">
+                        <ol class="stepper" aria-label="NCR progress, closed">
+                                <li class="stepper__step stepper__step--done">
+                                    <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                    <span class="stepper__name">Quality</span>
+                                    <span class="stepper__state">Done</span>
+                                </li>
+                                <li class="stepper__step stepper__step--done">
+                                    <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                    <span class="stepper__name">Engineering</span>
+                                    <span class="stepper__state">Done</span>
+                                </li>
+                                <li class="stepper__step stepper__step--done">
+                                    <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                    <span class="stepper__name">Operations</span>
+                                    <span class="stepper__state">Done</span>
+                                </li>
+                                <li class="stepper__step stepper__step--done">
+                                    <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                    <span class="stepper__name">Procurement</span>
+                                    <span class="stepper__state">Done</span>
+                                </li>
+                                <li class="stepper__step stepper__step--done">
+                                    <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                    <span class="stepper__name">Quality Close-out</span>
+                                    <span class="stepper__state">Done</span>
+                                </li>
+                        </ol>
+                    </div>
                 </section>
 
                 <section id="c-027-tabs" class="kit-component" aria-labelledby="c-027-tabs-title">
@@ -1575,7 +1699,37 @@
 
                 <section id="c-031-stat-card" class="kit-component" aria-labelledby="c-031-stat-card-title">
                     <h3 id="c-031-stat-card-title">Stat card <span class="kit-id mono">C-031</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/371">UI8 #371</a> adds: number + label.</p>
+                    <p>One number and what it counts, in <code>css/molecules/stat-card.css</code>. The label is first in the HTML so a screen reader says what the number is; it shows under the number. A stage modifier adds the coloured bar.</p>
+
+                    <h4>Plain and with a stage bar</h4>
+                    <div class="kit-demo">
+                        <div class="kit-row">
+                            <div class="stat-card">
+                                <h4 class="stat-card__label">Active NCRs</h4>
+                                <p class="stat-card__value">24</p>
+                            </div>
+                            <div class="stat-card stat-card--quality">
+                                <h4 class="stat-card__label">With Quality</h4>
+                                <p class="stat-card__value">6</p>
+                            </div>
+                            <div class="stat-card stat-card--engineering">
+                                <h4 class="stat-card__label">With Engineering</h4>
+                                <p class="stat-card__value">7</p>
+                            </div>
+                            <div class="stat-card stat-card--operations">
+                                <h4 class="stat-card__label">With Operations</h4>
+                                <p class="stat-card__value">5</p>
+                            </div>
+                            <div class="stat-card stat-card--procurement">
+                                <h4 class="stat-card__label">With Procurement</h4>
+                                <p class="stat-card__value">6</p>
+                            </div>
+                            <div class="stat-card stat-card--closed">
+                                <h4 class="stat-card__label">Closed</h4>
+                                <p class="stat-card__value">—</p>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-032-table-row-cell-types" class="kit-component" aria-labelledby="c-032-table-row-cell-types-title">
@@ -1585,7 +1739,23 @@
 
                 <section id="c-033-audit-signature-row" class="kit-component" aria-labelledby="c-033-audit-signature-row-title">
                     <h3 id="c-033-audit-signature-row-title">Audit signature row <span class="kit-id mono">C-033</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/371">UI8 #371</a> adds: name, role/ID, date, short hash.</p>
+                    <p>Who signed, in what role, when, and a short hash, in <code>css/molecules/signature-row.css</code>. The date is a <code>&lt;time datetime&gt;</code> and the hash is mono.</p>
+
+                    <h4>Row</h4>
+                    <div class="kit-demo">
+                        <div class="signature-row">
+                            <span class="signature-row__name">Jordan Lee</span>
+                            <span class="signature-row__role">Quality Representative · U-1042</span>
+                            <time class="signature-row__date" datetime="2026-10-14T09:30">Oct 14, 2026, 9:30 AM</time>
+                            <span class="signature-row__hash"><span class="sr-only">Hash</span> <code class="mono">a3f9c2e1</code></span>
+                        </div>
+                        <div class="signature-row">
+                            <span class="signature-row__name">Sam Patel</span>
+                            <span class="signature-row__role">Engineer · U-2017</span>
+                            <time class="signature-row__date" datetime="2026-10-15T14:05">Oct 15, 2026, 2:05 PM</time>
+                            <span class="signature-row__hash"><span class="sr-only">Hash</span> <code class="mono">7be10d4c</code></span>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-034-toast-inline-save-status" class="kit-component" aria-labelledby="c-034-toast-inline-save-status-title">

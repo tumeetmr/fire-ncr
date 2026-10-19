@@ -32,6 +32,10 @@
 @import url("./molecules/search.css");
 @import url("./molecules/tabs.css");
 @import url("./molecules/pagination.css");
+@import url("./molecules/stepper.css");
+@import url("./molecules/collapsible.css");
+@import url("./molecules/stat-card.css");
+@import url("./molecules/signature-row.css");
 
 /* 3 Organisms: e.g. @import url("./organisms/data-table.css"); */
 

@@ -41,74 +41,9 @@ nav[aria-label="Breadcrumb"] {
     font-size: var(--font-size-sm);
 }
 
-/* Stage tracker. Phones first: the five steps run down the page. */
+/* Stage tracker: the stepper molecule (css/molecules/stepper.css) */
 #stage-tracker {
     margin-bottom: var(--space-4);
-}
-
-.stage-tracker {
-    --marker-size: 32px; /* matches the stage number atom */
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-/* Marker in the first column, name and state stacked beside it */
-.stage {
-    position: relative;
-    display: grid;
-    grid-template-columns: var(--marker-size) 1fr;
-    column-gap: var(--space-2);
-    padding-bottom: var(--space-3);
-}
-
-    .stage:last-child {
-        padding-bottom: 0;
-    }
-
-    /* The line joining this step to the next one */
-    .stage:not(:last-child)::after {
-        content: "";
-        position: absolute;
-        top: var(--marker-size);
-        bottom: 0;
-        left: calc(var(--marker-size) / 2 - 1px);
-        width: 2px;
-        background: var(--border);
-    }
-
-    .stage.stage-done:not(:last-child)::after {
-        background: var(--green);
-    }
-
-/* The circle is the stage number atom (css/atoms/stage-number.css) */
-.stage .stage-num {
-    grid-row: span 2;
-}
-
-.stage-name {
-    align-self: end;
-}
-
-.stage-state {
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-}
-
-.stage-current .stage-name,
-.stage-current .stage-state {
-    color: var(--text);
-    font-weight: var(--font-weight-bold);
-}
-
-/* Upcoming: locked circle and muted name */
-.stage-upcoming .stage-name {
-    color: var(--text-muted);
-}
-
-/* Skipped: dashed circle, and the words "Not required" */
-.stage-skipped .stage-name {
-    color: var(--text-muted);
 }
 
 /* Wider screens: title on the left, status and actions on the right */
@@ -135,33 +70,6 @@ nav[aria-label="Breadcrumb"] {
     #close-help {
         text-align: right;
     }
-
-    /* The steps sit in a row, each one centred under its marker */
-    .stage-tracker {
-        display: flex;
-    }
-
-    .stage {
-        flex: 1;
-        grid-template-columns: 1fr;
-        justify-items: center;
-        row-gap: var(--space-1);
-        padding: 0 var(--space-1);
-        text-align: center;
-    }
-
-        .stage .stage-num {
-            grid-row: auto;
-        }
-
-        /* The joining line runs across, from this marker to the next */
-        .stage:not(:last-child)::after {
-            top: calc(var(--marker-size) / 2 - 1px);
-            bottom: auto;
-            left: calc(50% + var(--marker-size) / 2);
-            width: calc(100% - var(--marker-size));
-            height: 2px;
-        }
 }
 
 /* History section: add space above it to separate it from the quality information */

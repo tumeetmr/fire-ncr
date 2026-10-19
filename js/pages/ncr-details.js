@@ -31,8 +31,16 @@ const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality 
 const STATE_TEXT = {
     done: "Done",
     current: "Current",
-    upcoming: "Upcoming",
+    upcoming: "Locked",
     skipped: "Not required"
+};
+
+// The stepper modifier for each state
+const STEP_CLASS = {
+    done: "stepper__step--done",
+    current: "stepper__step--active",
+    upcoming: "stepper__step--locked",
+    skipped: "stepper__step--skipped"
 };
 
 // The stage number atom modifier for each state ({n} is the step number)
@@ -92,18 +100,17 @@ function stageState(ncr, index) {
     return index < currentIndex ? "done" : "current";
 }
 
-// Build the five-step tracker inside #stage-tracker
+// Build the five-step stepper inside #stage-tracker
 function showStageTracker(ncr) {
     const list = document.createElement("ol");
-    list.className = "stage-tracker";
+    list.className = "stepper";
+    list.setAttribute("aria-label", "NCR progress");
 
     STAGES.forEach((stage, index) => {
         const state = stageState(ncr, index);
         const item = document.createElement("li");
 
-        // Class names like stage-close-out pick the section colour in the CSS
-        const slug = stage === "Quality Close-out" ? "close-out" : stage.toLowerCase();
-        item.className = `stage stage-${slug} stage-${state}`;
+        item.className = `stepper__step ${STEP_CLASS[state]}`;
         if (state === "current") item.setAttribute("aria-current", "step");
 
         // The stage number atom: green tick when done, grey lock when upcoming,
@@ -119,11 +126,11 @@ function showStageTracker(ncr) {
         }
 
         const name = document.createElement("span");
-        name.className = "stage-name";
+        name.className = "stepper__name";
         name.textContent = stage;
 
         const stateLabel = document.createElement("span");
-        stateLabel.className = "stage-state";
+        stateLabel.className = "stepper__state";
         stateLabel.textContent = STATE_TEXT[state];
 
         item.append(marker, name, stateLabel);

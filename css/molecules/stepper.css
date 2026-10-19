@@ -1,0 +1,124 @@
+/* C-026 Stage stepper. Where an NCR is in the workflow. An ordered list, one
+   step each, using the stage number atom. The active step has
+   aria-current="step", and every step says its state in words (Done, Current,
+   Locked, Not required), so colour is never the only signal.
+
+   Phones: compact pills that wrap. From 700px: a row of cards.
+
+   <ol class="stepper" aria-label="NCR progress">
+       <li class="stepper__step stepper__step--done">
+           <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+           <span class="stepper__name">Quality</span>
+           <span class="stepper__state">Done</span>
+       </li>
+       <li class="stepper__step stepper__step--active" aria-current="step">
+           <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
+           <span class="stepper__name">Engineering</span>
+           <span class="stepper__state">Current</span>
+       </li>
+       <li class="stepper__step stepper__step--locked">...</li>
+       <li class="stepper__step stepper__step--skipped">...</li>
+   </ol> */
+.stepper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Pill */
+.stepper__step {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--font-size-base);
+}
+
+.stepper__step .stage-num {
+    --stage-num-size: 24px;
+    font-size: var(--font-size-sm);
+}
+
+/* The words stay for screen readers; the pill only has room for the name */
+.stepper__state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.stepper__step--active {
+    border: 2px solid var(--blue-strong);
+    background: var(--soft);
+    font-weight: var(--font-weight-bold);
+}
+
+.stepper__step--locked {
+    border-color: var(--line);
+    background: var(--field-readonly);
+    color: var(--field-readonly-text);
+}
+
+.stepper__step--skipped {
+    border-style: dashed;
+    border-color: var(--muted);
+    color: var(--muted);
+}
+
+/* Card */
+@media (min-width: 700px) {
+    .stepper {
+        flex-wrap: nowrap;
+        gap: var(--space-3);
+    }
+
+    .stepper__step {
+        position: relative;
+        flex: 1;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: var(--space-1);
+        min-width: 0;
+        padding: var(--space-3) var(--space-2);
+        border-radius: var(--radius);
+        text-align: center;
+    }
+
+    .stepper__step .stage-num {
+        --stage-num-size: 32px;
+        font-size: var(--font-size-base);
+    }
+
+    .stepper__name {
+        margin-top: var(--space-1);
+    }
+
+    .stepper__state {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        color: var(--muted);
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-normal);
+    }
+
+    .stepper__step--active .stepper__state {
+        color: var(--blue-strong);
+        font-weight: var(--font-weight-bold);
+    }
+
+    .stepper__step--done .stepper__state {
+        color: var(--green);
+    }
+}

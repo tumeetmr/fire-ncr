@@ -1,0 +1,71 @@
+/* C-031 Stat card. One number and what it counts. The label comes first in the
+   HTML so a screen reader says what the number is, then the number; it shows
+   under the number. Add a stage modifier for the coloured bar on top.
+
+   <div class="stat-card stat-card--engineering">
+       <h3 class="stat-card__label">With Engineering</h3>
+       <p class="stat-card__value">7</p>
+   </div>
+
+   Stage modifiers: stat-card--quality, --engineering, --operations,
+   --procurement, --closed. */
+.stat-card {
+    --stat-accent: transparent;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.stat-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--accent-width);
+    background: var(--stat-accent);
+}
+
+.stat-card__label {
+    order: 2;
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-normal);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.stat-card__value {
+    order: 1;
+    margin: 0 0 var(--space-1);
+    color: var(--ink);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-card--quality {
+    --stat-accent: var(--stage-q);
+}
+
+.stat-card--engineering {
+    --stat-accent: var(--stage-e);
+}
+
+.stat-card--operations {
+    --stat-accent: var(--stage-o);
+}
+
+.stat-card--procurement {
+    --stat-accent: var(--stage-p);
+}
+
+.stat-card--closed {
+    --stat-accent: var(--stage-c);
+}
