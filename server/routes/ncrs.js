@@ -28,6 +28,8 @@ function rowExists(table, id, extra = "") {
   return Boolean(db.prepare(`SELECT 1 FROM ${table} WHERE Id = ? ${extra}`).get(Number(id)));
 }
 
+// Keep in step with js/utils/validation.js (the browser copy of these checks, minus the
+// database ones) and server/lib/validation.js.
 // Every quality check from docs/api-contract.md. data is what gets checked (saved values plus
 // what was sent); sent is only what the browser sent, because saved bits come back as 1/0.
 function qualityErrors(data, sent = data) {
