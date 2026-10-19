@@ -234,6 +234,13 @@ code {
     margin: 0 0 var(--space-3);
 }
 
+/* Live result line under an interactive demo */
+.kit-note {
+    margin: var(--space-2) 0 0;
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
+
 /* Grey boxes standing in for real content in the layout demos */
 .kit-box {
     padding: var(--space-3);

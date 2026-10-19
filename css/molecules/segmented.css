@@ -1,0 +1,133 @@
+/* C-022 Segmented filter and filter chips. Both are groups of toggle buttons
+   that use aria-pressed; js/components/segmented.js keeps them in step.
+
+   Segmented filter: pick exactly one (My queue / All active / Closed).
+   <div class="segmented" role="group" aria-label="Show NCRs" data-segmented>
+       <button type="button" class="segmented__btn" aria-pressed="true">
+           My queue <span class="segmented__count">4</span>
+       </button>
+       <button type="button" class="segmented__btn" aria-pressed="false">
+           All active <span class="segmented__count">18</span>
+       </button>
+   </div>
+
+   Filter chips: pick any number (Photos / Documents / Video).
+   <div class="filter-chips" role="group" aria-label="File type" data-filter-chips>
+       <button type="button" class="filter-chip" aria-pressed="false">
+           Photos <span class="filter-chip__count">12</span>
+       </button>
+   </div>
+
+   Give each button a data-value to read it back in the change event.
+   Keyboard: Tab to each button, Space or Enter toggles it. The count is part
+   of the button's name, so a screen reader reads "My queue 4, pressed". */
+.segmented {
+    display: inline-flex;
+    max-width: 100%;
+    padding: 2px;
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.segmented__btn {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: calc(var(--touch-target) - 6px);
+    padding: var(--space-1) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--navy);
+    font: inherit;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+    .segmented__btn:hover {
+        background: var(--row-hover);
+    }
+
+    .segmented__btn[aria-pressed="true"] {
+        background: var(--navy);
+        color: var(--on-navy);
+    }
+
+    .segmented__btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+.segmented__count,
+.filter-chip__count {
+    min-width: 1.5em;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--soft);
+    color: var(--blue-strong);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-base);
+    text-align: center;
+}
+
+.segmented__btn[aria-pressed="true"] .segmented__count {
+    background: rgb(255 255 255 / 0.2);
+    color: var(--on-navy);
+}
+
+.filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--navy);
+    font: inherit;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+    .filter-chip:hover {
+        background: var(--row-hover);
+    }
+
+    .filter-chip[aria-pressed="true"] {
+        border-color: var(--blue-strong);
+        background: var(--soft);
+        color: var(--blue-strong);
+    }
+
+    .filter-chip[aria-pressed="true"] .filter-chip__count {
+        background: var(--blue-strong);
+        color: var(--on-navy);
+    }
+
+    .filter-chip:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+/* On a phone the segmented filter takes the full row */
+@media (max-width: 480px) {
+    .segmented {
+        display: flex;
+    }
+}

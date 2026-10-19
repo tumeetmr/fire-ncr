@@ -1,0 +1,123 @@
+/* C-027 Tabs. The WAI-ARIA tab pattern: a tablist of tabs, each controlling
+   one tabpanel. Underlined on desktop; opt in to a bottom tab bar on mobile.
+
+   <div class="tabs" data-tabs>
+       <div class="tabs__list" role="tablist" aria-label="NCR sections">
+           <button type="button" class="tabs__tab" role="tab" id="tab-form" aria-controls="panel-form" aria-selected="true">Form</button>
+           <button type="button" class="tabs__tab" role="tab" id="tab-files" aria-controls="panel-files" aria-selected="false" tabindex="-1">Files</button>
+       </div>
+       <div class="tabs__panel" role="tabpanel" id="panel-form" aria-labelledby="tab-form" tabindex="0">...</div>
+       <div class="tabs__panel" role="tabpanel" id="panel-files" aria-labelledby="tab-files" tabindex="0" hidden>...</div>
+   </div>
+
+   Modifiers:
+   .tabs--mobile-bar   below 1024px the list becomes a bar fixed to the
+                       bottom of the screen (use on one tabs set per page)
+   .tabs--bar          always the bar look, but in the page flow (UI kit
+                       preview, or a bar inside a card)
+
+   Keyboard (js/components/tabs.js): Tab enters the list on the selected tab,
+   Left/Right move and select (wrapping), Home/End jump to the first/last,
+   Tab again moves into the panel. */
+.tabs__list {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    border-bottom: var(--border-width) solid var(--line-strong);
+}
+
+.tabs__tab {
+    position: relative;
+    flex: none;
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+    /* The underline sits on the list's own border line */
+    .tabs__tab::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: -1px;
+        left: 0;
+        height: 3px;
+        background: transparent;
+    }
+
+    .tabs__tab:hover {
+        color: var(--navy);
+    }
+
+    .tabs__tab[aria-selected="true"] {
+        color: var(--navy);
+        font-weight: var(--font-weight-bold);
+    }
+
+        .tabs__tab[aria-selected="true"]::after {
+            background: var(--blue-strong);
+        }
+
+.tabs__panel {
+    padding-top: var(--space-3);
+}
+
+    .tabs__panel[hidden] {
+        display: none;
+    }
+
+/* Bottom tab bar: equal-width tabs, the selected one marked on top */
+.tabs--bar .tabs__list {
+    gap: 0;
+    border-top: var(--border-width) solid var(--line-strong);
+    border-bottom: 0;
+    background: var(--surface);
+}
+
+.tabs--bar .tabs__tab {
+    flex: 1 1 0;
+    padding-inline: var(--space-1);
+    text-align: center;
+}
+
+    .tabs--bar .tabs__tab::after {
+        top: -1px;
+        bottom: auto;
+    }
+
+@media (max-width: 1023px) {
+    .tabs--mobile-bar .tabs__list {
+        position: fixed;
+        z-index: 20;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        gap: 0;
+        border-top: var(--border-width) solid var(--line-strong);
+        border-bottom: 0;
+        background: var(--surface);
+    }
+
+    .tabs--mobile-bar .tabs__tab {
+        flex: 1 1 0;
+        padding-inline: var(--space-1);
+        text-align: center;
+    }
+
+        .tabs--mobile-bar .tabs__tab::after {
+            top: -1px;
+            bottom: auto;
+        }
+
+    /* Keep the last of the panel clear of the fixed bar */
+    .tabs--mobile-bar .tabs__panel {
+        padding-bottom: calc(var(--touch-target) + var(--space-3));
+    }
+}

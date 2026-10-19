@@ -1401,12 +1401,62 @@
 
                 <section id="c-022-segmented-filter-and-filter-chips" class="kit-component" aria-labelledby="c-022-segmented-filter-and-filter-chips-title">
                     <h3 id="c-022-segmented-filter-and-filter-chips-title">Segmented filter and filter chips <span class="kit-id mono">C-022</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/370">UI7 #370</a> adds: My queue / All active / Closed; Photos / Documents / Video; with counts.</p>
+                    <p>Groups of toggle buttons in <code>css/molecules/segmented.css</code>, using <code>aria-pressed</code>. <code>js/components/segmented.js</code> fires a <code>filterchange</code> event. Tab to each button, Space or Enter presses it. The counts are read as part of the button name.</p>
+
+                    <h4>Segmented filter (pick one) with counts</h4>
+                    <div class="kit-demo">
+                        <div class="segmented" id="kit-queue" role="group" aria-label="Show NCRs" data-segmented>
+                            <button type="button" class="segmented__btn" data-value="mine" aria-pressed="true">My queue <span class="segmented__count">0</span></button>
+                            <button type="button" class="segmented__btn" data-value="active" aria-pressed="false">All active <span class="segmented__count">0</span></button>
+                            <button type="button" class="segmented__btn" data-value="closed" aria-pressed="false">Closed <span class="segmented__count">0</span></button>
+                        </div>
+                        <p class="kit-note" id="kit-queue-result" aria-live="polite">Showing: mine</p>
+                    </div>
+
+                    <h4>Segmented filter, one button disabled</h4>
+                    <div class="kit-demo">
+                        <div class="segmented" role="group" aria-label="Show NCRs (disabled example)" data-segmented>
+                            <button type="button" class="segmented__btn" data-value="mine" aria-pressed="true">My queue <span class="segmented__count">4</span></button>
+                            <button type="button" class="segmented__btn" data-value="closed" aria-pressed="false" disabled>Closed <span class="segmented__count">0</span></button>
+                        </div>
+                    </div>
+
+                    <h4>Filter chips (pick any) with counts</h4>
+                    <div class="kit-demo">
+                        <div class="filter-chips" id="kit-types" role="group" aria-label="File type" data-filter-chips>
+                            <button type="button" class="filter-chip" data-value="photos" aria-pressed="true">Photos <span class="filter-chip__count">12</span></button>
+                            <button type="button" class="filter-chip" data-value="documents" aria-pressed="false">Documents <span class="filter-chip__count">5</span></button>
+                            <button type="button" class="filter-chip" data-value="video" aria-pressed="false">Video <span class="filter-chip__count">2</span></button>
+                        </div>
+                        <p class="kit-note" id="kit-types-result" aria-live="polite">Showing: everything</p>
+                    </div>
                 </section>
 
                 <section id="c-023-search-bar" class="kit-component" aria-labelledby="c-023-search-bar-title">
                     <h3 id="c-023-search-bar-title">Search bar <span class="kit-id mono">C-023</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/370">UI7 #370</a> adds: header version with placeholder; table-toolbar version.</p>
+                    <p>A <code>&lt;form role="search"&gt;</code> in <code>css/molecules/search.css</code> with a labelled input (the label is <code>.sr-only</code>), a search icon and a clear button. <code>js/components/search.js</code> shows the clear button when there is text. Enter searches; Escape or the clear button clears.</p>
+
+                    <h4>Header version</h4>
+                    <div class="kit-demo">
+                        <form class="search" role="search" data-search data-kit-search="kit-search-header-result">
+                            <label class="sr-only" for="kit-search-header">Search NCRs</label>
+                            <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                            <input class="search__input" id="kit-search-header" type="search" name="q" placeholder="Search NCRs" autocomplete="off">
+                            <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                        </form>
+                        <p class="kit-note" id="kit-search-header-result" aria-live="polite"></p>
+                    </div>
+
+                    <h4>Table-toolbar version (with text already in it)</h4>
+                    <div class="kit-demo">
+                        <form class="search search--toolbar" role="search" data-search data-kit-search="kit-search-toolbar-result">
+                            <label class="sr-only" for="kit-search-toolbar">Search suppliers</label>
+                            <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                            <input class="search__input" id="kit-search-toolbar" type="search" name="q" placeholder="Search by supplier name or NCR number" value="Acme" autocomplete="off">
+                            <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                        </form>
+                        <p class="kit-note" id="kit-search-toolbar-result" aria-live="polite"></p>
+                    </div>
                 </section>
 
                 <section id="c-024-notice-callout" class="kit-component" aria-labelledby="c-024-notice-callout-title">
@@ -1457,7 +1507,40 @@
 
                 <section id="c-027-tabs" class="kit-component" aria-labelledby="c-027-tabs-title">
                     <h3 id="c-027-tabs-title">Tabs <span class="kit-id mono">C-027</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/370">UI7 #370</a> adds: Form / Files / Activity / Report; underlined (desktop), bottom tab bar (mobile).</p>
+                    <p>The WAI-ARIA tab pattern in <code>css/molecules/tabs.css</code> and <code>js/components/tabs.js</code>. Tab enters the list on the selected tab; Left / Right move and select (wrapping); Home / End jump to the ends; Tab again moves into the panel.</p>
+
+                    <h4>Underlined (desktop)</h4>
+                    <div class="kit-demo">
+                        <div class="tabs" data-tabs>
+                            <div class="tabs__list" role="tablist" aria-label="NCR sections">
+                                <button type="button" class="tabs__tab" role="tab" id="kit-tab-form" aria-controls="kit-panel-form" aria-selected="true">Form</button>
+                                <button type="button" class="tabs__tab" role="tab" id="kit-tab-files" aria-controls="kit-panel-files" aria-selected="false" tabindex="-1">Files</button>
+                                <button type="button" class="tabs__tab" role="tab" id="kit-tab-activity" aria-controls="kit-panel-activity" aria-selected="false" tabindex="-1">Activity</button>
+                                <button type="button" class="tabs__tab" role="tab" id="kit-tab-report" aria-controls="kit-panel-report" aria-selected="false" tabindex="-1">Report</button>
+                            </div>
+                            <div class="tabs__panel" role="tabpanel" id="kit-panel-form" aria-labelledby="kit-tab-form" tabindex="0">The NCR form fields go here.</div>
+                            <div class="tabs__panel" role="tabpanel" id="kit-panel-files" aria-labelledby="kit-tab-files" tabindex="0" hidden>Photos, documents and video go here.</div>
+                            <div class="tabs__panel" role="tabpanel" id="kit-panel-activity" aria-labelledby="kit-tab-activity" tabindex="0" hidden>The audit trail goes here.</div>
+                            <div class="tabs__panel" role="tabpanel" id="kit-panel-report" aria-labelledby="kit-tab-report" tabindex="0" hidden>The printable report goes here.</div>
+                        </div>
+                    </div>
+
+                    <h4>Bottom tab bar (mobile look, shown in the page flow)</h4>
+                    <p>On a real page add <code>tabs--mobile-bar</code> instead: below 1024px the list is fixed to the bottom of the screen. Here <code>tabs--bar</code> shows the same look without fixing it.</p>
+                    <div class="kit-demo">
+                        <div class="tabs tabs--bar" data-tabs>
+                            <div class="tabs__panel" role="tabpanel" id="kit-bar-panel-form" aria-labelledby="kit-bar-tab-form" tabindex="0">The NCR form fields go here.</div>
+                            <div class="tabs__panel" role="tabpanel" id="kit-bar-panel-files" aria-labelledby="kit-bar-tab-files" tabindex="0" hidden>Photos, documents and video go here.</div>
+                            <div class="tabs__panel" role="tabpanel" id="kit-bar-panel-activity" aria-labelledby="kit-bar-tab-activity" tabindex="0" hidden>The audit trail goes here.</div>
+                            <div class="tabs__panel" role="tabpanel" id="kit-bar-panel-report" aria-labelledby="kit-bar-tab-report" tabindex="0" hidden>The printable report goes here.</div>
+                            <div class="tabs__list" role="tablist" aria-label="NCR sections (bar)">
+                                <button type="button" class="tabs__tab" role="tab" id="kit-bar-tab-form" aria-controls="kit-bar-panel-form" aria-selected="true">Form</button>
+                                <button type="button" class="tabs__tab" role="tab" id="kit-bar-tab-files" aria-controls="kit-bar-panel-files" aria-selected="false" tabindex="-1">Files</button>
+                                <button type="button" class="tabs__tab" role="tab" id="kit-bar-tab-activity" aria-controls="kit-bar-panel-activity" aria-selected="false" tabindex="-1">Activity</button>
+                                <button type="button" class="tabs__tab" role="tab" id="kit-bar-tab-report" aria-controls="kit-bar-panel-report" aria-selected="false" tabindex="-1">Report</button>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-028-file-row" class="kit-component" aria-labelledby="c-028-file-row-title">
@@ -1472,7 +1555,22 @@
 
                 <section id="c-030-pagination" class="kit-component" aria-labelledby="c-030-pagination-title">
                     <h3 id="c-030-pagination-title">Pagination <span class="kit-id mono">C-030</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/370">UI7 #370</a> adds: previous, next, page buttons, &#x27;Showing x to y of z&#x27;.</p>
+                    <p><code>createPagination(container, { page, pageSize, total }, onChange)</code> in <code>js/components/pagination.js</code>, styled by <code>css/molecules/pagination.css</code>. The current page has <code>aria-current="page"</code>; previous and next disable at the ends. Call <code>.update({ page, total })</code> when the data changes.</p>
+
+                    <h4>47 results, 10 per page</h4>
+                    <div class="kit-demo">
+                        <div id="kit-pager"></div>
+                        <p class="kit-note" id="kit-pager-result" aria-live="polite"></p>
+                    </div>
+
+                    <h4>240 results, starting in the middle (gaps shown)</h4>
+                    <div class="kit-demo"><div id="kit-pager-long"></div></div>
+
+                    <h4>Only one page</h4>
+                    <div class="kit-demo"><div id="kit-pager-one"></div></div>
+
+                    <h4>No results</h4>
+                    <div class="kit-demo"><div id="kit-pager-empty"></div></div>
                 </section>
 
                 <section id="c-031-stat-card" class="kit-component" aria-labelledby="c-031-stat-card-title">
