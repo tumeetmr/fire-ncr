@@ -1,0 +1,182 @@
+/* C-037 Side navigation / drawer. One <nav> that is a drawer on phones and a
+   fixed side panel from 1024px up. The shell (css/templates/app-shell.css)
+   decides where it sits; this file styles the panel and the drawer.
+
+   <nav class="side-nav" id="side-nav" aria-label="Main">
+       <div class="side-nav__head">
+           <span class="side-nav__title">Menu</span>
+           <button type="button" class="icon-btn" data-drawer-close aria-label="Close menu">...</button>
+       </div>
+       <a class="side-nav__cta" href="/pages/ncr-create.html">New NCR</a>
+       <a class="side-nav__link" href="/pages/dashboard.html" aria-current="page">Dashboard</a>
+       <p class="side-nav__label">Support</p>
+       <a class="side-nav__link" href="/pages/help.html">Help</a>
+       <p class="side-nav__footer">Form 8.3.1</p>
+   </nav>
+   <div class="scrim" data-drawer-scrim hidden></div>
+
+   Phones: closed by default (hidden from the keyboard and screen readers),
+   .is-open slides it in over the .scrim. js/components/navigation.js opens it
+   from the hamburger, traps focus, closes on Esc and a scrim click, and
+   returns focus to the hamburger.
+   The current page link gets aria-current="page"; the styles read that. */
+.side-nav {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: min(var(--sidebar-width), 85vw);
+    padding: var(--space-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+    border-right: var(--border-width) solid var(--line-strong);
+    box-shadow: var(--shadow-md);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+}
+
+    .side-nav.is-open {
+        transform: none;
+        visibility: visible;
+        transition: transform 0.2s ease;
+    }
+
+/* Close button row, drawer only */
+.side-nav__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-2);
+}
+
+.side-nav__title {
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.side-nav__link,
+.side-nav__cta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    color: var(--ink);
+    text-decoration: none;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+    .side-nav__link .icon {
+        color: var(--muted);
+    }
+
+    .side-nav__link:hover {
+        background: var(--row-hover);
+        color: var(--navy);
+    }
+
+    /* Current page: tinted background, bold navy text and a blue bar on the
+       left drawn with a shadow so the text never shifts */
+    .side-nav__link[aria-current="page"] {
+        background: var(--field-optional);
+        box-shadow: inset var(--accent-width) 0 0 var(--blue);
+        color: var(--navy);
+        font-weight: var(--font-weight-bold);
+    }
+
+        .side-nav__link[aria-current="page"] .icon {
+            color: var(--blue-strong);
+        }
+
+/* "New NCR" call to action: a solid navy button at the top */
+.side-nav__cta {
+    justify-content: center;
+    margin-bottom: var(--space-2);
+    background: var(--navy);
+    color: var(--on-navy);
+    font-weight: var(--font-weight-bold);
+    box-shadow: var(--shadow-sm);
+}
+
+    .side-nav__cta:hover,
+    .side-nav__cta[aria-current="page"] {
+        background: var(--navy-deep);
+        color: var(--on-navy);
+    }
+
+.side-nav__label {
+    margin: var(--space-3) 0 var(--space-1);
+    padding: var(--space-3) var(--space-3) 0;
+    border-top: var(--border-width) solid var(--line-strong);
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* margin-top: auto pins the form number to the bottom of the panel */
+.side-nav__footer {
+    margin: auto 0 0;
+    padding-top: var(--space-3);
+    border-top: var(--border-width) solid var(--line-strong);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+    text-align: center;
+}
+
+/* Dark layer behind the open drawer. Click it to close. */
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgb(14 35 56 / 0.55);
+}
+
+/* Lock the page behind the open drawer */
+.has-drawer {
+    overflow: hidden;
+}
+
+@media (min-width: 1024px) {
+    /* The drawer becomes a plain panel in the shell's grid */
+    .side-nav {
+        position: sticky;
+        top: var(--topbar-height);
+        z-index: auto;
+        width: auto;
+        height: calc(100vh - var(--topbar-height));
+        height: calc(100dvh - var(--topbar-height));
+        box-shadow: none;
+        transform: none;
+        visibility: visible;
+        transition: none;
+    }
+
+    .side-nav__head {
+        display: none;
+    }
+
+    .side-nav__cta {
+        margin-bottom: var(--space-3);
+    }
+
+    .side-nav__link {
+        min-height: 40px;
+    }
+
+    .scrim {
+        display: none;
+    }
+}

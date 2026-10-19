@@ -341,3 +341,112 @@ code {
 .kit-row > .stat-card {
     flex: 1 1 180px;
 }
+
+/* Organism demos. The real components are positioned by the app shell, so
+   these frames put them back in the flow to be shown side by side. */
+.kit-frame {
+    margin: 0 0 var(--space-3);
+    overflow: hidden;
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+}
+
+/* A phone-sized box. transform makes it the containing block for the
+   fixed-position drawer and scrim inside it. */
+.kit-phone {
+    position: relative;
+    width: min(100%, 360px);
+    height: 420px;
+    margin: 0 0 var(--space-3);
+    overflow: hidden;
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--page);
+    transform: translateZ(0);
+}
+
+.kit-phone--short {
+    height: auto;
+}
+
+/* Side nav as a desktop panel, at any window width */
+.kit-panel .side-nav {
+    position: static;
+    width: var(--sidebar-width);
+    height: 440px;
+    box-shadow: none;
+    transform: none;
+    visibility: visible;
+    transition: none;
+}
+
+.kit-panel .side-nav__head {
+    display: none;
+}
+
+/* Side nav as an open drawer over its scrim, at any window width */
+.kit-phone .side-nav {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    width: min(var(--sidebar-width), 85%);
+    height: auto;
+    transform: none;
+    visibility: visible;
+    transition: none;
+}
+
+.kit-phone .side-nav__head {
+    display: flex;
+}
+
+.kit-phone .scrim {
+    position: absolute;
+    z-index: 1;
+    display: block;
+}
+
+/* Wireframes of the shell grid */
+.kit-wire {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: var(--space-2);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+}
+
+.kit-wire--desktop {
+    grid-template-columns: 1fr 3fr;
+    grid-template-areas:
+        "header header"
+        "nav main";
+}
+
+.kit-wire--rail {
+    grid-template-columns: 1fr 3fr 1.4fr;
+    grid-template-areas:
+        "header header header"
+        "nav main rail";
+}
+
+.kit-wire--mobile {
+    width: min(100%, 220px);
+    grid-template-columns: 1fr;
+    grid-template-areas:
+        "header"
+        "main"
+        "rail"
+        "tabs";
+}
+
+.kit-wire > .kit-box {
+    text-align: center;
+}
+
+.kit-wire__header { grid-area: header; }
+.kit-wire__nav { grid-area: nav; min-height: 120px; }
+.kit-wire__main { grid-area: main; min-height: 120px; }
+.kit-wire__rail { grid-area: rail; }
+.kit-wire__tabs { grid-area: tabs; }

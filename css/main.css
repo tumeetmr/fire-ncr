@@ -38,8 +38,12 @@
 @import url("./molecules/signature-row.css");
 
 /* 3 Organisms: e.g. @import url("./organisms/data-table.css"); */
+@import url("./organisms/app-header.css");
+@import url("./organisms/side-nav.css");
+@import url("./organisms/tab-bar.css");
 
 /* 4 Templates: e.g. @import url("./templates/form-page.css"); */
+@import url("./templates/app-shell.css");
 
 /* Older shared component styles. Move each one into its atomic file above
    as its UI issue is built, then delete it from here. */
