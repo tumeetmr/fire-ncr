@@ -74,7 +74,7 @@ function buildRow(ncr) {
     addCell(row, ...numberContent);
 
     const badge = document.createElement("span");
-    badge.className = "badge " + (ncr.ncrStatus === "Closed" ? "badge-closed" : "badge-active");
+    badge.className = "chip " + (ncr.ncrStatus === "Closed" ? "chip--green" : "chip--blue");
     badge.textContent = ncr.ncrStatus;
     addCell(row, badge);
 

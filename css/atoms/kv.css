@@ -1,0 +1,60 @@
+/* C-019 Divider and key-value row. A <dl> of label and value pairs, used in
+   side cards and detail lists. Each pair sits in a .kv__row so the pairs can
+   be wrapped in a <div> (valid inside a <dl>) and drawn with a line between.
+
+   <dl class="kv">
+       <div class="kv__row"><dt>Supplier</dt><dd>Niagara Steel Supply</dd></div>
+       <div class="kv__row"><dt>PO number</dt><dd class="mono">4500123789</dd></div>
+   </dl>
+
+   kv--stacked puts the label above the value, for long values (full page lists).
+   .divider is a plain line between blocks: <hr class="divider">. */
+.kv {
+    margin: 0;
+}
+
+.kv__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: var(--border-width) solid var(--line);
+}
+
+    .kv__row:last-child {
+        border-bottom: 0;
+    }
+
+.kv dt {
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
+
+.kv dd {
+    margin: 0;
+    min-width: 0;
+    color: var(--ink);
+    font-weight: var(--font-weight-medium);
+    text-align: right;
+}
+
+.kv--stacked .kv__row {
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.kv--stacked dd {
+    text-align: left;
+}
+
+.divider {
+    height: 0;
+    margin: var(--space-3) 0;
+    border: 0;
+    border-top: var(--border-width) solid var(--line);
+}
+
+.divider--strong {
+    border-top-color: var(--line-strong);
+}

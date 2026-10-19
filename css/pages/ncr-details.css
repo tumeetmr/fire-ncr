@@ -41,42 +41,16 @@ nav[aria-label="Breadcrumb"] {
     font-size: var(--font-size-sm);
 }
 
-#quality-data p {
-    margin: 0 0 var(--space-2);
-}
-
 /* Stage tracker. Phones first: the five steps run down the page. */
 #stage-tracker {
     margin-bottom: var(--space-4);
 }
 
 .stage-tracker {
-    --marker-size: 32px;
+    --marker-size: 32px; /* matches the stage number atom */
     list-style: none;
     margin: 0;
     padding: 0;
-}
-
-/* Each step's section colour, and the text colour that reads on top of it */
-.stage-quality,
-.stage-close-out {
-    --stage-colour: var(--quality);
-    --stage-on: var(--on-navy);
-}
-
-.stage-engineering {
-    --stage-colour: var(--engineering);
-    --stage-on: var(--text);
-}
-
-.stage-operations {
-    --stage-colour: var(--operations);
-    --stage-on: var(--text);
-}
-
-.stage-procurement {
-    --stage-colour: var(--procurement);
-    --stage-on: var(--on-navy);
 }
 
 /* Marker in the first column, name and state stacked beside it */
@@ -104,22 +78,12 @@ nav[aria-label="Breadcrumb"] {
     }
 
     .stage.stage-done:not(:last-child)::after {
-        background: var(--stage-colour);
+        background: var(--green);
     }
 
-.stage-marker {
+/* The circle is the stage number atom (css/atoms/stage-number.css) */
+.stage .stage-num {
     grid-row: span 2;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: var(--marker-size);
-    height: var(--marker-size);
-    border: 2px solid var(--border);
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--text-muted);
-    font-weight: var(--font-weight-bold);
 }
 
 .stage-name {
@@ -131,37 +95,18 @@ nav[aria-label="Breadcrumb"] {
     font-size: var(--font-size-sm);
 }
 
-/* Done: filled in the section colour, with a tick */
-.stage-done .stage-marker {
-    border-color: var(--stage-colour);
-    background: var(--stage-colour);
-    color: var(--stage-on);
-}
-
-/* Current: bold and outlined in the section colour */
-.stage-current .stage-marker {
-    border-width: 3px;
-    border-color: var(--stage-colour);
-    color: var(--text);
-}
-
 .stage-current .stage-name,
 .stage-current .stage-state {
     color: var(--text);
     font-weight: var(--font-weight-bold);
 }
 
-/* Upcoming: grey outline (the default marker) and muted name */
+/* Upcoming: locked circle and muted name */
 .stage-upcoming .stage-name {
     color: var(--text-muted);
 }
 
-/* Skipped: dashed outline, and the words "Not required" */
-.stage-skipped .stage-marker {
-    border-style: dashed;
-    border-color: var(--text-muted);
-}
-
+/* Skipped: dashed circle, and the words "Not required" */
 .stage-skipped .stage-name {
     color: var(--text-muted);
 }
@@ -205,7 +150,7 @@ nav[aria-label="Breadcrumb"] {
         text-align: center;
     }
 
-        .stage-marker {
+        .stage .stage-num {
             grid-row: auto;
         }
 

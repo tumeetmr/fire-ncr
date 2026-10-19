@@ -18,6 +18,10 @@
 @import url("./atoms/label.css");
 @import url("./atoms/input.css");
 @import url("./atoms/choice.css");
+@import url("./atoms/chip.css");
+@import url("./atoms/stage-number.css");
+@import url("./atoms/progress.css");
+@import url("./atoms/kv.css");
 
 /* 2 Molecules: e.g. @import url("./molecules/form-field.css"); */
 
