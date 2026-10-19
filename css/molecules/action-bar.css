@@ -1,0 +1,67 @@
+/* C-035 Footer action bar. The buttons that finish a form or a page: 2 or 3
+   actions, the main one last. Phones: stuck above the bottom tab bar while the
+   form is long, with the buttons sharing the width. 1024px and up: an ordinary
+   row at the end of the form, buttons on the right.
+
+   Put it as a direct child of the long block it belongs to (sticky only works
+   inside its parent), after the last field, so it never covers one.
+
+   <div class="action-bar">
+       <p class="action-bar__note save-status">Draft saved at 9:30 AM</p>   optional
+       <a class="btn btn--secondary" href="/pages/ncr-history.html">Cancel</a>
+       <button type="submit" class="btn btn--primary">Save Changes</button>
+   </div>
+
+   action-bar--static turns the sticking off (UI kit preview, or a bar that is
+   always at the end of a short card). */
+.action-bar {
+    position: sticky;
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-top: var(--border-width) solid var(--line-strong);
+    background: var(--surface);
+}
+
+.action-bar > .btn {
+    flex: 1 1 0;
+}
+
+/* A status line takes its own row above the buttons on a phone */
+.action-bar__note {
+    flex: 1 0 100%;
+}
+
+.action-bar--static {
+    position: static;
+}
+
+/* Scrolling to a focused field leaves it clear of the stuck bar */
+html:has(.action-bar:not(.action-bar--static)) {
+    scroll-padding-bottom: calc(var(--touch-target) + var(--space-4) + 56px);
+}
+
+@media (min-width: 1024px) {
+    .action-bar {
+        position: static;
+        justify-content: flex-end;
+        padding: var(--space-3);
+    }
+
+    .action-bar > .btn {
+        flex: none;
+    }
+
+    .action-bar__note {
+        flex: 1 1 auto;
+        margin-right: auto;
+    }
+
+    html:has(.action-bar) {
+        scroll-padding-bottom: 0;
+    }
+}

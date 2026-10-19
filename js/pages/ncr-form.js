@@ -3,6 +3,9 @@ import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { showToast, showInlineAlert, showSaveStatus } from "../components/notifications.js";
 import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group.js";
+import { renderStepper, renderRouting } from "../components/ncr-stages.js";
+import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
+import { showRecentActivity } from "../components/rail-activity.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
@@ -520,6 +523,12 @@ function setupSearchablePicker({ field, items, getLabel, getSearchText }) {
     };
 }
 
+// The stepper under the header card and the workflow routing rail card
+function showProgress(ncr) {
+    renderStepper(document.querySelector("#stage-tracker"), ncr);
+    renderRouting(document.querySelector("#rail-routing"), ncr);
+}
+
 async function init() {
     const form = document.getElementById("ncr-form");
     const section = form?.querySelector('[data-section="quality"] .field-grid');
@@ -531,6 +540,9 @@ async function init() {
         return buildField(f);
     }));
     initChoiceGroups(section);
+
+    // A new NCR starts at Quality; the edit page redraws these from the saved NCR
+    showProgress({ ncrStage: "Quality", ncrEngineeringRequired: 1 });
 
     // Off until the lists (and on the edit page the saved NCR) are in the
     // form, so a half-loaded form is never sent
@@ -571,6 +583,11 @@ async function init() {
 
     if (ncr) {
         fillForm(form, ncr, pickers);
+        renderHeaderChips(ncr);
+        renderHeaderMeta(ncr);
+        showProgress(ncr);
+        showRecentActivity(Array.isArray(ncr.history) ? ncr.history : []);
+        document.querySelector("#cancel-link").href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
         // Breadcrumb links back to this NCR's details page
         if (breadcrumbElement) {
             breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;

@@ -1778,7 +1778,33 @@
 
                 <section id="c-035-footer-action-bar" class="kit-component" aria-labelledby="c-035-footer-action-bar-title">
                     <h3 id="c-035-footer-action-bar-title">Footer action bar <span class="kit-id mono">C-035</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: sticky on mobile, inline on desktop; 2 or 3 actions.</p>
+                    <p>In <code>css/molecules/action-bar.css</code>. It finishes a form or page with 2 or 3 actions, the main one last. <strong>Phones:</strong> it sticks above the bottom tab bar and the buttons share the width. <strong>1024px and up:</strong> it is an ordinary row on the right. Put it as a direct child of the long block it belongs to, after the last field, so it never covers one. These previews use <code>.action-bar--static</code> so they stay in the page.</p>
+
+                    <h4>Two actions</h4>
+                    <div class="kit-demo">
+                        <div class="action-bar action-bar--static">
+                            <a class="btn btn--secondary" href="#c-035-footer-action-bar">Cancel</a>
+                            <button type="button" class="btn btn--primary">Create NCR</button>
+                        </div>
+                    </div>
+
+                    <h4>Three actions, with a save status</h4>
+                    <div class="kit-demo">
+                        <div class="action-bar action-bar--static">
+                            <p class="save-status action-bar__note">Draft saved at 9:30 AM</p>
+                            <a class="btn btn--secondary" href="#c-035-footer-action-bar">Cancel</a>
+                            <button type="button" class="btn btn--secondary">Save draft</button>
+                            <button type="button" class="btn btn--primary">Submit stage</button>
+                        </div>
+                    </div>
+
+                    <h4>On a phone</h4>
+                    <div class="kit-phone kit-phone--short">
+                        <div class="action-bar action-bar--static">
+                            <a class="btn btn--secondary" href="#c-035-footer-action-bar">Cancel</a>
+                            <button type="button" class="btn btn--primary">Save Changes</button>
+                        </div>
+                    </div>
                 </section>
             </section>
             <section id="organisms" class="kit-level" aria-labelledby="organisms-title">
@@ -1947,22 +1973,261 @@
 
                 <section id="c-039-ncr-header-card" class="kit-component" aria-labelledby="c-039-ncr-header-card-title">
                     <h3 id="c-039-ncr-header-card-title">NCR header card <span class="kit-id mono">C-039</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: NCR number, status chips, supplier/PO/SKU line, actions.</p>
+                    <p>In <code>css/organisms/ncr-header-card.css</code>. The NCR number in mono, status chips, a supplier / PO / SKU line and the page actions. Phones stack it and the actions share the width; from 700px the actions sit on the right. The page actions are optional.</p>
+
+                    <h4>With actions (open NCR)</h4>
+                    <div class="kit-demo">
+                    <header class="ncr-header">
+                        <div class="ncr-header__main">
+                            <h4 class="ncr-header__number mono">NCR 2026-0012</h4>
+                            <div class="ncr-header__chips"><span class="chip chip--blue">Open</span> <span class="chip chip--quality">Quality</span></div>
+                            <dl class="ncr-header__meta">
+                                <div><dt>Supplier</dt><dd>Niagara Steel Supply</dd></div>
+                                <div><dt>PO</dt><dd class="mono">PO-44821</dd></div>
+                                <div><dt>SKU</dt><dd class="mono">SAP-100234</dd></div>
+                            </dl>
+                        </div>
+                        <div class="ncr-header__actions">
+                            <a class="btn btn--secondary" href="#c-039-ncr-header-card">Edit</a>
+                            <button type="button" class="btn btn--primary" aria-disabled="true" aria-describedby="kit-close-help">Close NCR</button>
+                            <p id="kit-close-help" class="helper-text">Closing an NCR comes in a later version.</p>
+                        </div>
+                    </header>
+                    </div>
+
+                    <h4>Closed, a WIP NCR, no actions</h4>
+                    <div class="kit-demo">
+                    <header class="ncr-header">
+                        <div class="ncr-header__main">
+                            <h4 class="ncr-header__number mono">NCR 2026-0007</h4>
+                            <div class="ncr-header__chips"><span class="chip chip--green">Closed</span> <span class="chip chip--closed">Quality Close-out</span></div>
+                            <dl class="ncr-header__meta">
+                                <div><dt>Supplier</dt><dd>Not applicable (WIP)</dd></div>
+                                <div><dt>PO</dt><dd class="mono">PROD-3301</dd></div>
+                                <div><dt>SKU</dt><dd class="mono">SAP-204411</dd></div>
+                            </dl>
+                        </div>
+                    </header>
+                    </div>
+
+                    <h4>New NCR (nothing saved yet)</h4>
+                    <div class="kit-demo">
+                    <header class="ncr-header">
+                        <div class="ncr-header__main">
+                            <h4 class="ncr-header__number">New NCR</h4>
+                            <div class="ncr-header__chips"><span class="chip chip--grey">Not saved yet</span> <span class="chip chip--quality">Quality</span></div>
+                        </div>
+                    </header>
+                    </div>
                 </section>
 
                 <section id="c-040-stage-form-card" class="kit-component" aria-labelledby="c-040-stage-form-card-title">
                     <h3 id="c-040-stage-form-card-title">Stage form card <span class="kit-id mono">C-040</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: header (number, title, form ID, status chip) + body + footer; slot for each stage&#x27;s fields.</p>
+                    <p>In <code>css/organisms/stage-form-card.css</code>. A header (stage number, title, form ID, status chip), a body that is the slot for that stage's fields, and a footer with the action bar. Quality's fields fill the body today; later stages only add their own fields. <code>js/components/stage-card.js</code> sets <code>data-state</code> and the chip together.</p>
+
+                    <h4>Current, with fields and footer</h4>
+                    <div class="kit-demo">
+                        <section class="stage-card" data-state="current" aria-labelledby="kit-stage-current-title">
+                            <header class="stage-card__header">
+                                <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
+                                <h4 class="stage-card__title" id="kit-stage-current-title">Engineering</h4>
+                                <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
+                                <span class="chip chip--blue" data-stage-status>Current</span>
+                            </header>
+                            <div class="stage-card__body">
+                                <div class="field-grid">
+                                    <div class="field is-required">
+                                        <label class="label" for="kit-sc-po">PO or Prod. No. <span class="label__star" aria-hidden="true">*</span></label>
+                                        <input class="input" id="kit-sc-po" name="po" required placeholder="e.g. PO-44821">
+                                    </div>
+                                    <div class="field is-required">
+                                        <label class="label" for="kit-sc-qty">Quantity Defective <span class="label__star" aria-hidden="true">*</span></label>
+                                        <input class="input" id="kit-sc-qty" name="qty" type="number" required placeholder="e.g. 4">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="stage-card__footer action-bar action-bar--static">
+                                <button type="button" class="btn btn--secondary">Cancel</button>
+                                <button type="button" class="btn btn--primary">Save Changes</button>
+                            </div>
+                        </section>
+                    </div>
+
+                    <h4>Done (read-only)</h4>
+                    <div class="kit-demo">
+                        <section class="stage-card" data-state="done" aria-labelledby="kit-stage-done-title">
+                            <header class="stage-card__header">
+                                <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                <h4 class="stage-card__title" id="kit-stage-done-title">Quality Representative</h4>
+                                <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
+                                <span class="chip chip--green" data-stage-status>Done</span>
+                            </header>
+                            <div class="stage-card__body">
+                                <dl class="kv kv--stacked">
+                                    <div class="kv__row"><dt>PO or Prod. No.</dt><dd class="mono">PO-44821</dd></div>
+                                    <div class="kv__row"><dt>Quantity Defective</dt><dd>4</dd></div>
+                                </dl>
+                            </div>
+                        </section>
+                    </div>
+
+                    <h4>Locked (not reached yet)</h4>
+                    <div class="kit-demo">
+                        <section class="stage-card" data-state="locked" aria-labelledby="kit-stage-locked-title">
+                            <header class="stage-card__header">
+                                <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
+                                <h4 class="stage-card__title" id="kit-stage-locked-title">Procurement</h4>
+                                <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
+                                <span class="chip chip--grey" data-stage-status>Locked</span>
+                            </header>
+                            <div class="stage-card__body">
+                                <p>This stage opens when Operations is done.</p>
+                            </div>
+                        </section>
+                    </div>
                 </section>
 
                 <section id="c-041-locked-previous-stage-summary-list" class="kit-component" aria-labelledby="c-041-locked-previous-stage-summary-list-title">
                     <h3 id="c-041-locked-previous-stage-summary-list-title">Locked previous-stage summary list <span class="kit-id mono">C-041</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: collapsed completed stages with chip.</p>
+                    <p>In <code>css/organisms/stage-summary.css</code>. The stages already completed, collapsed above the current stage's card. Each one is the collapsible molecule with a green stage number, a title and a chip; the open body is shaded and says it is read-only. Enter and Space open it.</p>
+
+                    <h4>Two completed stages (one open)</h4>
+                    <div class="kit-demo">
+                        <ol class="stage-summary" aria-label="Completed stages">
+                            <li class="stage-summary__item">
+                                <details class="collapsible">
+                                    <summary class="collapsible__summary">
+                                        <svg class="icon collapsible__chevron" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                        <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                        <span class="collapsible__title">1 / Quality Representative</span>
+                                        <span class="chip chip--green">Done</span>
+                                    </summary>
+                                    <div class="collapsible__body">
+                                        <p class="stage-summary__lock"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg> Read-only. This stage is complete.</p>
+                                        <dl class="kv">
+                                            <div class="kv__row"><dt>Completed by</dt><dd>Jordan Lee</dd></div>
+                                            <div class="kv__row"><dt>Date</dt><dd>Oct 14, 2026</dd></div>
+                                        </dl>
+                                    </div>
+                                </details>
+                            </li>
+                            <li class="stage-summary__item">
+                                <details class="collapsible" open>
+                                    <summary class="collapsible__summary">
+                                        <svg class="icon collapsible__chevron" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                        <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                        <span class="collapsible__title">2 / Engineering</span>
+                                        <span class="chip chip--green">Done</span>
+                                    </summary>
+                                    <div class="collapsible__body">
+                                        <p class="stage-summary__lock"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg> Read-only. This stage is complete.</p>
+                                        <dl class="kv">
+                                            <div class="kv__row"><dt>Completed by</dt><dd>Jordan Lee</dd></div>
+                                            <div class="kv__row"><dt>Date</dt><dd>Oct 14, 2026</dd></div>
+                                        </dl>
+                                    </div>
+                                </details>
+                            </li>
+                        </ol>
+                    </div>
                 </section>
 
                 <section id="c-042-right-rail-cards" class="kit-component" aria-labelledby="c-042-right-rail-cards-title">
                     <h3 id="c-042-right-rail-cards-title">Right rail cards <span class="kit-id mono">C-042</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: field legend, workflow routing, recent activity, turnaround/SLA, disposition certificate, audit signatures, CAD reference, return summary.</p>
+                    <p>In <code>css/organisms/rail-card.css</code>. One card style for the column beside the form, with a variant for each kind of card. The field legend, workflow routing and recent activity are built. The other five are placeholders (dashed border) that keep their place in the rail. The shell puts the rail to the right from 1024px and under the form on phones.</p>
+
+                    <h4>Built</h4>
+                    <div class="kit-demo">
+                        <aside aria-label="Rail cards, built">
+                            <section class="rail-card rail-card--legend" aria-labelledby="kit-rail-legend-title">
+                                <h4 class="rail-card__title" id="kit-rail-legend-title">Field legend</h4>
+                                <div class="rail-card__body">
+                                    <ul class="rail-legend">
+                                        <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span>Required</li>
+                                        <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span>Optional</li>
+                                        <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span>Read-only</li>
+                                    </ul>
+                                </div>
+                            </section>
+                            <section class="rail-card rail-card--routing" aria-labelledby="kit-rail-routing-title">
+                                <h4 class="rail-card__title" id="kit-rail-routing-title">Workflow routing</h4>
+                                <div class="rail-card__body">
+                                    <ol class="rail-routing" aria-label="Workflow stages">
+                                        <li class="rail-routing__step rail-routing__step--done">
+                                            <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                                            <span class="rail-routing__name">Quality</span>
+                                            <span class="rail-routing__state">Done</span>
+                                        </li>
+                                        <li class="rail-routing__step rail-routing__step--skipped">
+                                            <span class="stage-num stage-num--skipped" aria-hidden="true">–</span>
+                                            <span class="rail-routing__name">Engineering</span>
+                                            <span class="rail-routing__state">Not required</span>
+                                        </li>
+                                        <li class="rail-routing__step rail-routing__step--current" aria-current="step">
+                                            <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
+                                            <span class="rail-routing__name">Operations</span>
+                                            <span class="rail-routing__state">Current</span>
+                                        </li>
+                                        <li class="rail-routing__step rail-routing__step--upcoming">
+                                            <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
+                                            <span class="rail-routing__name">Procurement</span>
+                                            <span class="rail-routing__state">Locked</span>
+                                        </li>
+                                        <li class="rail-routing__step rail-routing__step--upcoming">
+                                            <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
+                                            <span class="rail-routing__name">Quality Close-out</span>
+                                            <span class="rail-routing__state">Locked</span>
+                                        </li>
+                                    </ol>
+                                </div>
+                            </section>
+                            <section class="rail-card rail-card--activity" aria-labelledby="kit-rail-activity-title">
+                                <h4 class="rail-card__title" id="kit-rail-activity-title">Recent activity</h4>
+                                <div class="rail-card__body">
+                                    <ul class="rail-activity" aria-label="Recent activity">
+                                        <li><time datetime="2026-10-14T09:30">Oct 14, 2026, 9:30 AM</time><span>Updated by Jordan Lee</span></li>
+                                        <li><time datetime="2026-10-14T09:12">Oct 14, 2026, 9:12 AM</time><span>Created by Jordan Lee</span></li>
+                                    </ul>
+                                </div>
+                            </section>
+                        </aside>
+                    </div>
+
+                    <h4>Placeholders</h4>
+                    <div class="kit-demo">
+                        <aside aria-label="Rail cards, placeholders">
+                            <section class="rail-card rail-card--sla" aria-labelledby="kit-rail-sla-title">
+                                <h4 class="rail-card__title" id="kit-rail-sla-title">Turnaround / SLA</h4>
+                                <div class="rail-card__body">
+                                    <p class="rail-card__empty">Available in a later version.</p>
+                                </div>
+                            </section>
+                            <section class="rail-card rail-card--disposition" aria-labelledby="kit-rail-disposition-title">
+                                <h4 class="rail-card__title" id="kit-rail-disposition-title">Disposition certificate</h4>
+                                <div class="rail-card__body">
+                                    <p class="rail-card__empty">Available in a later version.</p>
+                                </div>
+                            </section>
+                            <section class="rail-card rail-card--signatures" aria-labelledby="kit-rail-signatures-title">
+                                <h4 class="rail-card__title" id="kit-rail-signatures-title">Audit signatures</h4>
+                                <div class="rail-card__body">
+                                    <p class="rail-card__empty">Available in a later version.</p>
+                                </div>
+                            </section>
+                            <section class="rail-card rail-card--cad" aria-labelledby="kit-rail-cad-title">
+                                <h4 class="rail-card__title" id="kit-rail-cad-title">CAD reference</h4>
+                                <div class="rail-card__body">
+                                    <p class="rail-card__empty">Available in a later version.</p>
+                                </div>
+                            </section>
+                            <section class="rail-card rail-card--return" aria-labelledby="kit-rail-return-title">
+                                <h4 class="rail-card__title" id="kit-rail-return-title">Return summary</h4>
+                                <div class="rail-card__body">
+                                    <p class="rail-card__empty">Available in a later version.</p>
+                                </div>
+                            </section>
+                        </aside>
+                    </div>
                 </section>
 
                 <section id="c-043-ncr-log-table" class="kit-component" aria-labelledby="c-043-ncr-log-table-title">
@@ -2034,7 +2299,26 @@
 
                 <section id="c-050-ncr-detail-shell" class="kit-component" aria-labelledby="c-050-ncr-detail-shell-title">
                     <h3 id="c-050-ncr-detail-shell-title">NCR detail shell <span class="kit-id mono">C-050</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/373">UI10 #373</a> adds: NCR header card + stepper + tabs + form column with rail.</p>
+                    <p>In <code>css/templates/ncr-detail-shell.css</code>. The page template for the NCR details, create and edit pages: header card, stage stepper, tabs, then the form column. It is one column; the rail is the page's <code>&lt;aside id="rail"&gt;</code>, which the app shell places to the right from 1024px and under the form on phones. Create and edit leave out the tabs. See <code>pages/ncr-details.html</code> for the real thing.</p>
+
+<pre class="kit-code"><code>&lt;main id="main"&gt;
+    &lt;div class="ncr-shell"&gt;
+        &lt;nav class="breadcrumb" aria-label="Breadcrumb"&gt;...&lt;/nav&gt;
+        &lt;header class="ncr-header"&gt;...&lt;/header&gt;
+        &lt;section class="ncr-shell__stepper"&gt;...&lt;/section&gt;
+        &lt;div class="tabs ncr-shell__tabs" data-tabs&gt;...&lt;/div&gt;   &lt;!-- not on create --&gt;
+        &lt;div class="ncr-shell__form"&gt;...stage cards...&lt;/div&gt;
+    &lt;/div&gt;
+&lt;/main&gt;
+&lt;aside id="rail" aria-label="NCR context"&gt;...rail cards...&lt;/aside&gt;</code></pre>
+
+                    <h4>Wireframe</h4>
+                    <div class="kit-wire kit-wire--rail" aria-hidden="true">
+                        <div class="kit-box" style="grid-area: header">App header</div>
+                        <div class="kit-box" style="grid-area: nav">Side nav</div>
+                        <div class="kit-box kit-box--tall" style="grid-area: main">NCR header card<br>Stepper<br>Tabs<br>Stage card + action bar</div>
+                        <div class="kit-box kit-box--tall" style="grid-area: rail">Rail cards</div>
+                    </div>
                 </section>
 
                 <section id="c-051-list-page-shell" class="kit-component" aria-labelledby="c-051-list-page-shell-title">

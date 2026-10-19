@@ -1,0 +1,122 @@
+/* C-039 NCR header card. What the NCR is, at the top of its page: the number
+   (mono), status chips, a supplier / PO / SKU line, and the page actions.
+
+   <header class="ncr-header">
+       <div class="ncr-header__main">
+           <h1 class="ncr-header__number mono">NCR 2026-0012</h1>
+           <div class="ncr-header__chips">
+               <span class="chip chip--blue">Open</span>
+               <span class="chip chip--quality">Quality</span>
+           </div>
+           <dl class="ncr-header__meta">
+               <div><dt>Supplier</dt><dd>Niagara Steel Supply</dd></div>
+               <div><dt>PO</dt><dd class="mono">PO-44821</dd></div>
+               <div><dt>SKU</dt><dd class="mono">SAP-100234</dd></div>
+           </dl>
+       </div>
+       <div class="ncr-header__actions">
+           <a class="btn btn--secondary" href="...">Edit</a>
+           <button type="button" class="btn btn--primary">Close NCR</button>
+       </div>
+   </header>
+
+   Phones: everything stacks and the actions share the width. From 700px: the
+   actions sit on the right. Leave out ncr-header__actions on a page with none. */
+.ncr-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--line-strong);
+    border-left: var(--accent-width) solid var(--blue-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.ncr-header__main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.ncr-header__number {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+}
+
+.ncr-header__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.ncr-header__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+}
+
+    .ncr-header__meta > div {
+        display: flex;
+        gap: var(--space-1);
+        min-width: 0;
+    }
+
+    .ncr-header__meta dt {
+        color: var(--muted);
+    }
+
+    .ncr-header__meta dd {
+        margin: 0;
+        font-weight: var(--font-weight-medium);
+        overflow-wrap: anywhere;
+    }
+
+.ncr-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+    .ncr-header__actions > * {
+        flex: 1;
+    }
+
+    /* Explains why an action is off; takes its own row under the buttons */
+    .ncr-header__actions > .helper-text {
+        flex: 1 0 100%;
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--font-size-sm);
+    }
+
+@media (min-width: 700px) {
+    .ncr-header {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+    }
+
+    .ncr-header__main {
+        flex: 1;
+    }
+
+    .ncr-header__actions {
+        flex: none;
+        justify-content: flex-end;
+        max-width: 280px;
+    }
+
+        .ncr-header__actions > * {
+            flex: none;
+        }
+
+        .ncr-header__actions > .helper-text {
+            text-align: right;
+        }
+}
