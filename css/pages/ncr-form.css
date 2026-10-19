@@ -7,13 +7,14 @@
     grid-column: 1 / -1;
 }
 
-/* The generated supplier/product wrappers use data-picker-name. Anchor the
-   absolutely positioned list to that wrapper so it overlays nearby fields. */
-.field-grid .form-field[data-picker-name] {
+/* Anchors the absolutely positioned list to the input. The field is raised
+   while focused so the list overlays the fields below it. */
+.searchable-picker {
     position: relative;
 }
 
-.field-grid .form-field[data-picker-name]:focus-within {
+.field[data-picker-name]:focus-within {
+    position: relative;
     z-index: 1000;
 }
 
@@ -29,7 +30,7 @@
     overflow-y: auto;
 
     position: absolute;
-    top: 100%;
+    top: calc(100% + var(--space-1));
     left: 0;
     right: 0;
     z-index: 1000;

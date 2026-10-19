@@ -5,125 +5,108 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fire-NCR | Non-Conformance Reporting for Crossfire</title>
     <meta name="description" content="Fire-NCR replaces the Excel NCR log and email chains with one place to raise, route, and close non-conformance reports.">
-    <link rel="icon" href="assets/images/crossfire-logo-transparent.png">
+    <link rel="icon" href="assets/images/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/pages/landing.css">
     <script type="module" src="js/pages/landing.js"></script>
   </head>
-  <body class="landing">
+  <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <header class="site-header">
-      <nav class="nav container" aria-label="Main">
-        <a class="nav-brand" href="index.html">
-          <img src="assets/images/crossfire-logo-transparent.png" alt="Crossfire" class="nav-logo">
-          <span class="nav-product">NCR</span>
-        </a>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">
-          <span class="visually-hidden">Menu</span>
-          <span class="nav-toggle-bar"></span>
-          <span class="nav-toggle-bar"></span>
-        </button>
-        <div class="nav-menu" id="nav-menu">
-          <ul class="nav-links">
-            <li><a href="#workflow">How it works</a></li>
-            <li><a href="#features">Features</a></li>
-            <li><a href="#roles">Roles</a></li>
-            <li><a href="pages/help.html">Help</a></li>
-          </ul>
-          <a class="button button--primary button--small" href="pages/dashboard.html">Open reports</a>
-        </div>
+    <header class="app-header landing-header">
+      <a class="app-header__brand" href="/index.html">
+        <span class="app-header__brand-mark">
+          <img src="/assets/images/crossfire-wordmark.png" alt="Crossfire" width="600" height="143">
+        </span>
+        <span class="app-header__brand-name">Fire-NCR</span>
+        <span class="app-header__brand-tagline">Non-Conformance Reports</span>
+      </a>
+      <nav class="landing-header__nav" aria-label="Main">
+        <a href="#workflow">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#roles">Roles</a>
+        <a href="pages/help.html">Help</a>
       </nav>
+      <a class="btn btn--secondary" href="pages/dashboard.html">Open reports</a>
     </header>
 
     <main id="main">
-      <!-- Hero -->
       <section class="hero">
-        <div class="hero-glow" aria-hidden="true"></div>
-        <div class="container hero-grid">
-          <div class="hero-copy">
-            <p class="eyebrow"><span class="eyebrow-dot"></span> Quality management for Crossfire</p>
-            <h1 class="hero-title">Non-conformance reports, <span class="text-accent">without the spreadsheet shuffle.</span></h1>
-            <p class="hero-lead">
-              Fire-NCR replaces the Excel log, shared-drive folders, and "your part is done" emails with one place
-              to raise, route, and close every NCR, from inspection to supplier return.
-            </p>
-            <div class="hero-actions">
-              <a class="button button--primary" href="pages/ncr-create.html">
-                Create an NCR
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-5 5 5-5 5" /></svg>
-              </a>
-              <a class="button button--ghost" href="#workflow">See how it works</a>
+        <div class="landing-wrap hero__grid">
+          <div class="hero__copy">
+            <span class="chip chip--blue chip--dot">Quality management for Crossfire</span>
+            <h1 class="hero__title">Non-conformance reports, without the spreadsheet shuffle.</h1>
+            <p class="hero__lead">Fire-NCR replaces the Excel log, shared-drive folders and "your part is done" emails with one place to raise, route and close every NCR, from inspection to supplier return.</p>
+            <div class="hero__actions">
+              <a class="btn btn--primary" href="pages/ncr-create.html"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg> Create an NCR</a>
+              <a class="btn btn--secondary" href="#workflow">See how it works</a>
             </div>
-            <ul class="hero-points">
-              <li>Automatic 20XX-XXX numbering</li>
-              <li>Photos &amp; video links</li>
-              <li>PDF reports in one click</li>
-            </ul>
           </div>
 
-          <!-- Product preview, built from HTML so it stays sharp -->
-          <div class="hero-visual" aria-hidden="true">
-            <div class="mock-card">
-              <div class="mock-head">
-                <div>
-                  <p class="mock-label">NCR number</p>
-                  <p class="mock-number">2026-014</p>
-                </div>
-                <span class="status status-active">Active</span>
-              </div>
-              <dl class="mock-fields">
-                <div><dt>Supplier</dt><dd>Niagara Steel Supply</dd></div>
-                <div><dt>PO number</dt><dd>4500123789</dd></div>
-                <div><dt>Qty defective</dt><dd>12 of 150</dd></div>
-                <div><dt>Raised by</dt><dd>Quality Inspector</dd></div>
-              </dl>
-              <div class="mock-attachments">
-                <span class="mock-thumb mock-thumb-1"></span>
-                <span class="mock-thumb mock-thumb-2"></span>
-                <span class="mock-thumb mock-thumb-video">
-                  <svg viewBox="0 0 20 20"><path d="M7 5.5v9l7-4.5z" /></svg>
-                </span>
-                <span class="mock-more">+3</span>
-              </div>
-              <ol class="mock-steps">
-                <li class="is-done"><span></span>Quality</li>
-                <li class="is-done"><span></span>Engineering</li>
-                <li class="is-current"><span></span>Operations</li>
-                <li><span></span>Procurement</li>
-                <li><span></span>Close</li>
-              </ol>
-            </div>
-            <div class="mock-toast">
-              <span class="mock-toast-icon">
-                <svg viewBox="0 0 20 20"><path d="m5 10.5 3 3 7-7" /></svg>
-              </span>
+          <aside class="card preview" aria-label="Example NCR">
+            <div class="preview__head">
               <div>
-                <p class="mock-toast-title">Engineering signed off</p>
-                <p class="mock-toast-text">Operations has been notified</p>
+                <p class="preview__label">NCR number</p>
+                <p class="preview__number">2026-014</p>
+              </div>
+              <span class="chip chip--blue">Active</span>
+            </div>
+            <dl class="kv">
+              <div class="kv__row"><dt>Supplier</dt><dd>Niagara Castings</dd></div>
+              <div class="kv__row"><dt>PO number</dt><dd class="mono">4500123789</dd></div>
+              <div class="kv__row"><dt>Qty defective</dt><dd>12 of 150</dd></div>
+              <div class="kv__row"><dt>Raised by</dt><dd>Quality Rep</dd></div>
+            </dl>
+            <ol class="stepper" aria-label="Example NCR progress">
+                <li class="stepper__step stepper__step--done">
+                  <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon " aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                  <span class="stepper__name">Quality</span>
+                  <span class="stepper__state">Done</span>
+                </li>
+                <li class="stepper__step stepper__step--done">
+                  <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon " aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
+                  <span class="stepper__name">Engineering</span>
+                  <span class="stepper__state">Done</span>
+                </li>
+                <li class="stepper__step stepper__step--active" aria-current="step">
+                  <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
+                  <span class="stepper__name">Operations</span>
+                  <span class="stepper__state">Current</span>
+                </li>
+                <li class="stepper__step stepper__step--locked">
+                  <span class="stage-num stage-num--n4" aria-hidden="true">4</span>
+                  <span class="stepper__name">Procurement</span>
+                  <span class="stepper__state">Locked</span>
+                </li>
+                <li class="stepper__step stepper__step--locked">
+                  <span class="stage-num stage-num--n5" aria-hidden="true">5</span>
+                  <span class="stepper__name">Close-out</span>
+                  <span class="stepper__state">Locked</span>
+                </li>
+            </ol>
+            <div class="notice notice--success">
+              <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>
+              <div class="notice__body">
+                <p class="notice__title">Engineering signed off</p>
+                <p class="notice__text">Operations has been notified.</p>
               </div>
             </div>
-            <div class="mock-pdf">
-              <svg viewBox="0 0 20 20"><path d="M6 2.5h5.5L15 6v11.5H6z M11 2.5V6.5h4" /></svg>
-              Supplier PDF ready
-            </div>
-          </div>
+          </aside>
         </div>
       </section>
 
-      <!-- Before / after -->
-      <section class="section section-compare">
-        <div class="container">
-          <div class="section-head reveal">
-            <p class="eyebrow">Why we built it</p>
+      <section class="landing-section">
+        <div class="landing-wrap">
+          <header class="landing-section__head">
             <h2>The old process had too many hand-offs</h2>
-            <p>Inspectors lost time reserving numbers, attaching images, and chasing emails. Every hand-off was a chance for an NCR to stall.</p>
-          </div>
-          <div class="compare-grid">
-            <article class="compare-card compare-before reveal">
-              <h3>Before</h3>
+            <p>Inspectors lost time reserving numbers, attaching images and chasing emails. Every hand-off was a chance for an NCR to stall.</p>
+          </header>
+          <div class="g">
+            <article class="card compare">
+              <span class="chip chip--red">Before</span>
               <ul>
                 <li>Open the Excel log on the <code>N:\</code> drive to reserve the next number</li>
                 <li>Copy the master form and save it by hand into the Active folder</li>
@@ -131,8 +114,8 @@
                 <li>History scattered across "Filed Forms" and inboxes</li>
               </ul>
             </article>
-            <article class="compare-card compare-after reveal">
-              <h3>With Fire-NCR</h3>
+            <article class="card compare">
+              <span class="chip chip--green">With Fire-NCR</span>
               <ul>
                 <li>The next NCR number is assigned when you create a report</li>
                 <li>One live form, with each group editing only its own section</li>
@@ -144,145 +127,150 @@
         </div>
       </section>
 
-      <!-- Workflow -->
-      <section class="section section-workflow" id="workflow">
-        <div class="container">
-          <div class="section-head reveal">
-            <p class="eyebrow">How it works</p>
+      <section class="landing-section landing-section--alt" id="workflow">
+        <div class="landing-wrap">
+          <header class="landing-section__head">
             <h2>One report, five hand-offs, zero lost emails</h2>
             <p>Each NCR moves through the same path your team already follows, with the paperwork taken out.</p>
-          </div>
-          <ol class="workflow">
-            <li class="workflow-step reveal">
-              <span class="workflow-num">01</span>
-              <h3>Quality raises it</h3>
-              <p>The inspector logs the supplier, PO, and defect, attaches photos or video links, and flags whether engineering is needed.</p>
-            </li>
-            <li class="workflow-step reveal">
-              <span class="workflow-num">02</span>
-              <h3>Engineering dispositions</h3>
-              <p>Use as is, repair, rework, or scrap. This step is skipped automatically when Quality says it isn't needed.</p>
-            </li>
-            <li class="workflow-step reveal">
-              <span class="workflow-num">03</span>
-              <h3>Operations decides</h3>
-              <p>The operations manager sets the purchasing decision and whether a Corrective Action Report (CAR) is raised.</p>
-            </li>
-            <li class="workflow-step reveal">
-              <span class="workflow-num">04</span>
-              <h3>Procurement follows up</h3>
-              <p>Procurement records the supplier return (RMA, carrier) or on-site disposal, and any credits or rework billing, then updates SAP.</p>
-            </li>
-            <li class="workflow-step reveal">
-              <span class="workflow-num">05</span>
-              <h3>Quality closes it</h3>
-              <p>Re-inspection passes and the NCR closes. If it fails, a new NCR is opened and linked to the original.</p>
-            </li>
+          </header>
+          <ol class="flow">
+          <li class="card flow__step">
+            <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
+            <h3>Quality raises it</h3>
+            <p>The inspector logs the supplier, PO and defect, attaches photos or video links, and flags whether engineering is needed.</p>
+          </li>
+          <li class="card flow__step">
+            <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
+            <h3>Engineering dispositions</h3>
+            <p>Use as is, repair, rework or scrap. Skipped automatically when Quality says it isn't needed.</p>
+          </li>
+          <li class="card flow__step">
+            <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
+            <h3>Operations decides</h3>
+            <p>The operations manager sets the purchasing decision and whether a Corrective Action Report (CAR) is raised.</p>
+          </li>
+          <li class="card flow__step">
+            <span class="stage-num stage-num--n4" aria-hidden="true">4</span>
+            <h3>Procurement follows up</h3>
+            <p>Records the supplier return (RMA, carrier) or on-site disposal, any credits or rework billing, then updates SAP.</p>
+          </li>
+          <li class="card flow__step">
+            <span class="stage-num stage-num--n5" aria-hidden="true">5</span>
+            <h3>Quality closes it</h3>
+            <p>Re-inspection passes and the NCR closes. If it fails, a new NCR is opened and linked to the original.</p>
+          </li>
           </ol>
         </div>
       </section>
 
-      <!-- Features -->
-      <section class="section section-features" id="features">
-        <div class="container">
-          <div class="section-head reveal">
-            <p class="eyebrow">Features</p>
+      <section class="landing-section" id="features">
+        <div class="landing-wrap">
+          <header class="landing-section__head">
             <h2>Everything the Excel log did, plus what it couldn't</h2>
-          </div>
-          <div class="feature-grid">
-            <article class="feature reveal">
-              <span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9" /></svg></span>
-              <h3>Automatic numbering</h3>
-              <p>Every report gets the next <code>20XX-XXX</code> number. No reserving numbers, no duplicates.</p>
-            </article>
-            <article class="feature reveal">
-              <span class="feature-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5" /></svg></span>
-              <h3>Photos &amp; video links</h3>
-              <p>Attach evidence right on the report, so the defect is clear to everyone who opens it.</p>
-            </article>
-            <article class="feature reveal">
-              <span class="feature-icon"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg></span>
-              <h3>Section-level access</h3>
-              <p>User groups edit only their own section. Mandatory fields must be filled before a section can be handed off.</p>
-            </article>
-            <article class="feature reveal">
-              <span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7z" /><path d="M14 3.5v4h4M10 13h5M10 16.5h5" /></svg></span>
-              <h3>Two PDF reports</h3>
-              <p>The full internal report keeps its familiar layout, and a separate supplier version shows only what the supplier needs.</p>
-            </article>
-            <article class="feature reveal">
-              <span class="feature-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg></span>
-              <h3>Full history</h3>
-              <p>Timestamps and status changes on every NCR, so turnaround time is easy to measure.</p>
-            </article>
-            <article class="feature reveal">
-              <span class="feature-icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9.5h16M9.5 9.5V20" /></svg></span>
-              <h3>Excel export</h3>
-              <p>The database is now the log. Filter it on the dashboard or export it to Excel for analysis.</p>
-            </article>
+          </header>
+          <div class="g g--3">
+          <article class="card feature">
+            <span class="feature__icon"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-list"></use></svg></span>
+            <h3>Automatic numbering</h3>
+            <p>Every report gets the next <code>20XX-XXX</code> number. No reserving numbers, no duplicates.</p>
+          </article>
+          <article class="card feature">
+            <span class="feature__icon"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-image"></use></svg></span>
+            <h3>Photos &amp; video links</h3>
+            <p>Attach evidence right on the report so the defect is clear to everyone who opens it.</p>
+          </article>
+          <article class="card feature">
+            <span class="feature__icon"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
+            <h3>Section-level access</h3>
+            <p>User groups edit only their own section. Mandatory fields must be filled before a hand-off.</p>
+          </article>
+          <article class="card feature">
+            <span class="feature__icon"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-file"></use></svg></span>
+            <h3>Two PDF reports</h3>
+            <p>A full internal report in the familiar layout, and a supplier version with only what the supplier needs.</p>
+          </article>
+          <article class="card feature">
+            <span class="feature__icon"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-calendar"></use></svg></span>
+            <h3>Full history</h3>
+            <p>Timestamps and status changes on every NCR, so turnaround time is easy to measure.</p>
+          </article>
+          <article class="card feature">
+            <span class="feature__icon"><svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg></span>
+            <h3>Excel export</h3>
+            <p>The database is now the log. Filter it on the dashboard or export it for analysis.</p>
+          </article>
           </div>
         </div>
       </section>
 
-      <!-- Roles -->
-      <section class="section section-roles" id="roles">
-        <div class="container roles-grid">
-          <div class="section-head section-head-left reveal">
-            <p class="eyebrow">Built for every group</p>
+      <section class="landing-section landing-section--alt" id="roles">
+        <div class="landing-wrap">
+          <header class="landing-section__head">
             <h2>The right access for each group</h2>
-            <p>People are assigned to user groups, and one person can belong to several. Anyone outside a group, such as Finance, can still look up an NCR in read-only mode without asking an admin.</p>
-          </div>
-          <ul class="role-list">
-            <li class="role reveal"><span class="role-tag role-quality">Q</span><div><h3>Quality</h3><p>Raises, re-inspects, and closes</p></div></li>
-            <li class="role reveal"><span class="role-tag role-engineering">E</span><div><h3>Engineering</h3><p>Disposition and drawing updates</p></div></li>
-            <li class="role reveal"><span class="role-tag role-operations">O</span><div><h3>Operations</h3><p>Purchasing decision and CAR</p></div></li>
-            <li class="role reveal"><span class="role-tag role-procurement">P</span><div><h3>Procurement</h3><p>Returns, credits, and SAP</p></div></li>
-            <li class="role reveal"><span class="role-tag role-admin">A</span><div><h3>Administrator</h3><p>Reads and edits every section</p></div></li>
-            <li class="role reveal"><span class="role-tag role-viewer">R</span><div><h3>Everyone else</h3><p>Read-only lookup</p></div></li>
+            <p>People are assigned to user groups, and one person can belong to several. Anyone outside a group, such as Finance, can still look up an NCR in read-only mode.</p>
+          </header>
+          <ul class="roles g g--3">
+            <li class="card role"><span class="chip chip--quality">Quality</span><p>Raises, re-inspects and closes</p></li>
+            <li class="card role"><span class="chip chip--engineering">Engineering</span><p>Disposition and drawing updates</p></li>
+            <li class="card role"><span class="chip chip--operations">Operations</span><p>Purchasing decision and CAR</p></li>
+            <li class="card role"><span class="chip chip--procurement">Procurement</span><p>Returns, credits and SAP</p></li>
+            <li class="card role"><span class="chip chip--closed">Administrator</span><p>Reads and edits every section</p></li>
+            <li class="card role"><span class="chip chip--grey">Everyone else</span><p>Read-only lookup</p></li>
           </ul>
         </div>
       </section>
 
-      <!-- Stats -->
-      <section class="stats" aria-label="At a glance">
-        <div class="container stats-grid">
-          <div class="stat reveal"><p class="stat-value">1</p><p class="stat-label">place for every NCR</p></div>
-          <div class="stat reveal"><p class="stat-value">5</p><p class="stat-label">user groups, each with its own section</p></div>
-          <div class="stat reveal"><p class="stat-value">2</p><p class="stat-label">statuses: Active and Closed</p></div>
-          <div class="stat reveal"><p class="stat-value">5 yr</p><p class="stat-label">retention, then compressed archive</p></div>
+      <section class="landing-section" aria-label="At a glance">
+        <div class="landing-wrap">
+          <div class="g g--4">
+          <div class="stat-card stat-card--quality">
+            <h3 class="stat-card__label">place for every NCR</h3>
+            <p class="stat-card__value">1</p>
+          </div>
+          <div class="stat-card stat-card--engineering">
+            <h3 class="stat-card__label">user groups, each with its own section</h3>
+            <p class="stat-card__value">5</p>
+          </div>
+          <div class="stat-card stat-card--operations">
+            <h3 class="stat-card__label">statuses: Active and Closed</h3>
+            <p class="stat-card__value">2</p>
+          </div>
+          <div class="stat-card stat-card--closed">
+            <h3 class="stat-card__label">retention, then compressed archive</h3>
+            <p class="stat-card__value">5 yr</p>
+          </div>
+          </div>
         </div>
       </section>
 
-      <!-- CTA -->
-      <section class="section section-cta">
-        <div class="container">
-          <div class="cta reveal">
+      <section class="landing-section">
+        <div class="landing-wrap">
+          <div class="cta">
             <h2>Found a non-conformance?</h2>
             <p>Log it now. The next group will be notified when you submit your section.</p>
-            <div class="hero-actions">
-              <a class="button button--light" href="pages/ncr-create.html">Create an NCR</a>
-              <a class="button button--outline-light" href="pages/dashboard.html">Browse reports</a>
+            <div class="hero__actions">
+              <a class="btn btn--secondary" href="pages/ncr-create.html">Create an NCR</a>
+              <a class="btn btn--ghost cta__ghost" href="pages/dashboard.html">Browse reports</a>
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="container footer-grid">
-        <div class="footer-brand">
-          <img src="assets/images/crossfire-logo-transparent.png" alt="Crossfire" class="footer-logo">
-          <p>Non-conformance reporting for Crossover Niagara.</p>
+    <footer class="landing-footer">
+      <div class="landing-wrap landing-footer__grid">
+        <div>
+          <img src="assets/images/crossfire-wordmark.png" alt="Crossfire" class="landing-footer__logo" width="600" height="143">
+          <p>Non-conformance reporting for Crossfire Niagara.</p>
         </div>
-        <ul class="footer-links">
+        <ul class="landing-footer__links">
           <li><a href="pages/ncr-create.html">Create NCR</a></li>
           <li><a href="pages/dashboard.html">Reports</a></li>
           <li><a href="pages/help.html">Help</a></li>
         </ul>
-        <div class="footer-team">
-          <p>Built by</p>
-          <img src="assets/images/team-logo.png" alt="sudo rm -rf" class="team-logo">
-          <p class="footer-small">PROG1180 · Niagara College · <span data-year>2026</span></p>
+        <div>
+          <img src="assets/images/team-logo.png" alt="sudo rm -rf" class="landing-footer__team" width="120" height="40">
+          <p>PROG1180 · Niagara College · <span data-year>2026</span></p>
         </div>
       </div>
     </footer>

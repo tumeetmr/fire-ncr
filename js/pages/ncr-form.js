@@ -369,7 +369,13 @@ function buildSearchablePicker({ name, label, required = false, placeholder = ""
 
     const lab = buildLabel(label, search.id, required);
 
-    wrap.append(lab, search, hidden, list);
+    // The list is positioned against this box, so it opens right under the
+    // input and not below the help text.
+    const box = document.createElement("div");
+    box.className = "searchable-picker";
+    box.append(search, hidden, list);
+
+    wrap.append(lab, box);
     if (help) {
         const helpId = `${search.id}-help`;
         search.setAttribute("aria-describedby", helpId);
