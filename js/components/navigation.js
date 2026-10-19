@@ -12,7 +12,8 @@ const CURRENT_USER = { name: "Quality Rep", roles: ["Quality"] };
 const NEW_NCR = { href: "/pages/ncr-create.html", label: "New NCR", icon: "plus" };
 // The dashboard is the NCR log, there is no separate list page
 const NAV_ITEMS = [
-    { href: "/pages/dashboard.html", label: "Dashboard (NCR log)", tabLabel: "Dashboard", icon: "dashboard" }
+    { href: "/pages/dashboard.html", label: "Dashboard (NCR log)", tabLabel: "Dashboard", icon: "dashboard" },
+    { href: "/pages/suppliers.html", label: "Suppliers and products", tabLabel: "Catalog", icon: "list" }
 ];
 const HELP = { href: "/pages/help.html", label: "Help", icon: "help" };
 
@@ -103,7 +104,7 @@ function sideNavHtml(path) {
 function tabBarHtml(path) {
     return `
         <nav class="tab-bar" aria-label="Quick links">
-            ${[NAV_ITEMS[0], NEW_NCR, HELP].map(item => tabLink(item, path)).join("")}
+            ${[NAV_ITEMS[0], NEW_NCR, NAV_ITEMS[1], HELP].map(item => tabLink(item, path)).join("")}
         </nav>`;
 }
 

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suppliers and products | Fire-NCR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/print.css" media="print">
+    <script type="module" src="../js/app.js"></script>
+    <script type="module" src="../js/pages/suppliers.js"></script>
+</head>
+<body>
+    <main id="main" class="dashboard-page">
+        <header class="dashboard-page__header">
+            <div>
+                <h1>Suppliers and products</h1>
+                <p class="dashboard-page__lead">The list the NCR form picks from. Check a SAP number here before adding it.</p>
+            </div>
+        </header>
+
+        <div class="catalog-toolbar" role="group" aria-label="Filter suppliers and products">
+            <form class="search search--toolbar" role="search" data-search id="catalog-search">
+                <label class="sr-only" for="catalog-search-input">Search by name or SAP number</label>
+                <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                <input class="search__input" id="catalog-search-input" type="search" name="q" placeholder="Search by name or SAP number" autocomplete="off">
+                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+            </form>
+
+            <div>
+                <label class="sr-only" for="category-select">Category</label>
+                <select class="select" id="category-select" name="category">
+                    <option value="">All categories</option>
+                    <option value="Product">Products</option>
+                    <option value="Supplier">Suppliers</option>
+                </select>
+            </div>
+            <div>
+                <label class="sr-only" for="catalog-supplier-select">Supplier</label>
+                <select class="select" id="catalog-supplier-select" name="supplier">
+                    <option value="">All suppliers</option>
+                </select>
+            </div>
+
+            <div class="catalog-toolbar__actions">
+                <button type="button" class="btn btn--secondary" id="export-csv" disabled>
+                    <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg>
+                    Export CSV
+                </button>
+                <button type="button" class="btn btn--primary" id="add-product">
+                    <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>
+                    Add product
+                </button>
+            </div>
+        </div>
+
+        <div class="log-table catalog-table">
+            <div class="log-table__scroll">
+                <table class="log-table__table" id="catalog-table">
+                    <caption class="sr-only">Suppliers and products. Use the column header buttons to sort.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col"><button type="button" class="sort-btn" data-sort="name">Name</button></th>
+                            <th scope="col"><button type="button" class="sort-btn" data-sort="category">Category</button></th>
+                            <th scope="col">Used with</th>
+                            <th scope="col"><button type="button" class="sort-btn" data-sort="ncrs">NCRs</button></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="log-table__footer"><div id="pager"></div></div>
+        </div>
+
+        <dialog class="modal" id="add-product-modal" aria-labelledby="add-product-title" aria-modal="true">
+            <div class="modal__panel">
+                <header class="modal__head">
+                    <h2 class="modal__title" id="add-product-title">Add product</h2>
+                    <button type="button" class="icon-btn" data-modal-close aria-label="Close dialog"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                </header>
+                <form class="catalog-form" id="add-product-form" novalidate>
+                    <div class="modal__body">
+                        <div class="field is-required">
+                            <label class="label" for="product-sap">SAP number <span class="label__star" aria-hidden="true">*</span></label>
+                            <input class="input" id="product-sap" name="prodSAPNumber" type="text" maxlength="30" autocomplete="off" required aria-describedby="product-sap-hint product-sap-error" autofocus>
+                            <p class="hint" id="product-sap-hint">Keep leading zeros, for example 004512.</p>
+                            <p class="field-error" id="product-sap-error" role="alert" hidden></p>
+                        </div>
+                        <div class="field is-required">
+                            <label class="label" for="product-description">Description <span class="label__star" aria-hidden="true">*</span></label>
+                            <input class="input" id="product-description" name="prodDescription" type="text" maxlength="255" autocomplete="off" required aria-describedby="product-description-error">
+                            <p class="field-error" id="product-description-error" role="alert" hidden></p>
+                        </div>
+                    </div>
+                    <footer class="modal__foot">
+                        <button type="button" class="btn btn--secondary" data-modal-close>Cancel</button>
+                        <button type="submit" class="btn btn--primary" id="product-save">Save</button>
+                    </footer>
+                </form>
+            </div>
+        </dialog>
+    </main>
+</body>
+</html>

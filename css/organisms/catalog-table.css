@@ -1,0 +1,70 @@
+/* C-044 Suppliers and products table + toolbar + pagination, and C-046 the
+   add-product form. The table itself is the NCR log table
+   (css/organisms/log-table.css); rows come from js/components/catalog-row.js
+   and paging, sorting and filtering from js/components/table-controls.js.
+
+   <div class="catalog-toolbar" role="group" aria-label="Filter suppliers and products">
+       search (.search--toolbar), category select, supplier select,
+       <div class="catalog-toolbar__actions">Export CSV, Add product</div>
+   </div>
+   <div class="log-table">...</div>
+
+   Phones: one column, the two buttons share a row. 768px and up: one wrapping
+   row with the search taking the space that is left and the buttons at the end.
+
+   Add-product form (inside a .modal, css/organisms/modal.css):
+   <form class="catalog-form" novalidate>
+       <div class="field is-required">
+           <label class="label" for="product-sap">SAP number <span class="label__star" aria-hidden="true">*</span></label>
+           <input class="input" id="product-sap" name="prodSAPNumber" aria-describedby="product-sap-error" required>
+           <p class="field-error" id="product-sap-error" role="alert" hidden></p>
+       </div>
+       ...
+   </form> */
+.catalog-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+.catalog-toolbar__actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+    .catalog-toolbar__actions .btn {
+        flex: 1 1 0;
+    }
+
+@media (min-width: 768px) {
+    .catalog-toolbar {
+        grid-template-columns: minmax(12rem, 1fr) auto auto auto;
+        align-items: center;
+    }
+
+        .catalog-toolbar .select {
+            width: auto;
+            min-width: 10rem;
+        }
+
+    .catalog-toolbar__actions .btn {
+        flex: none;
+    }
+}
+
+/* The form wraps the modal body and foot, so it takes the panel's place in
+   the column and the body can still scroll while the buttons stay in view */
+.catalog-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* Number columns line up on the right on wide screens */
+@media (min-width: 768px) {
+    .catalog-table td:last-child,
+    .catalog-table th:last-child {
+        text-align: right;
+    }
+}

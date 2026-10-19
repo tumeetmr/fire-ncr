@@ -8,6 +8,9 @@ import { initModals, closeModal } from "../components/modal.js";
 import { showToast, showSaveStatus } from "../components/notifications.js";
 import { createTableControls } from "../components/table-controls.js";
 import { buildNcrRow, STAGE_ORDER } from "../components/ncr-log-row.js";
+import { buildCatalog, buildCatalogRow, matchesCatalog, exportCatalogCsv } from "../components/catalog-row.js";
+import { initAddProductForm } from "../components/add-product-form.js";
+import { createSapCheck } from "../components/sap-check.js";
 
 // Show the current value of each colour token next to its swatch, read
 // straight from css/variables.css so the UI kit never goes out of date.
@@ -177,6 +180,88 @@ document.querySelectorAll("[data-kit-log-state]").forEach(button => {
             kitLog.setFilters({ search: "zzzz" });
         } else kitLog.showState(state);
     });
+});
+
+// == C-044 suppliers and products table, C-046 add-product form, C-058 SAP check
+
+const FAKE_PRODUCTS = [
+    { Id: 1, prodSAPNumber: "004512", prodDescription: "Vibrating screen side plate" },
+    { Id: 2, prodSAPNumber: "004530", prodDescription: "Vibrating screen end plate" },
+    ...Array.from({ length: 14 }, (_, i) => ({
+        Id: i + 3,
+        prodSAPNumber: String(4600 + i * 7).padStart(6, "0"),
+        prodDescription: ["Hex bolt M8", "Brass bushing sleeve", "Powder coat primer", "Drive shaft collar", "Wear liner"][i % 5] + ` type ${i + 1}`
+    }))
+];
+const fakeLookups = { products: FAKE_PRODUCTS, suppliers: FAKE_SUPPLIERS.map(({ Id, supName }) => ({ Id, supName })) };
+const fakeCatalogNcrs = FAKE_PRODUCTS.map((product, i) => ({
+    product, supplier: i % 3 === 2 ? null : fakeLookups.suppliers[i % fakeLookups.suppliers.length]
+}));
+const fakeCatalog = buildCatalog(fakeLookups, fakeCatalogNcrs);
+
+const catSearch = document.getElementById("kit-cat-search-input");
+const catCategory = document.getElementById("kit-cat-category");
+const catSupplier = document.getElementById("kit-cat-supplier");
+const catExport = document.getElementById("kit-cat-export");
+catSupplier.append(...fakeLookups.suppliers.map(s => new Option(s.supName, s.Id)));
+
+const kitCatalog = createTableControls({
+    table: document.getElementById("kit-cat-table"),
+    pager: document.getElementById("kit-cat-pager"),
+    pageSize: 5,
+    columns: 4,
+    sort: { key: "name", dir: "asc" },
+    sorters: { name: item => item.name, category: item => item.kind, ncrs: item => item.ncrCount },
+    matches: matchesCatalog,
+    renderRow: buildCatalogRow,
+    states: {
+        loading: () => ["Loading suppliers and products…"],
+        empty: () => ["No suppliers or products yet."],
+        noMatches: () => ["Nothing matches your filters."],
+        error: () => ["Could not load suppliers and products. ", Object.assign(document.createElement("button"), {
+            type: "button", className: "btn btn--secondary", textContent: "Retry",
+            onclick: () => kitCatalog.setRows(fakeCatalog)
+        })]
+    },
+    onChange: () => { catExport.disabled = kitCatalog.getFiltered().length === 0; }
+});
+kitCatalog.setFilters({ search: "", category: "", supplierId: "" });
+kitCatalog.setRows(fakeCatalog);
+
+catSearch.addEventListener("input", () => kitCatalog.setFilters({ search: catSearch.value.trim() }));
+catCategory.addEventListener("change", () => kitCatalog.setFilters({ category: catCategory.value }));
+catSupplier.addEventListener("change", () => kitCatalog.setFilters({ supplierId: catSupplier.value }));
+catExport.addEventListener("click", () => exportCatalogCsv(kitCatalog.getFiltered()));
+
+document.querySelectorAll("[data-kit-cat-state]").forEach(button => {
+    button.addEventListener("click", () => {
+        const state = button.dataset.kitCatState;
+        if (state === "rows") kitCatalog.setRows(fakeCatalog);
+        else if (state === "empty") kitCatalog.setRows([]);
+        else if (state === "noMatches") {
+            kitCatalog.setRows(fakeCatalog);
+            catSearch.value = "zzzz";
+            kitCatalog.setFilters({ search: "zzzz" });
+        } else kitCatalog.showState(state);
+    });
+});
+
+const kitAddDialog = document.getElementById("kit-add-product");
+const kitAddForm = initAddProductForm({
+    dialog: kitAddDialog,
+    getProducts: () => FAKE_PRODUCTS,
+    onSave: product => showResult("kit-add-product-result", `Saved ${product.prodSAPNumber} (demo only, nothing was saved)`)
+});
+document.querySelectorAll('[data-modal-open="kit-add-product"]').forEach(button => {
+    button.addEventListener("click", () => kitAddForm.reset());
+});
+
+const sapDemo = document.getElementById("kit-sap-demo");
+createSapCheck({
+    input: sapDemo,
+    error: document.getElementById("kit-sap-demo-error"),
+    saveButton: document.getElementById("kit-sap-demo-save"),
+    getProducts: () => FAKE_PRODUCTS
 });
 
 initModals();
