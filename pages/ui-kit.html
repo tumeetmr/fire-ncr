@@ -2362,7 +2362,106 @@
 
                 <section id="c-045-modal-bottom-sheet" class="kit-component" aria-labelledby="c-045-modal-bottom-sheet-title">
                     <h3 id="c-045-modal-bottom-sheet-title">Modal / bottom sheet <span class="kit-id mono">C-045</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/376">UI12 #376</a> adds: desktop modal + mobile sheet; focus trap, Esc, scrim click, aria-modal.</p>
+                    <p><code>.modal</code> in <code>css/organisms/modal.css</code>, opened with <code>openModal(dialog, { opener })</code> from <code>js/components/modal.js</code>. It is a native <code>&lt;dialog&gt;</code> opened with <code>showModal()</code>, so everything behind it is inert and screen readers announce it as a modal. From 768px up it is a centred dialog; below that it is a bottom sheet. Long content scrolls inside the body while the title and buttons stay in view, and the page behind does not scroll.</p>
+                    <p><strong>Try it:</strong> open a modal with the keyboard (<kbd>Enter</kbd> on the button). Focus moves in, <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> stay inside, <kbd>Esc</kbd>, the close button, Cancel or a click on the dark layer close it, and focus returns to the button. Make the window narrower than 768px to see the sheet.</p>
+
+                    <h4>Live demos</h4>
+                    <div class="kit-actions">
+                        <button type="button" class="btn btn--primary" data-modal-open="kit-modal-confirm">Close NCR…</button>
+                        <button type="button" class="btn btn--secondary" data-modal-open="kit-modal-long">Long content…</button>
+                    </div>
+                    <p class="hint" id="kit-modal-result" aria-live="polite"></p>
+
+                    <dialog class="modal" id="kit-modal-confirm" aria-labelledby="kit-modal-confirm-title" aria-modal="true">
+                        <div class="modal__panel">
+                            <header class="modal__head">
+                                <h2 class="modal__title" id="kit-modal-confirm-title">Close this NCR?</h2>
+                                <button type="button" class="icon-btn" data-modal-close aria-label="Close dialog"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </header>
+                            <div class="modal__body">
+                                <p>NCR 2026-014 will move to Closed and can no longer be edited.</p>
+                            </div>
+                            <footer class="modal__foot">
+                                <button type="button" class="btn btn--secondary" data-modal-close autofocus>Cancel</button>
+                                <button type="button" class="btn btn--primary" data-kit-modal-confirm>Close NCR</button>
+                            </footer>
+                        </div>
+                    </dialog>
+
+                    <dialog class="modal" id="kit-modal-long" aria-labelledby="kit-modal-long-title" aria-modal="true">
+                        <div class="modal__panel">
+                            <header class="modal__head">
+                                <h2 class="modal__title" id="kit-modal-long-title">Add product</h2>
+                                <button type="button" class="icon-btn" data-modal-close aria-label="Close dialog"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </header>
+                            <div class="modal__body">
+                                <div class="field">
+                                    <label class="label" for="kit-modal-sap">SAP number</label>
+                                    <input class="input" id="kit-modal-sap" type="text" autocomplete="off">
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="kit-modal-desc">Description</label>
+                                    <input class="input" id="kit-modal-desc" type="text" autocomplete="off">
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="kit-modal-notes">Notes</label>
+                                    <textarea class="textarea" id="kit-modal-notes" rows="10"></textarea>
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="kit-modal-notes-2">More notes</label>
+                                    <textarea class="textarea" id="kit-modal-notes-2" rows="10"></textarea>
+                                </div>
+                            </div>
+                            <footer class="modal__foot">
+                                <button type="button" class="btn btn--secondary" data-modal-close>Cancel</button>
+                                <button type="button" class="btn btn--primary" data-modal-close>Save</button>
+                            </footer>
+                        </div>
+                    </dialog>
+
+                    <h4>Desktop modal</h4>
+                    <div class="kit-panel kit-demo">
+                        <div class="modal__panel" role="group" aria-labelledby="kit-modal-static-title">
+                            <header class="modal__head">
+                                <h2 class="modal__title" id="kit-modal-static-title">Close this NCR?</h2>
+                                <button type="button" class="icon-btn" aria-label="Close dialog"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </header>
+                            <div class="modal__body">
+                                <p>NCR 2026-014 will move to Closed and can no longer be edited.</p>
+                            </div>
+                            <footer class="modal__foot">
+                                <button type="button" class="btn btn--secondary">Cancel</button>
+                                <button type="button" class="btn btn--primary">Close NCR</button>
+                            </footer>
+                        </div>
+                    </div>
+
+                    <h4>Mobile bottom sheet</h4>
+                    <div class="kit-phone">
+                        <div class="scrim"></div>
+                        <div class="modal__panel modal__panel--sheet" role="group" aria-labelledby="kit-sheet-static-title">
+                            <header class="modal__head">
+                                <h2 class="modal__title" id="kit-sheet-static-title">Close this NCR?</h2>
+                                <button type="button" class="icon-btn" aria-label="Close dialog"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                            </header>
+                            <div class="modal__body">
+                                <p>NCR 2026-014 will move to Closed and can no longer be edited.</p>
+                            </div>
+                            <footer class="modal__foot">
+                                <button type="button" class="btn btn--secondary">Cancel</button>
+                                <button type="button" class="btn btn--primary">Close NCR</button>
+                            </footer>
+                        </div>
+                    </div>
+
+                    <pre class="kit-code"><code>&lt;button type="button" class="btn btn--primary" data-modal-open="confirm-close"&gt;Close NCR…&lt;/button&gt;
+&lt;dialog class="modal" id="confirm-close" aria-labelledby="confirm-close-title" aria-modal="true"&gt;
+    &lt;div class="modal__panel"&gt; head, body, foot &lt;/div&gt;
+&lt;/dialog&gt;
+
+initModals();                       // wires every [data-modal-open]
+openModal(dialog, { opener: button });
+closeModal();</code></pre>
                 </section>
 
                 <section id="c-046-add-product-form-with-validation" class="kit-component" aria-labelledby="c-046-add-product-form-with-validation-title">
@@ -2510,7 +2609,11 @@ table.setFilters({ search: "acme" });</code></pre>
 
                 <section id="c-060-drawer-and-modal-focus-management" class="kit-component" aria-labelledby="c-060-drawer-and-modal-focus-management-title">
                     <h3 id="c-060-drawer-and-modal-focus-management-title">Drawer and modal focus management <span class="kit-id mono">C-060</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/376">UI12 #376</a> adds it.</p>
+                    <p><code>trapFocus(container, { onEscape, initialFocus, returnFocusTo })</code> in <code>js/components/focus-trap.js</code>. One helper shared by the mobile drawer (C-037) and the modal (C-045). It moves focus into the container, loops <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> inside it, pulls back focus that escapes, calls <code>onEscape</code> on <kbd>Esc</kbd>, and returns a <code>release()</code> function that turns the trap off and puts focus back on the opener. Pass the opener as <code>returnFocusTo</code>: Safari does not focus a button when it is clicked.</p>
+                    <pre class="kit-code"><code>const release = trapFocus(panel, { onEscape: close, returnFocusTo: opener });
+// ...later
+release();</code></pre>
+                    <p>Try both: the header menu button below 1024px (drawer) and the modal demos under C-045.</p>
                 </section>
 
                 <section id="c-061-print-and-pdf-generation" class="kit-component" aria-labelledby="c-061-print-and-pdf-generation-title">
