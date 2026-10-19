@@ -1,0 +1,74 @@
+/* C-007 Link. Plain <a> tags get the default style from base.css (dark blue,
+   underlined). The classes here are for the two special cases.
+
+   Default, inside a sentence:
+   <a href="/pages/help.html">Read the help page</a>
+
+   Breadcrumb: a list of links, the last item is the current page.
+   <nav class="breadcrumb" aria-label="Breadcrumb">
+       <ol>
+           <li><a href="/pages/ncr-history.html">NCR Log</a></li>
+           <li><span aria-current="page">NCR 2026-014</span></li>
+       </ol>
+   </nav>
+
+   In a table: an NCR number or other ID in monospace.
+   <a class="link-id" href="/pages/ncr-details.html?id=14">2026-014</a> */
+
+/* Breadcrumb trail. The "/" between items is drawn by CSS, so screen readers
+   only hear the page names. */
+.breadcrumb {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-sm);
+}
+
+    .breadcrumb ol {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .breadcrumb li {
+        display: inline-flex;
+        align-items: center;
+    }
+
+        .breadcrumb li + li::before {
+            content: "/";
+            padding: 0 var(--space-2);
+            color: var(--muted);
+        }
+
+    /* Links are underlined only on hover; 44px tall so they're easy to tap */
+    .breadcrumb a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--touch-target);
+        color: var(--blue-strong);
+        text-decoration: none;
+    }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+    .breadcrumb [aria-current="page"] {
+        color: var(--muted);
+    }
+
+/* Mono ID link in a table cell: NCR numbers, SAP numbers, PO numbers */
+.link-id {
+    color: var(--blue-strong);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+    .link-id:hover {
+        text-decoration: underline;
+    }

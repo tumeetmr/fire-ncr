@@ -387,7 +387,7 @@
                     <p>Press <kbd>Tab</kbd> to move through these. The ring is <code>--focus-ring-color</code>, which has at least 3:1 contrast against white and the page background. On the navy top bar it turns white.</p>
                     <div class="kit-row">
                         <a href="#c-002-reset-and-base-styles">A link</a>
-                        <button type="button" class="button-secondary">A button</button>
+                        <button type="button" class="btn btn--secondary">A button</button>
                         <label class="kit-inline-field">
                             <span>A field</span>
                             <input type="text" name="kit-focus-demo">
@@ -574,17 +574,199 @@
 
                 <section id="c-005-button" class="kit-component" aria-labelledby="c-005-button-title">
                     <h3 id="c-005-button-title">Button <span class="kit-id mono">C-005</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/366">UI3 #366</a> adds: primary, secondary (outline), danger (outline), ghost/text; default + full-width; hover, active, focus, disabled, loading.</p>
+                    <p>In <code>css/atoms/button.css</code>. <code>.btn</code> plus one variant. Works on <code>&lt;button&gt;</code> and on <code>&lt;a&gt;</code>. Always at least 44px tall. Use one primary per page.</p>
+                    <pre class="kit-code"><code>&lt;button type="button" class="btn btn--primary"&gt;Save&lt;/button&gt;
+&lt;a class="btn btn--secondary" href="/pages/ncr-create.html"&gt;New NCR&lt;/a&gt;</code></pre>
+
+                    <h4>Variants and states</h4>
+                    <p>Hover, active and focus are forced on here with UI-kit-only classes so you can compare them; the first column is the live button, so hover and <kbd>Tab</kbd> to it too.</p>
+                    <div class="kit-table-scroll">
+                        <table class="kit-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Variant</th>
+                                    <th scope="col">Default</th>
+                                    <th scope="col">Hover</th>
+                                    <th scope="col">Active</th>
+                                    <th scope="col">Focus</th>
+                                    <th scope="col">Disabled</th>
+                                    <th scope="col">Loading</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row"><code>.btn--primary</code><br>Primary</th>
+                                    <td><button type="button" class="btn btn--primary">Save</button></td>
+                                    <td><button type="button" class="btn btn--primary kit-hover">Save</button></td>
+                                    <td><button type="button" class="btn btn--primary kit-active">Save</button></td>
+                                    <td><button type="button" class="btn btn--primary kit-focus">Save</button></td>
+                                    <td><button type="button" class="btn btn--primary" disabled>Save</button></td>
+                                    <td><button type="button" class="btn btn--primary is-loading" aria-busy="true" aria-disabled="true"><span class="spinner" aria-hidden="true"></span>Save</button></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>.btn--secondary</code><br>Secondary (outline)</th>
+                                    <td><button type="button" class="btn btn--secondary">Edit</button></td>
+                                    <td><button type="button" class="btn btn--secondary kit-hover">Edit</button></td>
+                                    <td><button type="button" class="btn btn--secondary kit-active">Edit</button></td>
+                                    <td><button type="button" class="btn btn--secondary kit-focus">Edit</button></td>
+                                    <td><button type="button" class="btn btn--secondary" disabled>Edit</button></td>
+                                    <td><button type="button" class="btn btn--secondary is-loading" aria-busy="true" aria-disabled="true"><span class="spinner" aria-hidden="true"></span>Edit</button></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>.btn--danger</code><br>Danger (outline)</th>
+                                    <td><button type="button" class="btn btn--danger">Delete</button></td>
+                                    <td><button type="button" class="btn btn--danger kit-hover">Delete</button></td>
+                                    <td><button type="button" class="btn btn--danger kit-active">Delete</button></td>
+                                    <td><button type="button" class="btn btn--danger kit-focus">Delete</button></td>
+                                    <td><button type="button" class="btn btn--danger" disabled>Delete</button></td>
+                                    <td><button type="button" class="btn btn--danger is-loading" aria-busy="true" aria-disabled="true"><span class="spinner" aria-hidden="true"></span>Delete</button></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>.btn--ghost</code><br>Ghost / text</th>
+                                    <td><button type="button" class="btn btn--ghost">Cancel</button></td>
+                                    <td><button type="button" class="btn btn--ghost kit-hover">Cancel</button></td>
+                                    <td><button type="button" class="btn btn--ghost kit-active">Cancel</button></td>
+                                    <td><button type="button" class="btn btn--ghost kit-focus">Cancel</button></td>
+                                    <td><button type="button" class="btn btn--ghost" disabled>Cancel</button></td>
+                                    <td><button type="button" class="btn btn--ghost is-loading" aria-busy="true" aria-disabled="true"><span class="spinner" aria-hidden="true"></span>Cancel</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h4>Disabled</h4>
+                    <p>Use the <code>disabled</code> attribute on a <code>&lt;button&gt;</code>. Use <code>aria-disabled="true"</code> on an <code>&lt;a&gt;</code>, or when the button must stay focusable so a note linked with <code>aria-describedby</code> can be read out (the script then ignores the click).</p>
+                    <div class="kit-row kit-demo">
+                        <button type="button" class="btn btn--primary" disabled>disabled</button>
+                        <button type="button" class="btn btn--primary" aria-disabled="true" aria-describedby="kit-btn-help">aria-disabled</button>
+                        <a class="btn btn--secondary" aria-disabled="true">Link, aria-disabled</a>
+                    </div>
+                    <p id="kit-btn-help" class="kit-todo">Tab to the middle button: it can be focused and a screen reader reads this note.</p>
+
+                    <h4>Loading</h4>
+                    <p>Add <code>.is-loading</code>, <code>aria-busy="true"</code> and <code>aria-disabled="true"</code>, and put a <code>.spinner</code> inside. The text goes transparent so the button keeps its width.</p>
+                    <pre class="kit-code"><code>&lt;button type="submit" class="btn btn--primary is-loading" aria-busy="true" aria-disabled="true"&gt;
+    &lt;span class="spinner" aria-hidden="true"&gt;&lt;/span&gt;
+    Save changes
+&lt;/button&gt;</code></pre>
+                    <div class="kit-row kit-demo">
+                        <button type="button" class="btn btn--primary">Save changes</button>
+                        <button type="button" class="btn btn--primary is-loading" aria-busy="true" aria-disabled="true"><span class="spinner" aria-hidden="true"></span>Save changes</button>
+                    </div>
+
+                    <h4>With an icon</h4>
+                    <p>The icon goes before the text and is <code>aria-hidden</code>.</p>
+                    <div class="kit-row kit-demo">
+                        <button type="button" class="btn btn--primary"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>New NCR</button>
+                        <button type="button" class="btn btn--secondary"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg>Export CSV</button>
+                        <button type="button" class="btn btn--danger"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-trash"></use></svg>Delete</button>
+                        <button type="button" class="btn btn--ghost"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-back"></use></svg>Back</button>
+                    </div>
+
+                    <h4>As a link</h4>
+                    <div class="kit-row kit-demo">
+                        <a class="btn btn--primary" href="#c-005-button">Link as primary</a>
+                        <a class="btn btn--secondary" href="#c-005-button">Link as secondary</a>
+                    </div>
+
+                    <h4>Full width: <code>.btn--block</code></h4>
+                    <p>For phones and stacked footers.</p>
+                    <div class="stack kit-demo">
+                        <button type="button" class="btn btn--primary btn--block">Submit to Engineering</button>
+                        <button type="button" class="btn btn--secondary btn--block">Save draft</button>
+                    </div>
                 </section>
 
                 <section id="c-006-icon-button" class="kit-component" aria-labelledby="c-006-icon-button-title">
                     <h3 id="c-006-icon-button-title">Icon button <span class="kit-id mono">C-006</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/366">UI3 #366</a> adds: 44px square with aria-label; badge variant (notification count).</p>
+                    <p>In <code>css/atoms/icon-button.css</code>. A 44px square with one icon. It has no visible text, so it <strong>must</strong> have an <code>aria-label</code>. With a badge, the count goes in the label too, because the badge is <code>aria-hidden</code>.</p>
+                    <pre class="kit-code"><code>&lt;button type="button" class="icon-btn" aria-label="Notifications, 3 new"&gt;
+    &lt;svg class="icon icon--md" aria-hidden="true" focusable="false"&gt;&lt;use href="/assets/icons/sprite.svg#icon-bell"&gt;&lt;/use&gt;&lt;/svg&gt;
+    &lt;span class="icon-btn__badge" aria-hidden="true"&gt;3&lt;/span&gt;
+&lt;/button&gt;</code></pre>
+
+                    <h4>States</h4>
+                    <p>Default (live), hover, active, focus, disabled.</p>
+                    <div class="kit-row kit-demo">
+                        <button type="button" class="icon-btn" aria-label="Edit"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg></button>
+                        <button type="button" class="icon-btn kit-hover" aria-label="Edit"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg></button>
+                        <button type="button" class="icon-btn kit-active" aria-label="Edit"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg></button>
+                        <button type="button" class="icon-btn kit-focus" aria-label="Edit"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg></button>
+                        <button type="button" class="icon-btn" aria-label="Edit" disabled><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg></button>
+                    </div>
+
+                    <h4>Outline: <code>.icon-btn--outline</code></h4>
+                    <div class="kit-row kit-demo">
+                        <button type="button" class="icon-btn icon-btn--outline" aria-label="Search"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg></button>
+                        <button type="button" class="icon-btn icon-btn--outline" aria-label="Download"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg></button>
+                        <button type="button" class="icon-btn icon-btn--outline" aria-label="Delete"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-trash"></use></svg></button>
+                        <button type="button" class="icon-btn icon-btn--outline" aria-label="Close"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                    </div>
+
+                    <h4>Badge</h4>
+                    <div class="kit-row kit-demo">
+                        <button type="button" class="icon-btn" aria-label="Notifications, 3 new"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg><span class="icon-btn__badge" aria-hidden="true">3</span></button>
+                        <button type="button" class="icon-btn" aria-label="Notifications, 12 new"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg><span class="icon-btn__badge" aria-hidden="true">9+</span></button>
+                        <button type="button" class="icon-btn" aria-label="Notifications"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg></button>
+                    </div>
+
+                    <h4>On the navy top bar: <code>.icon-btn--on-dark</code></h4>
+                    <div class="kit-row kit-demo kit-dark">
+                        <button type="button" class="icon-btn icon-btn--on-dark" aria-label="Open menu"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-menu"></use></svg></button>
+                        <button type="button" class="icon-btn icon-btn--on-dark" aria-label="Notifications, 3 new"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg><span class="icon-btn__badge" aria-hidden="true">3</span></button>
+                        <button type="button" class="icon-btn icon-btn--on-dark" aria-label="Help"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-help"></use></svg></button>
+                    </div>
                 </section>
 
                 <section id="c-007-link" class="kit-component" aria-labelledby="c-007-link-title">
                     <h3 id="c-007-link-title">Link <span class="kit-id mono">C-007</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/366">UI3 #366</a> adds: default, breadcrumb, inline-in-table.</p>
+                    <p>In <code>css/atoms/link.css</code>, with the default in <code>css/base.css</code>.</p>
+
+                    <h4>Default</h4>
+                    <p>A plain <code>&lt;a&gt;</code>: dark blue and underlined. The link text says where it goes on its own, never &ldquo;click here&rdquo;.</p>
+                    <p class="kit-demo">Not sure which disposition to pick? <a href="/pages/help.html">Read the disposition guide</a> before you submit.</p>
+
+                    <h4>Breadcrumb: <code>.breadcrumb</code></h4>
+                    <p>A list inside <code>&lt;nav aria-label="Breadcrumb"&gt;</code>. The &ldquo;/&rdquo; is drawn by CSS, and the last item has <code>aria-current="page"</code>.</p>
+                    <pre class="kit-code"><code>&lt;nav class="breadcrumb" aria-label="Breadcrumb"&gt;
+    &lt;ol&gt;
+        &lt;li&gt;&lt;a href="/pages/ncr-history.html"&gt;NCR Log&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;span aria-current="page"&gt;NCR 2026-014&lt;/span&gt;&lt;/li&gt;
+    &lt;/ol&gt;
+&lt;/nav&gt;</code></pre>
+                    <nav class="breadcrumb kit-demo" aria-label="Breadcrumb example">
+                        <ol>
+                            <li><a href="#c-007-link">NCR Log</a></li>
+                            <li><a href="#c-007-link">NCR 2026-014</a></li>
+                            <li><span aria-current="page">Edit</span></li>
+                        </ol>
+                    </nav>
+
+                    <h4>In a table: <code>.link-id</code></h4>
+                    <p>NCR, SAP and PO numbers in monospace, so the digits line up.</p>
+                    <div class="kit-table-scroll">
+                        <table class="kit-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">NCR No.</th>
+                                    <th scope="col">Supplier</th>
+                                    <th scope="col">PO No.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><a class="link-id" href="#c-007-link">2026-014</a></td>
+                                    <td>Acme Steel</td>
+                                    <td class="mono">4500112233</td>
+                                </tr>
+                                <tr>
+                                    <td><a class="link-id" href="#c-007-link">2026-009</a></td>
+                                    <td>Northern Plastics</td>
+                                    <td class="mono">4500110871</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
 
                 <section id="c-008-chip-badge" class="kit-component" aria-labelledby="c-008-chip-badge-title">
@@ -665,7 +847,20 @@
 
                 <section id="c-018-spinner" class="kit-component" aria-labelledby="c-018-spinner-title">
                     <h3 id="c-018-spinner-title">Spinner <span class="kit-id mono">C-018</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/366">UI3 #366</a> adds: button and inline sizes.</p>
+                    <p>In <code>css/atoms/spinner.css</code>. A ring in the current text colour, always <code>aria-hidden</code>: say what is loading in text next to it, or with <code>aria-busy</code>. With reduced motion turned on, it fades in and out instead of spinning.</p>
+                    <pre class="kit-code"><code>&lt;span class="spinner" aria-hidden="true"&gt;&lt;/span&gt;
+&lt;span class="spinner spinner--inline" aria-hidden="true"&gt;&lt;/span&gt;</code></pre>
+
+                    <h4>Button size (16px)</h4>
+                    <div class="kit-row kit-demo">
+                        <span class="spinner" aria-hidden="true"></span>
+                        <span style="color: var(--muted)"><span class="spinner" aria-hidden="true"></span></span>
+                        <button type="button" class="btn btn--secondary is-loading" aria-busy="true" aria-disabled="true"><span class="spinner" aria-hidden="true"></span>Retry</button>
+                    </div>
+
+                    <h4>Inline size (1em): <code>.spinner--inline</code></h4>
+                    <p class="kit-demo"><span class="spinner spinner--inline" aria-hidden="true"></span> Loading NCRs&hellip;</p>
+                    <p class="kit-demo" style="font-size: var(--font-size-xl)"><span class="spinner spinner--inline" aria-hidden="true"></span> Bigger text, bigger spinner</p>
                 </section>
 
                 <section id="c-019-divider-and-key-value-row" class="kit-component" aria-labelledby="c-019-divider-and-key-value-row-title">

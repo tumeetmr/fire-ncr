@@ -14,7 +14,7 @@ let isAscending = true;
 function messageButton(text, onClick) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "button-secondary";
+    button.className = "btn btn--secondary";
     button.textContent = text;
     button.addEventListener("click", onClick);
     return button;
@@ -55,6 +55,7 @@ function addCell(row, ...content) {
 
 function detailsLink(id, text) {
     const link = document.createElement("a");
+    link.className = "link-id";
     link.href = `/pages/ncr-details.html?id=${id}`;
     link.textContent = text;
     return link;

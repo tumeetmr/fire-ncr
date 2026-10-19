@@ -1,0 +1,86 @@
+/* C-006 Icon button. A 44px square button holding one icon. It has no visible
+   text, so it MUST have an aria-label saying what it does. With a badge, put
+   the count in the label too, because the badge itself is aria-hidden.
+
+   <button type="button" class="icon-btn" aria-label="Close">
+       <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg>
+   </button>
+
+   <button type="button" class="icon-btn" aria-label="Notifications, 3 new">
+       <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg>
+       <span class="icon-btn__badge" aria-hidden="true">3</span>
+   </button> */
+.icon-btn {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    padding: 0;
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--navy);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+    .icon-btn:hover {
+        background: var(--row-hover);
+    }
+
+    .icon-btn:active {
+        background: var(--soft);
+    }
+
+    .icon-btn:disabled,
+    .icon-btn[aria-disabled="true"] {
+        background: transparent;
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+/* Outlined, for when the button sits on a plain white card */
+.icon-btn--outline {
+    border-color: var(--line-strong);
+    background: var(--surface);
+}
+
+/* On the navy top bar: white icon, soft white hover, white focus ring */
+.icon-btn--on-dark {
+    color: var(--on-navy);
+}
+
+    .icon-btn--on-dark:hover,
+    .icon-btn--on-dark:active {
+        background: rgb(255 255 255 / 0.12);
+    }
+
+    .icon-btn--on-dark:focus-visible {
+        outline-color: var(--on-navy);
+    }
+
+/* Count badge in the top-right corner. Shows 9+ for big numbers (set in JS). */
+.icon-btn__badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 2px solid var(--surface);
+    border-radius: var(--radius-pill);
+    background: var(--red);
+    color: var(--on-navy);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: 14px;
+    text-align: center;
+}
+
+    .icon-btn--on-dark .icon-btn__badge {
+        border-color: var(--navy);
+    }
