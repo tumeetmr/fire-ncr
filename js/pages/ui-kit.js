@@ -5,12 +5,14 @@ import { initSearch } from "../components/search.js";
 import { initTabs } from "../components/tabs.js";
 import { createPagination } from "../components/pagination.js";
 import { initModals, closeModal } from "../components/modal.js";
-import { showToast, showSaveStatus } from "../components/notifications.js";
+import { showToast, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
 import { createTableControls } from "../components/table-controls.js";
 import { buildNcrRow, STAGE_ORDER } from "../components/ncr-log-row.js";
 import { buildCatalog, buildCatalogRow, matchesCatalog, exportCatalogCsv } from "../components/catalog-row.js";
 import { initAddProductForm } from "../components/add-product-form.js";
 import { createSapCheck } from "../components/sap-check.js";
+import { setupAutosave, clearDraft } from "../components/draft-autosave.js";
+import { openDraftPrompt } from "../components/draft-prompt.js";
 
 // Show the current value of each colour token next to its swatch, read
 // straight from css/variables.css so the UI kit never goes out of date.
@@ -268,4 +270,32 @@ initModals();
 document.querySelector("[data-kit-modal-confirm]").addEventListener("click", () => {
     closeModal();
     showResult("kit-modal-result", "NCR closed (demo only, nothing was saved)");
+});
+
+// == C-056: draft autosave and the continue-or-new dialog
+
+const autosaveForm = document.getElementById("kit-autosave-form");
+const autosaveText = document.getElementById("kit-autosave-text");
+const autosaveStatus = document.getElementById("kit-autosave-status");
+const autosaveOffline = document.getElementById("kit-autosave-offline");
+const AUTOSAVE_DEMO_ID = "kit-demo";
+
+const kitAutosave = setupAutosave({
+    form: autosaveForm,
+    id: AUTOSAVE_DEMO_ID,
+    collect: () => ({ ncrDefectDescription: autosaveText.value }),
+    // Stands in for the server draft save
+    saveRemote: async () => ({ ok: !autosaveOffline.checked }),
+    onStatus: (status, iso, keptLocally) => showSaveStatus(autosaveStatus, status,
+        status === SAVE_STATUS.DRAFT_SAVED ? `at ${new Date(iso).toLocaleTimeString()}` : keptLocally ? "(kept on this device)" : "")
+});
+document.getElementById("kit-autosave-save").addEventListener("click", kitAutosave.saveNow);
+clearDraft(AUTOSAVE_DEMO_ID);
+
+document.getElementById("kit-draft-prompt-open").addEventListener("click", event => {
+    openDraftPrompt({ savedAt: new Date().toISOString() }, {
+        opener: event.currentTarget,
+        onContinue: () => { closeModal(); showResult("kit-draft-prompt-result", "Continue draft (demo only, nothing opened)"); },
+        onStartNew: () => { closeModal(); showResult("kit-draft-prompt-result", "Start new (demo only, nothing deleted)"); }
+    });
 });

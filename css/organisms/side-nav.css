@@ -114,6 +114,11 @@
         color: var(--on-navy);
     }
 
+/* "Draft" chip inside the New NCR button when a new NCR is half written */
+.side-nav__draft {
+    margin-left: var(--space-1);
+}
+
 .side-nav__label {
     margin: var(--space-3) 0 var(--space-1);
     padding: var(--space-3) var(--space-3) 0;

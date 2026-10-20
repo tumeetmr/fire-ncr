@@ -8,6 +8,8 @@ import { validateSection, maxLength } from "../lib/validation.js";
 import { STAGES, SECTION_STAGE, nextStage } from "../lib/workflow.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
+// The sections the server can save and submit so far
+const BUILT_SECTIONS = ["quality", "engineering"];
 const STATUSES = ["Active", "Closed"];
 const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
 const DISPOSITIONS = ["Use As Is", "Repair", "Rework", "Scrap"];
@@ -88,6 +90,12 @@ function engineeringErrors(data, sent = data) {
 function toBits(body) {
   return Object.fromEntries(Object.entries(body)
     .map(([key, value]) => [key, typeof value === "boolean" ? Number(value) : value]));
+}
+
+// A draft keeps only the fields that have a value
+function withoutBlanks(body) {
+  return Object.fromEntries(Object.entries(body)
+    .filter(([, value]) => value != null && String(value).trim() !== ""));
 }
 
 // Saves the fields of one section. Call it inside a transaction.
@@ -190,17 +198,33 @@ export default async function ncrRoutes(app) {
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
     const ncr = getNcrById(id);
     if (!ncr) return notFound(reply, id);
-    if (section !== "quality" && section !== "engineering") {
+    if (!BUILT_SECTIONS.includes(section)) {
       return reply.code(400).send(fail({ _form: `Saving the ${section} section is not built yet` }));
     }
 
-    const sent = request.body ?? {};
+    // ?draft=true saves a half-finished section: blank fields are left as they were
+    // (the table has NOT NULL columns) and only the values that were filled in are checked
+    const isDraft = request.query.draft === "true";
+    const sent = isDraft ? withoutBlanks(request.body ?? {}) : (request.body ?? {});
+    // A blank supplier is dropped from a draft, so switching to WIP has to clear the
+    // saved one itself or the database refuses the row (WIP must have no supplier)
+    if (isDraft && section === "quality" && sent.ncrProcessType === "WIP (Production Order)") sent.ncrSupplierId = null;
+
     if (section === "quality") {
       // The check runs on the saved values combined with what was sent, as in submit
       const merged = { ...ncr, ...sent };
-      const errors = qualityErrors(merged, sent);
+      let errors = qualityErrors(merged, sent);
+      if (isDraft) {
+        // Only what was filled in is checked, plus the supplier when the type changed
+        // (Supplier or Rec-Insp needs one, and the database refuses the row without it)
+        const checked = (field) => field in sent || (field === "ncrSupplierId" && "ncrProcessType" in sent);
+        errors = Object.fromEntries(Object.entries(errors).filter(([field]) => checked(field)));
+      }
       if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
     }
+
+    // An empty draft has nothing to save
+    if (isDraft && !Object.keys(sent).length) return ok(ncr);
 
     const body = toBits(sent);
 
@@ -219,7 +243,7 @@ export default async function ncrRoutes(app) {
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
     const ncr = getNcrById(id);
     if (!ncr) return notFound(reply, id);
-    if (section !== "quality" && section !== "engineering") {
+    if (!BUILT_SECTIONS.includes(section)) {
       return reply.code(400).send(fail({ _form: `Submitting the ${section} section is not built yet` }));
     }
 

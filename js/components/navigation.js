@@ -2,6 +2,9 @@
 // <main id="main"> and, if the page has one, its <aside id="rail">.
 import { initSearch } from "./search.js";
 import { trapFocus } from "./focus-trap.js";
+import { readDraft } from "./draft-autosave.js";
+import { iconHtml as icon } from "../utils/icons.js";
+import { NCR_CREATE_PATH } from "../utils/paths.js";
 
 const DESKTOP = window.matchMedia("(min-width: 1024px)");
 
@@ -9,18 +12,13 @@ const DESKTOP = window.matchMedia("(min-width: 1024px)");
 // this person until the user and roles come from the server.
 const CURRENT_USER = { name: "Quality Rep", roles: ["Quality"] };
 
-const NEW_NCR = { href: "/pages/ncr-create.html", label: "New NCR", icon: "plus" };
+const NEW_NCR = { href: NCR_CREATE_PATH, label: "New NCR", icon: "plus" };
 // The dashboard is the NCR log, there is no separate list page
 const NAV_ITEMS = [
     { href: "/pages/dashboard.html", label: "Dashboard (NCR log)", tabLabel: "Dashboard", icon: "dashboard" },
     { href: "/pages/suppliers.html", label: "Suppliers and products", tabLabel: "Catalog", icon: "list" }
 ];
 const HELP = { href: "/pages/help.html", label: "Help", icon: "help" };
-
-// Nav icons come from the shared sprite. They inherit the link colour.
-function icon(name, size = "icon--md") {
-    return `<svg class="icon ${size}" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-${name}"></use></svg>`;
-}
 
 const initials = name => name.split(/\s+/).map(word => word[0]).join("").slice(0, 2);
 
@@ -29,12 +27,17 @@ function current(item, path) {
     return item.href === path ? ' aria-current="page"' : "";
 }
 
+// A half-written new NCR waits in localStorage; the New NCR links say so
+const hasNewDraft = () => Boolean(readDraft(null));
+
 function sideLink(item, path) {
     return `<a class="side-nav__link" href="${item.href}"${current(item, path)}>${icon(item.icon)}${item.label}</a>`;
 }
 
 function tabLink(item, path) {
-    return `<a class="tab-bar__tab" href="${item.href}"${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span></a>`;
+    const draft = item === NEW_NCR && hasNewDraft();
+    const label = draft ? ` aria-label="${item.label}, draft saved"` : "";
+    return `<a class="tab-bar__tab" href="${item.href}"${label}${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span>${draft ? '<span class="tab-bar__badge tab-bar__badge--dot" aria-hidden="true"></span>' : ""}</a>`;
 }
 
 /* Bell with a count badge. The badge is aria-hidden, so the count is in the
@@ -93,7 +96,7 @@ function sideNavHtml(path) {
                 <span class="side-nav__title">Menu</span>
                 <button type="button" class="icon-btn" data-drawer-close aria-label="Close menu">${icon("close")}</button>
             </div>
-            <a class="side-nav__cta" href="${NEW_NCR.href}"${current(NEW_NCR, path)}>${icon(NEW_NCR.icon)}${NEW_NCR.label}</a>
+            <a class="side-nav__cta" href="${NEW_NCR.href}"${current(NEW_NCR, path)}>${icon(NEW_NCR.icon)}${NEW_NCR.label}${hasNewDraft() ? '<span class="chip chip--amber side-nav__draft">Draft</span>' : ""}</a>
             ${NAV_ITEMS.map(item => sideLink(item, path)).join("")}
             <p class="side-nav__label">Support</p>
             ${sideLink(HELP, path)}

@@ -1812,7 +1812,7 @@
 
                 <section id="c-034-toast-inline-save-status" class="kit-component" aria-labelledby="c-034-toast-inline-save-status-title">
                     <h3 id="c-034-toast-inline-save-status-title">Toast / inline save status <span class="kit-id mono">C-034</span></h3>
-                    <p>A toast is a short message at the bottom of the screen that closes itself after 5 seconds or with its button. Call <code>showToast(message, "success" | "error")</code> from <code>js/components/notifications.js</code>. A success toast is read politely, an error toast interrupts (<code>role="alert"</code>). The inline save status is the same message beside a button: <code>showSaveStatus(el, "Draft saved" | "Upload failed")</code>.</p>
+                    <p>A toast is a short message at the bottom of the screen that closes itself after 5 seconds or with its button. Call <code>showToast(message, "success" | "error")</code> from <code>js/components/notifications.js</code>. A success toast is read politely, an error toast interrupts (<code>role="alert"</code>). The inline save status is the same message beside a button: <code>showSaveStatus(el, "Draft saved" | "Save failed" | "Upload failed")</code>.</p>
 
                     <h4>Toast</h4>
                     <div class="kit-row">
@@ -1823,6 +1823,7 @@
                     <h4>Inline save status</h4>
                     <div class="kit-row">
                         <button type="button" class="btn btn--primary" data-kit-save="Draft saved">Save draft</button>
+                        <button type="button" class="btn btn--secondary" data-kit-save="Save failed">Save draft (fails)</button>
                         <button type="button" class="btn btn--secondary" data-kit-save="Upload failed">Upload file</button>
                         <p id="kit-save-status" class="save-status" hidden></p>
                     </div>
@@ -2673,7 +2674,52 @@ closeModal();</code></pre>
 
                 <section id="c-056-draft-autosave-and-save-draft" class="kit-component" aria-labelledby="c-056-draft-autosave-and-save-draft-title">
                     <h3 id="c-056-draft-autosave-and-save-draft-title">Draft autosave and Save draft <span class="kit-id mono">C-056</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/380">UI16 #380</a> adds it.</p>
+                    <p><code>setupAutosave()</code> in <code>js/components/draft-autosave.js</code>. A moment after the user stops typing, and when they press Save draft, the form is saved to <code>localStorage</code>. On an existing NCR it is also sent to the server draft save (<code>PATCH .../sections/quality?draft=true</code>), which skips the required-field check. The result shows in the inline save status (C-034): <em>Draft saved at ...</em> or <em>Save failed (kept on this device)</em>. Try it here; tick the box to pretend the server is down.</p>
+
+                    <h4>Autosave and Save draft</h4>
+                    <div class="kit-panel kit-demo">
+                        <form id="kit-autosave-form" class="stage-card" novalidate>
+                            <div class="field">
+                                <label class="label" for="kit-autosave-text">Description of defect</label>
+                                <textarea class="textarea" id="kit-autosave-text" rows="3"></textarea>
+                            </div>
+                            <div class="field">
+                                <label class="choice"><input class="choice__input" type="checkbox" id="kit-autosave-offline"> Pretend the server is down</label>
+                            </div>
+                            <div class="action-bar">
+                                <p id="kit-autosave-status" class="save-status action-bar__note" hidden></p>
+                                <button type="button" class="btn btn--secondary" id="kit-autosave-save">Save draft</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <h4>New NCR button with a draft waiting</h4>
+                    <p>When a new NCR is half written, the New NCR button carries an amber <em>Draft</em> chip, and the phone tab a dot. The tab's <code>aria-label</code> says "draft saved" because the dot is hidden from screen readers.</p>
+                    <div class="kit-panel kit-demo">
+                        <nav class="side-nav" aria-label="Main (draft demo)">
+                            <a class="side-nav__cta" href="#c-056-draft-autosave-and-save-draft"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>New NCR<span class="chip chip--amber side-nav__draft">Draft</span></a>
+                        </nav>
+                    </div>
+                    <div class="kit-phone kit-phone--short">
+                        <nav class="tab-bar" aria-label="Quick links (draft demo)">
+                            <a class="tab-bar__tab" href="#c-056-draft-autosave-and-save-draft">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-dashboard"></use></svg>
+                                <span class="tab-bar__label">Dashboard</span>
+                            </a>
+                            <a class="tab-bar__tab" href="#c-056-draft-autosave-and-save-draft" aria-label="New NCR, draft saved">
+                                <svg class="icon icon--lg" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>
+                                <span class="tab-bar__label">New NCR</span>
+                                <span class="tab-bar__badge tab-bar__badge--dot" aria-hidden="true"></span>
+                            </a>
+                        </nav>
+                    </div>
+
+                    <h4>Continue or start new</h4>
+                    <p><code>openDraftPrompt()</code> in <code>js/components/draft-prompt.js</code>. In the app, clicking any link to the create page while a draft exists opens this dialog (<code>initDraftPrompt()</code> in <code>js/app.js</code>). Continue opens the form with the draft filled in; Start new deletes the draft.</p>
+                    <div class="kit-row">
+                        <button type="button" class="btn btn--primary" id="kit-draft-prompt-open">New NCR (with a draft)</button>
+                    </div>
+                    <p class="hint" id="kit-draft-prompt-result" aria-live="polite"></p>
                 </section>
 
                 <section id="c-057-file-upload" class="kit-component" aria-labelledby="c-057-file-upload-title">

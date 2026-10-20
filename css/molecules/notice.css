@@ -71,8 +71,9 @@
     margin-top: var(--space-1);
 }
 
-/* A list of problems, for example the form error summary. Each item can be a link. */
-.notice__list {
-    margin: var(--space-1) 0 0;
-    padding-left: var(--space-4);
+.notice__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
 }
