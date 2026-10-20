@@ -70,3 +70,10 @@
 .notice__title + .notice__text {
     margin-top: var(--space-1);
 }
+
+.notice__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}

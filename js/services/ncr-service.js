@@ -10,6 +10,10 @@ export const createNcr = (quality) => post("/api/ncrs", quality);
 export const updateSection = (id, section, data) =>
   patch(`/api/ncrs/${id}/sections/${section}`, data);
 
+// Half-finished save: the server skips the required-field check
+export const saveSectionDraft = (id, section, data) =>
+  patch(`/api/ncrs/${id}/sections/${section}?draft=true`, data);
+
 export const submitSection = (id, section, data) =>
   post(`/api/ncrs/${id}/sections/${section}/submit`, data);
 

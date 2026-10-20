@@ -96,12 +96,19 @@ export function showInlineAlert(container, message, type = "info") {
     return notice;
 }
 
-/* Inline save status next to a button. status is "Draft saved" or
-   "Upload failed", with an optional detail such as "at 2:15 PM". Put the element in the page empty and hidden, then call
+/* Inline save status next to a button. status is "Draft saved",
+   "Save failed" or "Upload failed", with an optional detail such as "at 2:15 PM". Put the element in the page empty and hidden, then call
    this; an error is announced at once (role="alert"), a success politely. */
+export const SAVE_STATUS = {
+    DRAFT_SAVED: "Draft saved",
+    SAVE_FAILED: "Save failed",
+    UPLOAD_FAILED: "Upload failed"
+};
+
 const SAVE_STATUSES = {
-    "Draft saved": { type: "success", icon: "check", role: "status" },
-    "Upload failed": { type: "error", icon: "alert", role: "alert" }
+    [SAVE_STATUS.DRAFT_SAVED]: { type: "success", icon: "check", role: "status" },
+    [SAVE_STATUS.SAVE_FAILED]: { type: "error", icon: "alert", role: "alert" },
+    [SAVE_STATUS.UPLOAD_FAILED]: { type: "error", icon: "alert", role: "alert" }
 };
 
 export function showSaveStatus(el, status, detail = "") {

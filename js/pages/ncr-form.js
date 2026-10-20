@@ -1,11 +1,13 @@
-import { createNcr, getLookups, getNcrById, updateSection } from "../services/ncr-service.js";
+import { createNcr, getLookups, getNcrById, saveSectionDraft, updateSection } from "../services/ncr-service.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
-import { showToast, showInlineAlert, showSaveStatus } from "../components/notifications.js";
+import { showToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
 import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group.js";
 import { renderStepper, renderRouting } from "../components/ncr-stages.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
 import { showRecentActivity } from "../components/rail-activity.js";
+import { setupAutosave, readDraft, clearDraft } from "../components/draft-autosave.js";
+import { isDraftRestore } from "../utils/paths.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
@@ -89,7 +91,43 @@ function showErrors(form, errors) {
 function updateLastSavedLine(iso) {
     const line = document.getElementById("last-saved");
     if (!line || !iso) return;
-    showSaveStatus(line, "Draft saved", `at ${formatDateTime(iso)}`);
+    showSaveStatus(line, SAVE_STATUS.DRAFT_SAVED, `at ${formatDateTime(iso)}`);
+}
+
+// Set in init(). A real save or create removes the draft so it is not restored.
+let autosave = null;
+
+// Offers the draft kept in this browser. Restore fills it into the form;
+// Discard deletes it.
+function showDraftNotice(form, draft, onRestore) {
+    const box = document.createElement("div");
+    box.id = "draft-notice";
+    form.before(box);
+
+    const notice = showInlineAlert(box, `You have an unsaved draft from ${formatDateTime(draft.savedAt)}.`, "info");
+    const actions = document.createElement("div");
+    actions.className = "notice__actions";
+
+    const restore = document.createElement("button");
+    restore.type = "button";
+    restore.className = "btn btn--primary";
+    restore.textContent = "Restore draft";
+    restore.addEventListener("click", () => {
+        onRestore();
+        box.remove();
+    });
+
+    const discard = document.createElement("button");
+    discard.type = "button";
+    discard.className = "btn btn--secondary";
+    discard.textContent = "Discard draft";
+    discard.addEventListener("click", () => {
+        clearDraft(isEdit ? id : null);
+        box.remove();
+    });
+
+    actions.append(restore, discard);
+    notice.querySelector(".notice__body").append(actions);
 }
 
 /* Save changes on the edit page. Every save adds an Updated row to the
@@ -110,6 +148,7 @@ async function saveChanges(form, button) {
     try {
         const res = await updateSection(id, "quality", data);
         if (res.ok) {
+            autosave?.clear();
             clearErrors(form);
             showToast("Changes saved", "success");
             updateLastSavedLine(res.data.ncrUpdatedAt);
@@ -144,6 +183,7 @@ async function createNewNcr(form, button) {
         const res = await createNcr(data);
         if (res.ok) {
             created = true;
+            autosave?.clear();
             // A toast here would vanish with the page, so created=1 asks
             // the details page to show it
             window.location.href = `/pages/ncr-details.html?id=${res.data.Id}&created=1`;
@@ -177,7 +217,7 @@ async function loadNcr(id) {
 const YES_NO = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
 
 const QUALITY_FIELDS = [
-    { name: "ncrNumber", label: "NCR No.", readonly: true, placeholder: "Assigned when saved" },
+    { name: "ncrNumber", label: "NCR No.", readonly: true, placeholder: `${new Date().getFullYear()}-### (assigned when saved)` },
     {
         name: "ncrProcessType", label: "Identify Process Applicable", type: "choice", required: true,
         options: [
@@ -405,6 +445,8 @@ function setupSearchablePicker({ field, items, getLabel, getSearchText }) {
     function choose(item) {
         search.value = getLabel(item);
         hidden.value = item.Id;
+        // A hidden input fires nothing itself; the form listens for this
+        hidden.dispatchEvent(new Event("change", { bubbles: true }));
         closeList();
     }
 
@@ -613,6 +655,35 @@ async function init() {
     // An edit page whose NCR did not load keeps its button off
     if (isEdit && !ncr) return;
 
+    const draftKey = isEdit ? id : null;
+    autosave = setupAutosave({
+        form,
+        id: draftKey,
+        collect: () => serializeSection("quality"),
+        // Only an existing NCR can be saved on the server; a new one stays in localStorage
+        saveRemote: isEdit ? (data) => saveSectionDraft(id, "quality", data) : null,
+        onStatus: (status, iso, keptLocally) => {
+            if (status === SAVE_STATUS.DRAFT_SAVED) updateLastSavedLine(iso);
+            else showSaveStatus(document.getElementById("last-saved"), status, keptLocally ? "(kept on this device)" : "");
+        }
+    });
+    document.getElementById("save-draft-btn").addEventListener("click", autosave.saveNow);
+
+    // A draft older than the saved NCR was already overtaken by a later save
+    const draft = readDraft(draftKey);
+    if (draft && ncr && new Date(draft.savedAt) <= new Date(ncr.ncrUpdatedAt)) {
+        clearDraft(draftKey);
+    } else if (draft && !isEdit && isDraftRestore(window.location.search)) {
+        // Came from the "Continue draft" button, so fill it in without asking again
+        fillForm(form, draft.data, pickers);
+        syncSupplier(form, supplierPicker);
+    } else if (draft) {
+        showDraftNotice(form, draft, () => {
+            fillForm(form, { ...ncr, ...draft.data }, pickers);
+            syncSupplier(form, supplierPicker);
+        });
+    }
+
     form.addEventListener("submit", (e) => {
         e.preventDefault();
         if (isEdit) saveChanges(form, button);
@@ -669,8 +740,9 @@ function serializeSection(sectionKey) {
 function fillForm(form, ncr, pickers) {
     for (const field of QUALITY_FIELDS) {
         if (field.type === "choice") {
-            const value = field.name === "ncrProcessType"
-                ? ncr.ncrProcessType
+            // A draft can hold null for a choice the user has not made yet
+            const value = ncr[field.name] == null ? ""
+                : field.name === "ncrProcessType" ? ncr.ncrProcessType
                 : String(Boolean(ncr[field.name]));
 
             form.querySelectorAll(`[data-name="${field.name}"] input[type="radio"]`)
