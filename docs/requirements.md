@@ -1,3 +1,67 @@
+# What each prototype is marked on (instructor brief)
+
+From `CrossfirePrototype2_Pres3.pdf` (Week 9). The client requirements further
+down are grouped by topic, **not** by the prototype they are marked in. Use this
+section to decide what goes in which prototype.
+
+| Prototype | Marked on |
+|---|---|
+| 1 | Data model for NCR capture; app design, process and the Quality Rep section. |
+| 2 | Fixes from Prototype 1 feedback; the Engineering section; the beginning of the PDF report (Quality + Engineering). |
+| 3 | The Purchasing section; user accounts and roles; email notifications; then nice-to-haves. |
+
+## Prototype 2 targets
+
+- **Data model** shows every field, table and relationship for the *entire
+  application*, normalized, with audit columns (created, created by, edited by,
+  active / closed). See [data-model.md](data-model.md).
+- **Prototype 1 corrections** from the feedback we were given.
+- **An engineer can:**
+  1. Be notified that a Quality Inspector has created and completed an NCR.
+  2. Select and review only NCRs whose Quality section is complete, or NCRs that
+     are fully complete.
+  3. Start, save, edit and complete the Engineering section of an existing NCR.
+  4. Mark the section complete and notify Purchasing (stage `Operations`).
+  5. Close an NCR and start a new one if necessary.
+  6. See the beginning of a report with the Quality and Engineering portions.
+- **One design document** we have not handed in before. Already handed in:
+  Lean UX canvas, experience map, BDD. For Prototype 2 we hand in the **product
+  backlog with the impact / effort matrix** (the Week 8 slides ask for both).
+- **WBS** with work assigned to each person, emailed to the instructors.
+
+## Which issue covers each target
+
+| Target | Issues |
+|---|---|
+| Data model for the whole application | #414 (ERD), #415 (notification table), #416 (sample data) |
+| Prototype 1 corrections | #411 (backlog; it opens one `[FB<n>]` issue per fix) |
+| 1. Engineer is notified | #417, #418, #419, #420 |
+| 2. Only Quality-complete or fully complete NCRs | #421 |
+| 3. Start, save, edit, complete Engineering | #422, #423, #424 |
+| 4. Complete and notify Purchasing | #418, #423 |
+| 5. Close an NCR and start a new one | #429, #430 |
+| 6. Report with Quality and Engineering | #425, #428 (and #379 UI15) |
+| Design document (product backlog + matrix) | #411 |
+| Ideation, JTBD, business rules, Lean UX, BDD | #412, #413 |
+| WBS | #427 |
+| Testing, accessibility, efficient design | #431, #432, #433 |
+| Decks and hand-in | #426, #434, #435 |
+
+## Prototype 2 grading
+
+**Faculty progress review (10%):** submit the data model; show the app design
+and menu; show the engineer notification, create and edit screens (at least);
+show the basic report format.
+
+**Client presentation (20%):** explain how engineers reach and complete NCRs;
+demo a simulated engineering process end to end; show the improved design,
+menu, Quality section, the full Engineering process and the two report
+sections filled in.
+
+---
+
+# Client requirements by topic
+
 
 # Prototype 1: Core Workflow & Data Entry
 

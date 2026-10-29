@@ -671,6 +671,107 @@ None expected. `500` only if the server breaks.
 
 ---
 
+## Prototype 2 additions (planned)
+
+These do not exist yet. Each one has a GitHub issue in the Prototype 2
+milestones. Build them as written here; if you need to change one, change this
+file in the same pull request.
+
+### Who is the current user (demo)
+
+Until sign-in exists (Prototype 3), the top bar has a **"Viewing as"** picker
+with one demo user per group (Quality, Engineering, Operations). The frontend
+keeps the chosen user's `Id` in `localStorage` and `js/services/api-client.js`
+sends it on every request as the header `X-Demo-User-Id: 5`. The server uses
+it for `ncrUpdatedByUserId`, `hstUserId` and `notCreatedByUserId`. With no
+header, the server keeps using the fixed demo user it uses today.
+
+`GET /api/lookups` already lists each user's groups, so the picker and the
+"Name of Engineer" dropdown can be filtered by group (check the exact shape in
+`server/db/lookup-repo.js`), for example:
+
+```json
+{ "Id": 5, "usrFirstName": "Priya", "usrLastName": "Shah", "groups": ["Engineering"] }
+```
+
+### GET /api/notifications
+
+Notices for one group, newest first.
+
+| Filter | Example | What it does |
+|---|---|---|
+| `group` | `?group=Engineering` | Required. One of the `grpName` values. |
+| `unread` | `?unread=true` | Only notices with no `notReadAt`. |
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "Id": 31,
+      "notType": "Section ready",
+      "notMessage": "NCR 2026-012 is ready for Engineering",
+      "notCreatedAt": "2026-10-29T14:05:00Z",
+      "notReadAt": null,
+      "ncr": { "Id": 12, "ncrNumber": "2026-012" },
+      "createdBy": { "Id": 2, "usrFirstName": "Sam", "usrLastName": "Lee" }
+    }
+  ]
+}
+```
+
+`400` if `group` is missing or not a group name.
+
+### PATCH /api/notifications/:id/read
+
+Marks one notice read. No body. `200` with the notice. `404` if it does not exist.
+
+### When notices are made
+
+`POST /api/ncrs/:id/sections/:section/submit` adds one notice in the same
+transaction as the history row:
+
+| Section submitted | Notice goes to | Message |
+|---|---|---|
+| `quality` (Engineering required) | `Engineering` | `NCR 2026-012 is ready for Engineering` |
+| `quality` (Engineering not required) | `Operations` | `NCR 2026-012 is ready for Purchasing` |
+| `engineering` | `Operations` | `NCR 2026-012 is ready for Purchasing (Engineering: Rework)` |
+
+`PATCH` (drafts and edits) never makes a notice.
+
+### POST /api/ncrs/:id/close
+
+Closes an Active NCR, and optionally starts a new one from it. This answers
+open question 2.
+
+```json
+{ "replace": true, "reason": "Re-inspection failed" }
+```
+
+- Sets `ncrStatus` to `Closed` and adds a `Closed` history row
+  (`hstFromStatus` `Active`, `hstToStatus` `Closed`).
+- When `replace` is `true`: creates a new NCR with a new `ncrNumber`, copies
+  the Quality fields (process type, supplier, product, PO, sales order,
+  quantities, defect description), sets the old NCR's `ncrReplacementId` to
+  the new `Id`, and adds a `Created` history row on the new NCR at the
+  `Quality` stage.
+- `reason` is optional text, stored in the history action, e.g.
+  `Closed: Re-inspection failed`.
+
+`200`. `data` is `{ "closed": <whole old NCR>, "replacement": <whole new NCR or null> }`.
+
+`400` with `_form` if the NCR is already `Closed`. `404` if it does not exist.
+
+### Report page
+
+No new endpoint. `pages/ncr-report.html?id=12` calls `GET /api/ncrs/:id` and
+lays out the Quality and Engineering portions like form OPS-00011. *Save as
+PDF* uses the browser's print dialog (`window.print()` with `css/print.css`),
+so no PDF library is needed. Storing generated PDFs (`NCRReport`) is
+Prototype 3.
+
+---
+
 ## Open questions
 
 Answer these in the group chat, then update this file.
@@ -680,6 +781,9 @@ Answer these in the group chat, then update this file.
    so it can check that people edit only their own group's section. Prototype 1
    has no login yet. Until it does, the server uses one fixed demo user. Is
    that acceptable?
+   **Prototype 2 answer:** yes, plus the "Viewing as" demo picker above.
 2. **Closing an NCR.** Prototype 1 has no endpoint to close an NCR, because the
    close-out section is built in a later sprint. Do we need a temporary one
    for the demo?
+   **Prototype 2 answer:** yes, the brief asks for it. See
+   `POST /api/ncrs/:id/close` above.

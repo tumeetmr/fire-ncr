@@ -1,7 +1,10 @@
-# Data model — Prototype 1
+# Data model — whole application
 
 This is the contract for what an NCR is made of. Every other task reads this
-file. If you think something here is wrong, say so in the group chat **before**
+file. The Prototype 2 brief asks for *all fields, tables, and relationships for
+the entire application*, so every table is described here, including the ones
+that are built in Prototype 3. The **Built in** line under each table says when
+it gets code. If you think something here is wrong, say so in the group chat **before**
 you write code against it.
 
 **Sources**
@@ -52,6 +55,8 @@ because `NCR` and `User` point at them.
 
 ## NCR
 
+**Built in:** Prototype 1.
+
 The main record. One row per NCR. Holds the Quality Representative's part of the
 form (section 1/ on page 1) plus the audit columns.
 
@@ -88,6 +93,8 @@ form (section 1/ on page 1) plus the audit columns.
 ---
 
 ## NCREngineering
+
+**Built in:** Prototype 2 (the server endpoints already exist; the screens are Prototype 2 work).
 
 Engineering's part of the form (section 2/ on page 1). At most one row per NCR.
 Never created when `NCR.ncrEngineeringRequired` is `0`.
@@ -207,16 +214,151 @@ turnaround time). (The issue calls this `ncr_history`.)
 | `ncr_status` | `Active`, `Closed` |
 | `ncr_stage` | `Quality`, `Engineering`, `Operations`, `Procurement`, `Quality Close-out` |
 | `eng_disposition` | `Use As Is`, `Repair`, `Rework`, `Scrap` |
+| `ops_decision` | `Return to Supplier (rework / replacement)`, `Rework In-House`, `Scrap in House`, `Defer for HBC Engineering Review` |
+| `attachment_type` | `Picture`, `Video Link`, `Document` |
+| `report_type` | `Full Report`, `Supplier Report` |
+| `notification_type` | `Section ready`, `Sent back`, `Closed` (proposed, see `Notification`) |
 
 ---
 
-## Not in Prototype 1
+## NCROperations
 
-These tables are on the ERD but are built in a later sprint, so nobody builds
-them yet: `NCROperations` (section 3/ Purchasing), `NCRProcurement` (buyer
-section from the Q&A), `NCRClosure` (re-inspection and close-out),
-`Attachment` (pictures, video links, documents) and `NCRReport` (generated
-PDFs). Their columns are on the full ERD.
+**Built in:** Prototype 3. Section 3/ of the form. The Prototype 2 brief calls
+this group **Purchasing** ("notify Purchasing"); the form and our code call the
+stage `Operations`. They are the same people.
+
+At most one row per NCR.
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| opsNCRId | int | Yes | FK → `NCR.Id`. Unique. |
+| opsPreliminaryDecision | enum `ops_decision` | No | Form "Purchasing's Preliminary Decision". *Form: required to complete.* |
+| opsNotes | text | No | Free text under the decision (not a labelled box on the form; matches the ERD). |
+| opsCARRaised | bit | No | Form "Was a CAR raised?" Yes / No. |
+| opsCARNumber | varchar(30) | No | Form "If yes, indicate CAR #". Fill in when `opsCARRaised` is `1`. |
+| opsFollowUpRequired | bit | No | Form "Follow-up required?" Yes / No. |
+| opsFollowUpType | varchar(100) | No | Form "If yes, indicate type & expected date". |
+| opsFollowUpDate | date | No | The expected date for the follow-up. |
+| opsManagerUserId | int | No | FK → `User.Id`. Form "Operations Manager" sign-off. *Form: required to complete.* |
+| opsDate | date | No | Date next to the sign-off. *Form: required to complete.* |
+
+The checkbox to the left of the Operations Manager's signature is **not**
+stored: the client said to remove it.
+
+---
+
+## NCRProcurement
+
+**Built in:** Prototype 3. The buyer section the client added in the Q&A. At
+most one row per NCR.
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| prcNCRId | int | Yes | FK → `NCR.Id`. Unique. |
+| prcReturnRequested | bit | No | "Does the supplier want the rejected items returned?" |
+| prcRMANumber | varchar(50) | No | Required when `prcReturnRequested` is `1`. |
+| prcCarrierInfo | varchar(255) | No | Required when `prcReturnRequested` is `1`. |
+| prcCarrierAccountNo | varchar(50) | No | Required when `prcReturnRequested` is `1`. |
+| prcDisposeOnSite | bit | No | Ticked when `prcReturnRequested` is `0`. |
+| prcReplacementDate | date | No | When the replacement / reworked item will be received. |
+| prcSapReturnDone | bit | No | Supplier return completed in SAP. |
+| prcCreditExpected | bit | No | Expecting a credit from the supplier. |
+| prcBillSupplier | bit | No | Billing the supplier for rework costs. |
+| prcBuyerUserId | int | No | FK → `User.Id`. The buyer who completed it. |
+| prcDate | date | No | |
+
+---
+
+## NCRClosure
+
+**Built in:** Prototype 3, except closing and replacing an NCR, which the
+Prototype 2 brief asks for ("close an NCR and start a new one if necessary").
+At most one row per NCR.
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| clsNCRId | int | Yes | FK → `NCR.Id`. Unique. |
+| clsReInspectAcceptable | bit | No | Form "Re-Inspected Acceptable?" Yes / No. |
+| clsNewNCRId | int | No | FK → `NCR.Id`. Unique. The new NCR opened when the re-inspection failed. Same value as `NCR.ncrReplacementId`. |
+| clsInspectorUserId | int | No | FK → `User.Id`. Inspector's name. |
+| clsInspectDate | date | No | |
+| clsClosedByUserId | int | No | FK → `User.Id`. Quality Department sign-off. |
+| clsClosedDate | date | No | |
+
+---
+
+## Attachment
+
+**Built in:** Prototype 3 (UI only so far, see #378). Pictures, video links and
+documents for an NCR. Many per NCR.
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| attNCRId | int | Yes | FK → `NCR.Id`. |
+| attType | enum `attachment_type` | Yes | `Picture`, `Video Link` or `Document`. |
+| attFileName | varchar(255) | No | Original file name. Empty for a video link. |
+| attLocation | varchar(500) | Yes | Where the file is stored, or the video URL. |
+| attDescription | varchar(255) | No | |
+| attUploadedByUserId | int | Yes | FK → `User.Id`. |
+| attUploadedDate | datetime | Yes | Set by the server. |
+
+---
+
+## NCRReport
+
+**Built in:** Prototype 2 for the full report shown in the browser and printed
+to PDF; storing generated files is Prototype 3. Many per NCR (one per time a
+report is generated).
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| rptNCRId | int | Yes | FK → `NCR.Id`. |
+| rptType | enum `report_type` | Yes | `Full Report` (mirrors the paper form) or `Supplier Report` (the red fields, NCR number and pictures). |
+| rptFileLocation | varchar(500) | Yes | File name follows `YYYY-NNN Supplier Name`. |
+| rptGeneratedByUserId | int | Yes | FK → `User.Id`. |
+| rptGeneratedDate | datetime | Yes | Set by the server. |
+
+---
+
+## Notification
+
+**Built in:** Prototype 2. **Not on the ERD yet. Add it before the check-in.**
+
+The Prototype 2 brief asks for *a notification system letting an engineer know
+new NCRs have been created and completed by a Quality Inspector*, and for the
+engineer to *notify Purchasing*. Email is Prototype 3, so in Prototype 2 the
+notice is shown in the app (the bell in the top bar). A notice goes to a
+**group**, not one person, because anyone in Engineering can pick up the NCR.
+The server adds the row in the same transaction as the `Section completed`
+history row.
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| notNCRId | int | Yes | FK → `NCR.Id`. |
+| notGroupId | int | Yes | FK → `UserGroup.Id`. The group that has to act, e.g. `Engineering` after Quality submits. |
+| notType | enum `notification_type` | Yes | `Section ready`, `Sent back` or `Closed`. |
+| notMessage | varchar(255) | Yes | E.g. `NCR 2026-012 is ready for Engineering`. |
+| notCreatedByUserId | int | Yes | FK → `User.Id`. Who caused it. |
+| notCreatedAt | datetime | Yes | Set by the server. |
+| notReadAt | datetime | No | Empty until someone in the group opens it. One read flag per notice is enough for the prototype; a per-user read table can come with accounts in Prototype 3. |
+
+---
+
+## Changes the ERD still needs
+
+Make these on the ERD image before the Prototype 2 check-in (the brief says
+the data model is reviewed and submitted there):
+
+1. `NCR`: add `ncrCreatedAt`, `ncrCreatedByUserId`, `ncrUpdatedAt`,
+   `ncrUpdatedByUserId` and `ncrReplacementId` (all already in the database).
+2. Add the `Notification` table and its links to `NCR`, `UserGroup` and `User`.
+3. Add the `notification_type` enumeration.
 
 ---
 
@@ -229,3 +371,13 @@ PDFs). Their columns are on the full ERD.
 2. **`ncrStatus` only ever has two values: `Active` or `Closed`.** The client
    does not want any other status (no "Rejected", no "Pending"). If a
    re-inspection fails, the current NCR is closed and a brand new NCR is opened.
+3. **One section per group.** Each group edits only its own section. Until
+   accounts exist (Prototype 3), the app uses the demo user picked in the top
+   bar to decide which section is editable.
+4. **Engineering is optional.** When `ncrEngineeringRequired` is `0`, no
+   `NCREngineering` row is made and the NCR goes straight from Quality to
+   Operations (Purchasing).
+5. **Closing and replacing.** Closing an NCR sets `ncrStatus` to `Closed`. If a
+   new NCR is started from it, the old NCR's `ncrReplacementId` (and later
+   `NCRClosure.clsNewNCRId`) points at the new one, and the new NCR starts at
+   the Quality stage as `Active`.
