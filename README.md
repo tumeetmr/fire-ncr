@@ -8,26 +8,18 @@ through a browser instead of maintaining them in Excel.
 
 ## Current status
 
-This checkout contains a working Node.js/Fastify backend prototype and a
-partially started frontend.
+**Prototype 1 (done):** the Quality Representative section. Create, edit,
+validate and view NCRs, the NCR log with search, filters and sorting, the NCR
+details page with history, and the atomic-design UI kit (`pages/ui-kit.html`).
 
-The backend currently includes:
+**Prototype 2 (in progress):** the Engineering section, in-app notifications,
+closing and replacing an NCR, and the first version of the printable report.
+What is marked and which issue covers it is in
+[docs/requirements.md](docs/requirements.md) and the *P2 Sprint* milestones on
+GitHub. The server already saves and submits the Engineering section; the
+screens, notifications and report are the open work.
 
-- A Fastify server that serves the repository and exposes the API.
-- A SQLite schema and database connection.
-- Database repositories for NCRs, lookups, history, and dashboard statistics.
-- A seed script with sample NCR data.
-- API routes for health checks, NCRs, lookups, and statistics.
-
-The frontend currently includes a designed dashboard/landing page in
-`index.html`, API client/service helpers, and page files for the planned NCR
-workflows. Several page, CSS, and JavaScript files are still scaffolding.
-
-The NCR list and dashboard statistic routes read from the database. Some NCR
-create, update, and section-submission behavior is still marked TODO in
-`server/routes/ncrs.js`. Check
-[docs/api-contract.md](docs/api-contract.md) before implementing those routes or
-their frontend pages.
+**Prototype 3 (later):** Purchasing, accounts and roles, email.
 
 ## Requirements
 

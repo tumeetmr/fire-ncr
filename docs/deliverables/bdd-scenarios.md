@@ -99,3 +99,81 @@ _As a Quality Inspector, I want to find an old NCR, but searching a spreadsheet 
     - When the Quality Inspector searches
     - Then a “no results” message should be shown
     - And they should be able to change the search
+
+
+---
+
+## Prototype 2 · Engineering
+
+These are the tests the Engineering screens have to pass (Week 8 slides:
+*Complete BDD test setup*). The testers in X2 use them as their scripts.
+
+**JTBD 4: Knowing when an NCR is ready for Engineering**  
+_As an Engineer, I want to know when an NCR is ready for me, but waiting for an email and then finding the file in the Active folder makes it hard._
+
+**BDD acceptance criteria**
+
+- **Scenario: Engineer is notified when Quality completes an NCR**
+    - Given a Quality Inspector completes the Quality section with Engineering required = Yes
+    - When an Engineer opens the app
+    - Then the bell in the top bar should show one more unread notice
+    - And the notice should name the NCR number and open that NCR when chosen
+- **Scenario: No notice when Engineering is not required**
+    - Given a Quality Inspector completes the Quality section with Engineering required = No
+    - When an Engineer opens the app
+    - Then no new notice should be shown to Engineering
+    - And the NCR should be at the Operations stage
+- **Scenario: Engineer sees only NCRs waiting on Engineering**
+    - Given there are NCRs at every stage
+    - When the Engineer chooses the "Awaiting Engineering" filter
+    - Then only Active NCRs at the Engineering stage should be listed
+- **Scenario: Engineer reviews fully complete NCRs**
+    - When the Engineer chooses the "Complete" filter
+    - Then only Closed NCRs should be listed
+
+**JTBD 5: Completing the Engineering section**  
+_As an Engineer, I want to record my disposition over more than one sitting while I investigate, but the shared Excel file can be overwritten or locked by someone else while I have it open._
+
+**BDD acceptance criteria**
+
+- **Scenario: Engineer saves a half-finished section**
+    - Given an NCR is at the Engineering stage
+    - When the Engineer fills in only the disposition and chooses Save draft
+    - Then a "Draft saved" message should be shown
+    - And the NCR should still be at the Engineering stage
+    - And reopening the NCR should show the saved disposition
+- **Scenario: Repair without work steps is refused (negative)**
+    - Given the Engineer chose Repair or Rework
+    - When they choose Complete with the disposition steps empty
+    - Then an error should be shown next to Disposition steps
+    - And the NCR should not move to the next stage
+- **Scenario: Drawing update without a revision is refused (negative)**
+    - Given the Engineer answered Yes to "Does the drawing require updating"
+    - When they choose Complete with Updated Rev. Number empty
+    - Then an error should be shown next to Updated Rev. Number
+- **Scenario: Engineer cannot change the Quality section**
+    - Given the Engineer is editing an NCR
+    - Then every Quality field should be shown read-only
+
+**JTBD 6: Handing the NCR to Purchasing**  
+_As an Engineer, I want to hand the NCR to Purchasing as soon as I'm done, but I have to reply-all to the original email and hope the Operations Manager sees it._
+
+**BDD acceptance criteria**
+
+- **Scenario: Engineer completes the section and Purchasing is notified**
+    - Given every required Engineering field is filled in
+    - When the Engineer chooses Complete
+    - Then a success message should say Purchasing was notified
+    - And the NCR should be at the Operations stage
+    - And the history should show "Section completed" from Engineering to Operations with the engineer's name and time
+    - And the Operations (Purchasing) group should have a new notice
+- **Scenario: Engineer closes an NCR and starts a new one**
+    - Given an Active NCR
+    - When the user chooses Close and start new NCR and confirms
+    - Then the old NCR should be Closed and link to the new NCR
+    - And the new NCR should be Active at the Quality stage with the item details copied
+- **Scenario: Report shows both sections**
+    - Given an NCR whose Engineering section is complete
+    - When the user opens its report
+    - Then the Quality and Engineering portions should be laid out like form OPS-00011
+    - And printing should give a clean PDF with no app menus
