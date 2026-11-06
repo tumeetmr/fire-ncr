@@ -14,13 +14,18 @@ validate and view NCRs, the NCR log with search, filters and sorting, the NCR
 details page with history, and the atomic-design UI kit (`pages/ui-kit.html`).
 
 **Prototype 2 (in progress):** the Engineering section, in-app notifications,
-closing and replacing an NCR, and the first version of the printable report.
+closing and replacing an NCR, the first version of the printable report, and
+login and register (our own addition).
 What is marked and which issue covers it is in
 [docs/requirements.md](docs/requirements.md) and the *P2 Sprint* milestones on
 GitHub. The server already saves and submits the Engineering section; the
 screens, notifications and report are the open work.
 
-**Prototype 3 (later):** Purchasing, accounts and roles, email.
+**Prototype 3 (later):** the Purchasing section, system roles (assigning
+people to groups), and email notifications when a user's attention is needed. Nice-to-haves
+(full and supplier PDF reports, Excel export of the log, archiving) come only
+after those are done. See the table at the top of
+[docs/requirements.md](docs/requirements.md).
 
 ## Requirements
 

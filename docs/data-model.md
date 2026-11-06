@@ -45,7 +45,7 @@ the ERD and in our code:
 | ncr_engineering | `NCREngineering` |
 | supplier | `Supplier` |
 | product | `Product` |
-| app_user | `User` (+ `UserGroup`, `UserGroupMember` for roles) |
+| app_user | `User` (+ `UserGroup`, `UserGroupMember` for roles, `UserSession` for login) |
 | ncr_history | `NCRHistory` |
 
 `IsoDocument`, `UserGroup` and `UserGroupMember` are also in Prototype 1,
@@ -145,6 +145,25 @@ Everyone who logs in. (The issue calls this `app_user`.)
 | usrLastName | varchar(50) | Yes | |
 | usrEmail | varchar(100) | Yes | Unique. Used to log in and for notifications. |
 | usrActive | bit | Yes | Default `1`. Set to `0` when someone leaves instead of deleting them, so their NCRs and history stay. |
+| usrPasswordHash | varchar(255) | No | **Prototype 2 (auth).** The scrypt hash of the password, stored as `salt:hash` (hex). Never the password itself. Empty for the seeded demo users, who cannot log in until a password is set. |
+
+**Built in:** Prototype 2 (login and register, issue #438). A user who registers
+is put in **no group**, so they are read-only until an Administrator adds them
+to a group. Registering never makes someone an Administrator.
+
+### UserSession
+
+**Built in:** Prototype 2 (#438). One row per signed-in browser. The browser
+holds only a random token in an `httpOnly` cookie; the server stores a hash of it,
+so a copy of the database cannot be used to sign in.
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| sesUserId | int | Yes | FK → `User.Id`. |
+| sesTokenHash | char(64) | Yes | Unique. SHA-256 (hex) of the random session token. |
+| sesCreatedAt | datetime | Yes | Set by the server. |
+| sesExpiresAt | datetime | Yes | Created + 8 hours. Expired rows are ignored and deleted when found. |
 
 ### UserGroup
 
@@ -346,7 +365,7 @@ history row.
 | notMessage | varchar(255) | Yes | E.g. `NCR 2026-012 is ready for Engineering`. |
 | notCreatedByUserId | int | Yes | FK → `User.Id`. Who caused it. |
 | notCreatedAt | datetime | Yes | Set by the server. |
-| notReadAt | datetime | No | Empty until someone in the group opens it. One read flag per notice is enough for the prototype; a per-user read table can come with accounts in Prototype 3. |
+| notReadAt | datetime | No | Empty until someone in the group opens it. One read flag per notice is enough for the prototype; a per-user read table can come later. |
 
 ---
 
@@ -371,9 +390,10 @@ the data model is reviewed and submitted there):
 2. **`ncrStatus` only ever has two values: `Active` or `Closed`.** The client
    does not want any other status (no "Rejected", no "Pending"). If a
    re-inspection fails, the current NCR is closed and a brand new NCR is opened.
-3. **One section per group.** Each group edits only its own section. Until
-   accounts exist (Prototype 3), the app uses the demo user picked in the top
-   bar to decide which section is editable.
+3. **One section per group.** Each group edits only its own section. The app
+   uses the signed-in user (login, Prototype 2) to decide which section is
+   editable. Without a session it falls back to the demo user picked in the
+   top bar, which is for development only.
 4. **Engineering is optional.** When `ncrEngineeringRequired` is `0`, no
    `NCREngineering` row is made and the NCR goes straight from Quality to
    Operations (Purchasing).

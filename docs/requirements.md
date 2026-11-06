@@ -7,8 +7,8 @@ section to decide what goes in which prototype.
 | Prototype | Marked on |
 |---|---|
 | 1 | Data model for NCR capture; app design, process and the Quality Rep section. |
-| 2 | Fixes from Prototype 1 feedback; the Engineering section; the beginning of the PDF report (Quality + Engineering). |
-| 3 | The Purchasing section; user accounts and roles; email notifications; then nice-to-haves. |
+| 2 | Fixes from Prototype 1 feedback; the Engineering section; the beginning of the PDF report (Quality + Engineering). **Our team also adds login and register** (see *Team addition* below). |
+| 3 | The Purchasing section; system roles (assigning people to groups, role checks on every screen); email notifications; then nice-to-haves. |
 
 ## Prototype 2 targets
 
@@ -24,6 +24,11 @@ section to decide what goes in which prototype.
   4. Mark the section complete and notify Purchasing (stage `Operations`).
   5. Close an NCR and start a new one if necessary.
   6. See the beginning of a report with the Quality and Engineering portions.
+- **Team addition, not in the brief: login and register.** A person can
+  register, sign in and sign out, and the app uses the signed-in user instead of
+  the demo "Viewing as" picker. A new user has no group (read-only). Assigning
+  groups and full role checks stay in Prototype 3. See *Authentication* in
+  [api-contract.md](api-contract.md).
 - **One design document** we have not handed in before. Already handed in:
   Lean UX canvas, experience map, BDD. For Prototype 2 we hand in the **product
   backlog with the impact / effort matrix** (the Week 8 slides ask for both).
@@ -41,6 +46,7 @@ section to decide what goes in which prototype.
 | 4. Complete and notify Purchasing | #418, #423 |
 | 5. Close an NCR and start a new one | #429, #430 |
 | 6. Report with Quality and Engineering | #425, #428 (and #379 UI15) |
+| Team addition: login and register | #438 |
 | Design document (product backlog + matrix) | #411 |
 | Ideation, JTBD, business rules, Lean UX, BDD | #412, #413 |
 | WBS | #427 |
@@ -63,7 +69,9 @@ sections filled in.
 # Client requirements by topic
 
 
-# Prototype 1: Core Workflow & Data Entry
+# Topic: Core workflow & data entry
+
+Mostly Prototype 1 (Quality section).
 
 • The system must only use two statuses which are Active and Closed. (Client Q&A)
 • A failed re-inspection must close the current NCR and open a new linked one. (NCR Form Page 1 & 2 / Client Q&A)
@@ -73,7 +81,10 @@ sections filled in.
 • The system must retain the static ISO Document Number OPS-00011 even when the NCR number changes. (NCR Form Page 1 & 2 / Client Q&A)
 • The checkbox field to the left of the Operating Manager signature line must be removed. (NCR Form Page 1 / Client Q&A)
 
-# Prototype 2: Routing, Roles, & Validations
+# Topic: Routing, roles & validations
+
+Routing and validation of the Engineering section are Prototype 2. User groups,
+roles and the expanded Procurement (Purchasing) fields are Prototype 3.
 
 • Users must be assigned to category user groups for Quality, Engineering, Operations, Procurement, and Administration. (Client Q&A)
 • The system must allow a single user to hold multiple roles. (Client Q&A)
@@ -84,7 +95,12 @@ sections filled in.
 • Forms with errors must be sent back to the previous user group for untracked corrections. (Client Q&A)
 • The Procurement section must be expanded to include new fields for returns, onsite disposal, return dates, SAP tracking, credits, and supplier billing. (Client Q&A)
 
-# Prototype 3: Advanced Reporting & Archiving
+# Topic: Reporting, logging & archiving
+
+The first version of the report (Quality and Engineering sections) is
+Prototype 2. The full report, supplier report, Excel export and archiving are
+later work, after the Prototype 3 items in the table at the top (Purchasing,
+accounts and roles, email) are done.
 
 • The system must generate a full format PDF report mirroring the legacy printed document layout. (NCR Form Page 1 & 2 / Client Q&A)
 • The system must generate a secondary condensed supplier PDF report. (Client Q&A)

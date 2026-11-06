@@ -677,14 +677,19 @@ These do not exist yet. Each one has a GitHub issue in the Prototype 2
 milestones. Build them as written here; if you need to change one, change this
 file in the same pull request.
 
-### Who is the current user (demo)
+### Who is the current user
 
-Until sign-in exists (Prototype 3), the top bar has a **"Viewing as"** picker
-with one demo user per group (Quality, Engineering, Operations). The frontend
-keeps the chosen user's `Id` in `localStorage` and `js/services/api-client.js`
-sends it on every request as the header `X-Demo-User-Id: 5`. The server uses
-it for `ncrUpdatedByUserId`, `hstUserId` and `notCreatedByUserId`. With no
-header, the server keeps using the fixed demo user it uses today.
+**Signed in (login, issue #438):** the server reads the session cookie (see
+*Authentication* below) and uses that user for `ncrUpdatedByUserId`,
+`hstUserId` and `notCreatedByUserId`, and to check which section they may edit.
+
+**Not signed in (development only):** the top bar keeps a **"Viewing as"**
+picker with one demo user per group (Quality, Engineering, Operations). The
+frontend keeps the chosen user's `Id` in `localStorage` and
+`js/services/api-client.js` sends it as the header `X-Demo-User-Id: 5`. The
+server uses it only when there is **no valid session**. With neither, it keeps
+using the fixed demo user it uses today. The picker is hidden while someone is
+signed in.
 
 `GET /api/lookups` already lists each user's groups, so the picker and the
 "Name of Engineer" dropdown can be filtered by group (check the exact shape in
@@ -693,6 +698,59 @@ header, the server keeps using the fixed demo user it uses today.
 ```json
 { "Id": 5, "usrFirstName": "Priya", "usrLastName": "Shah", "groups": ["Engineering"] }
 ```
+
+### Authentication
+
+Four endpoints, issue #438. All use the normal `{ ok, data }` / `{ ok, errors }`
+shapes. The session is a random token in the cookie `ncr_session`
+(`httpOnly`, `SameSite=Lax`, `Path=/`, 8 hours, plus `Secure` in production).
+Passwords are hashed with `crypto.scrypt` and a random salt (see
+`User.usrPasswordHash` in the data model). **Never** put a password, hash or
+token in a response, a log line or the history.
+
+A *user* object is always:
+
+```json
+{ "Id": 5, "usrFirstName": "Priya", "usrLastName": "Shah", "usrEmail": "priya@crossfire.example", "groups": ["Engineering"] }
+```
+
+#### POST /api/auth/register
+
+Send `{ "usrFirstName", "usrLastName", "usrEmail", "password", "confirmPassword" }`.
+Rules: names required (max 50); email required, valid, max 100, not already used
+(compared without caring about upper/lower case); password 8–72 characters;
+`confirmPassword` must match. Creates the user with `usrActive = 1` and **no
+group** (read-only), starts a session, and answers `201` with
+`{ "ok": true, "data": { "user": { … } } }`.
+Errors `400` with field keys (`usrEmail: "That email is already registered"`,
+`password`, `confirmPassword`, …).
+
+#### POST /api/auth/login
+
+Send `{ "usrEmail", "password" }`. On success starts a session and answers `200`
+with `{ "user": { … } }`. A wrong email, a wrong password, a user without a
+password or an inactive user all give the **same** `401`
+`{ "_form": "Email or password is wrong" }`, so the response does not say which
+emails exist. After 5 failed tries for one email in 15 minutes, answer `429`
+`{ "_form": "Too many tries. Wait a few minutes." }`.
+
+#### POST /api/auth/logout
+
+No body. Deletes the session row and clears the cookie. Always `200`
+`{ "data": {} }`, even when nobody was signed in.
+
+#### GET /api/auth/me
+
+`200` with `{ "user": { … } }` when the cookie holds a valid, unexpired session
+of an active user. `401` `{ "_form": "Not signed in" }` otherwise. The frontend
+calls this on every page load to fill the top bar.
+
+#### Who must be signed in
+
+For Prototype 2 the **write** endpoints (`POST`/`PATCH` on `/api/ncrs…`,
+`/api/notifications…`) need a session, or the demo header in development. Reads
+stay open so the demo keeps working. A signed-in user who is in no group gets
+`403` `{ "_form": "You have read-only access" }` on any write.
 
 ### GET /api/notifications
 
@@ -781,7 +839,9 @@ Answer these in the group chat, then update this file.
    so it can check that people edit only their own group's section. Prototype 1
    has no login yet. Until it does, the server uses one fixed demo user. Is
    that acceptable?
-   **Prototype 2 answer:** yes, plus the "Viewing as" demo picker above.
+   **Prototype 2 answer:** yes, plus the "Viewing as" demo picker above. This
+   is now only the fallback: login and register (issue #438) is also in
+   Prototype 2, so a signed-in user replaces the demo user.
 2. **Closing an NCR.** Prototype 1 has no endpoint to close an NCR, because the
    close-out section is built in a later sprint. Do we need a temporary one
    for the demo?
