@@ -4,9 +4,9 @@ import { listSuppliers, listProducts, listUsers } from "../db/lookup-repo.js";
 export default async function lookupRoutes(app) {
   app.get("/api/lookups", async () => {
     return ok({
-      suppliers: listSuppliers(),
-      products: listProducts(),
-      users: listUsers(),
+      suppliers: await listSuppliers(),
+      products: await listProducts(),
+      users: await listUsers(),
       processTypes: ["Supplier or Rec-Insp", "WIP (Production Order)"],
       statuses: ["Active", "Closed"],
       stages: ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"],

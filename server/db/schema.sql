@@ -1,27 +1,25 @@
 
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS supplier (
-    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     supName VARCHAR(100) UNIQUE NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS product (
-    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     prodSAPNumber VARCHAR(30) UNIQUE NOT NULL,
     prodDescription VARCHAR(255) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS app_user (
-    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     usrFirstName VARCHAR(50) NOT NULL,
     usrLastName VARCHAR(50) NOT NULL,
     usrEmail VARCHAR(100) UNIQUE NOT NULL,
-    usrActive BIT NOT NULL
+    usrActive SMALLINT NOT NULL CHECK (usrActive IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS user_group (
-    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     grpName VARCHAR(30) UNIQUE NOT NULL CHECK (
         grpName IN ('Quality', 'Engineering', 'Operations', 'Procurement', 'Administrator')
     )
@@ -36,7 +34,7 @@ CREATE TABLE IF NOT EXISTS user_group_member (
 );
 
 CREATE TABLE IF NOT EXISTS iso_document (
-    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     isoDocumentNo VARCHAR(20) NOT NULL,
     isoTitle VARCHAR(100) NOT NULL,
     isoAuthor VARCHAR(100) NOT NULL,
@@ -47,7 +45,7 @@ CREATE TABLE IF NOT EXISTS iso_document (
 );
 
 CREATE TABLE IF NOT EXISTS ncr (
-    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     ncrNumber CHAR(8) UNIQUE NOT NULL,
     ncrIsoDocumentId INTEGER NOT NULL,
     ncrProcessType TEXT NOT NULL CHECK (
@@ -62,16 +60,16 @@ CREATE TABLE IF NOT EXISTS ncr (
         ncrQuantityDefective >= 1 AND ncrQuantityDefective <= ncrQuantityReceived
     ),
     ncrDefectDescription TEXT NOT NULL,
-    ncrItemMarked BIT NOT NULL,
-    ncrEngineeringRequired BIT NOT NULL,
+    ncrItemMarked SMALLINT NOT NULL CHECK (ncrItemMarked IN (0, 1)),
+    ncrEngineeringRequired SMALLINT NOT NULL CHECK (ncrEngineeringRequired IN (0, 1)),
     ncrQualityUserId INTEGER NOT NULL,
     ncrQualityDate DATE NOT NULL,
     ncrStatus TEXT NOT NULL DEFAULT 'Active' CHECK (ncrStatus IN ('Active', 'Closed')),
-    ncrArchivedDate DATETIME,
+    ncrArchivedDate TIMESTAMPTZ,
     ncrReplacementId INTEGER,
-    ncrCreatedAt DATETIME NOT NULL,
+    ncrCreatedAt TIMESTAMPTZ NOT NULL,
     ncrCreatedByUserId INTEGER NOT NULL,
-    ncrUpdatedAt DATETIME NOT NULL,
+    ncrUpdatedAt TIMESTAMPTZ NOT NULL,
     ncrUpdatedByUserId INTEGER NOT NULL,
     CHECK (
         (ncrProcessType = 'WIP (Production Order)' AND ncrSupplierId IS NULL)
@@ -87,14 +85,14 @@ CREATE TABLE IF NOT EXISTS ncr (
 );
 
 CREATE TABLE IF NOT EXISTS ncr_engineering (
-    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     engNCRId INTEGER UNIQUE NOT NULL,
     engDisposition TEXT CHECK (
         engDisposition IN ('Use As Is', 'Repair', 'Rework', 'Scrap')
     ),
     engDispositionSteps TEXT,
-    engCustomerNotify BIT,
-    engDrawingUpdate BIT,
+    engCustomerNotify SMALLINT CHECK (engCustomerNotify IN (0, 1)),
+    engDrawingUpdate SMALLINT CHECK (engDrawingUpdate IN (0, 1)),
     engOriginalRev VARCHAR(20),
     engUpdatedRev VARCHAR(20),
     engRevisionDate DATE,
@@ -105,7 +103,7 @@ CREATE TABLE IF NOT EXISTS ncr_engineering (
 );
 
 CREATE TABLE IF NOT EXISTS ncr_history (
-    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     hstNCRId INTEGER NOT NULL,
     hstUserId INTEGER NOT NULL,
     hstAction VARCHAR(50) NOT NULL,
@@ -119,7 +117,7 @@ CREATE TABLE IF NOT EXISTS ncr_history (
     ),
     hstFromStatus TEXT CHECK (hstFromStatus IS NULL OR hstFromStatus IN ('Active', 'Closed')),
     hstToStatus TEXT CHECK (hstToStatus IS NULL OR hstToStatus IN ('Active', 'Closed')),
-    hstTimestamp DATETIME NOT NULL,
+    hstTimestamp TIMESTAMPTZ NOT NULL,
     FOREIGN KEY (hstNCRId) REFERENCES ncr(Id),
     FOREIGN KEY (hstUserId) REFERENCES app_user(Id)
 );

@@ -30,7 +30,7 @@ const STAGE_NUM_CLASS = {
 
 // Work out whether one step is done, current, upcoming or skipped
 export function stageState(ncr, index) {
-    // Engineering is skipped when Quality said it is not needed (0 from SQLite)
+    // Engineering is skipped when Quality said it is not needed (0 from the database)
     if (STAGES[index] === "Engineering" && Number(ncr.ncrEngineeringRequired) === 0) {
         return "skipped";
     }

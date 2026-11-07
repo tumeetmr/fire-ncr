@@ -1,4 +1,9 @@
-import { db } from "./index.js";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { query, transaction } from "./index.js";
+
+// Run by hand with: npm run seed (creates the tables if they are missing, then loads the sample data once)
 
 // == SUPPLIERS
 const suppliers = [
@@ -189,79 +194,82 @@ function dateDaysAgo(days, hour = 9, minute = 0) {
     return date.toISOString();
 }
 
-// == Helper Function to find id for the References for the NCR
-function lookupId(table, column, value) {
-    return db.prepare(`SELECT Id FROM ${table} WHERE ${column} = ?`).get(value).Id;
+// == Helper Function to find id for the References for the NCR (table and column are fixed names from this file)
+async function lookupId(run, table, column, value) {
+    const rows = await run(`SELECT Id FROM ${table} WHERE ${column} = $1`, [value]);
+    return rows[0].Id;
 }
 
 
 // == END OF HELPERS == //
 
 
-// == Seeds the database with Inital NCR Data 
-export function seedDatabase() {
+// == Creates the tables if they are missing (schema.sql uses CREATE TABLE IF NOT EXISTS)
+async function applySchema() {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    await query(fs.readFileSync(path.join(here, "schema.sql"), "utf8"));
+}
+
+// == Seeds the database with Inital NCR Data. Safe to run twice: it skips when NCRs already exist
+export async function seedDatabase() {
+    await applySchema();
+
     // == if there are values return already seeded
-    const count = db.prepare("SELECT COUNT(*) AS n FROM ncr").get().n;
+    const count = (await query("SELECT COUNT(*)::int AS n FROM ncr"))[0].n;
     if (count > 0) {
         console.log("Already seeded");
         return;
     }
 
     // == Transaction to ensure if Insert Failure no Updates are confirmed to the Database
-    db.transaction(() => {
+    await transaction(async (run) => {
 
         // == Below Insert all Supplier, User, Products into there Tables (Part of the Transaction to rollback if failure)
-        const insertSupplier = db.prepare("INSERT OR IGNORE INTO supplier (supName) VALUES (?)");
-        suppliers.forEach(([name]) => insertSupplier.run(name));
-
-        const insertProduct = db.prepare("INSERT OR IGNORE INTO product (prodSAPNumber, prodDescription) VALUES (?, ?)");
-        products.forEach((product) => insertProduct.run(...product));
-
-        const insertUser = db.prepare("INSERT OR IGNORE INTO app_user (usrFirstName, usrLastName, usrEmail, usrActive) VALUES (?, ?, ?, ?)");
-        users.forEach((user) => insertUser.run(...user));
-
-        let isoDocumentId = db.prepare("SELECT Id FROM iso_document WHERE isoDocumentNo = ? LIMIT 1").get("OPS-00011")?.Id;
-        if (!isoDocumentId) {
-            const result = db.prepare(`
-                INSERT INTO iso_document (isoDocumentNo, isoTitle, isoAuthor, isoDocumentDate, isoApprovedBy, isoRevisionNo, isoRevisionDate)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            `).run("OPS-00011", "Non-Conformance Report", "L. Nicholls", "2013-08-12", "L. Pentland, Operations Manager", "013", "2020-07-14");
-            isoDocumentId = result.lastInsertRowid;
+        for (const [name] of suppliers) {
+            await run("INSERT INTO supplier (supName) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
+        }
+        for (const product of products) {
+            await run("INSERT INTO product (prodSAPNumber, prodDescription) VALUES ($1, $2) ON CONFLICT DO NOTHING", product);
+        }
+        for (const user of users) {
+            await run("INSERT INTO app_user (usrFirstName, usrLastName, usrEmail, usrActive) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", user);
         }
 
-        const userId = (email) => lookupId("app_user", "usrEmail", email);
+        let isoDocumentId = (await run("SELECT Id FROM iso_document WHERE isoDocumentNo = $1 LIMIT 1", ["OPS-00011"]))[0]?.Id;
+        if (!isoDocumentId) {
+            isoDocumentId = (await run(`
+                INSERT INTO iso_document (isoDocumentNo, isoTitle, isoAuthor, isoDocumentDate, isoApprovedBy, isoRevisionNo, isoRevisionDate)
+                VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING Id
+            `, ["OPS-00011", "Non-Conformance Report", "L. Nicholls", "2013-08-12", "L. Pentland, Operations Manager", "013", "2020-07-14"]))[0].Id;
+        }
+
+        const userId = (email) => lookupId(run, "app_user", "usrEmail", email);
 
         // == Inserts the NCRs and their histories into the database
-        const insertNcr = db.prepare(`
-            INSERT INTO ncr (
-                ncrNumber, ncrIsoDocumentId, ncrProcessType, ncrSupplierId, ncrProductId,
-                ncrPOProductionNo, ncrSalesOrderNo, ncrQuantityReceived, ncrQuantityDefective,
-                ncrDefectDescription, ncrItemMarked, ncrEngineeringRequired, ncrQualityUserId,
-                ncrQualityDate, ncrStatus, ncrArchivedDate, ncrReplacementId,
-                ncrCreatedAt, ncrCreatedByUserId, ncrUpdatedAt, ncrUpdatedByUserId
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?)
-        `);
-        const insertHistory = db.prepare(`
-            INSERT INTO ncr_history (
-                hstNCRId, hstUserId, hstAction, hstFromStage, hstToStage,
-                hstFromStatus, hstToStatus, hstTimestamp
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `);
         const idsByNumber = new Map();
 
         // == Builds the NCRS and there respecitve values for the Database. The createdAt and updatedAt values are generated based on the age of the NCR and its events.
-        ncrs.forEach((ncr) => {
+        for (const ncr of ncrs) {
             const events = ncr.events;
             const createdAt = dateDaysAgo(ncr.age, 8, 30);
             const lastEvent = events[events.length - 1];
             const updatedAt = dateDaysAgo(lastEvent.age, 15, 45);
-            const createdByUserId = userId(ncr.qualityUser);
-            const result = insertNcr.run(
+            const createdByUserId = await userId(ncr.qualityUser);
+            const [{ Id: ncrId }] = await run(`
+                INSERT INTO ncr (
+                    ncrNumber, ncrIsoDocumentId, ncrProcessType, ncrSupplierId, ncrProductId,
+                    ncrPOProductionNo, ncrSalesOrderNo, ncrQuantityReceived, ncrQuantityDefective,
+                    ncrDefectDescription, ncrItemMarked, ncrEngineeringRequired, ncrQualityUserId,
+                    ncrQualityDate, ncrStatus, ncrArchivedDate, ncrReplacementId,
+                    ncrCreatedAt, ncrCreatedByUserId, ncrUpdatedAt, ncrUpdatedByUserId
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NULL, NULL, $16, $17, $18, $19)
+                RETURNING Id
+            `, [
                 ncr.number,
                 isoDocumentId,
                 ncr.process,
-                ncr.supplier ? lookupId("supplier", "supName", ncr.supplier) : null,
-                lookupId("product", "prodSAPNumber", ncr.product),
+                ncr.supplier ? await lookupId(run, "supplier", "supName", ncr.supplier) : null,
+                await lookupId(run, "product", "prodSAPNumber", ncr.product),
                 ncr.po,
                 ncr.sales,
                 ncr.received,
@@ -275,31 +283,35 @@ export function seedDatabase() {
                 createdAt,
                 createdByUserId,
                 updatedAt,
-                userId(lastEvent.user),
-            );
-            idsByNumber.set(ncr.number, result.lastInsertRowid);
+                await userId(lastEvent.user),
+            ]);
+            idsByNumber.set(ncr.number, ncrId);
 
-            events.forEach((event) => {
-                insertHistory.run(
-                    result.lastInsertRowid,
-                    userId(event.user),
+            for (const event of events) {
+                await run(`
+                    INSERT INTO ncr_history (
+                        hstNCRId, hstUserId, hstAction, hstFromStage, hstToStage,
+                        hstFromStatus, hstToStatus, hstTimestamp
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                `, [
+                    ncrId,
+                    await userId(event.user),
                     event.action,
                     event.from ?? null,
                     event.to ?? null,
                     event.fromStatus ?? null,
                     event.toStatus ?? null,
                     dateDaysAgo(event.age, 10 + events.indexOf(event), 0),
-                );
-            });
-        });
+                ]);
+            }
+        }
 
         // == Updates the ncrReplacementId for the NCR 2026-011 to reference the replacement NCR 2026-012
-        const replacementNcrId = idsByNumber.get("2026-012");
-        db.prepare("UPDATE ncr SET ncrReplacementId = ? WHERE ncrNumber = ?")
-            .run(replacementNcrId, "2026-011");
-    })();
+        await run("UPDATE ncr SET ncrReplacementId = $1 WHERE ncrNumber = $2", [idsByNumber.get("2026-012"), "2026-011"]);
+    });
 
     console.log("Seeded 12 NCRs and their history");
 }
 
-seedDatabase();
+await seedDatabase();
+process.exit(0); // the connection pool would otherwise keep the script open

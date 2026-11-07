@@ -12,7 +12,8 @@ export const ACTIONS = {
   closed: "Closed",
 };
 
-export function appendHistory({ ncrId, userId, action, fromStage, toStage, fromStatus, toStatus }) {
+// run is optional: pass the function from transaction() to save the row inside it
+export function appendHistory({ ncrId, userId, action, fromStage, toStage, fromStatus, toStatus }, run) {
   return insertHistory({
     hstNCRId: ncrId,
     hstUserId: userId,
@@ -22,5 +23,5 @@ export function appendHistory({ ncrId, userId, action, fromStage, toStage, fromS
     hstFromStatus: fromStatus,
     hstToStatus: toStatus,
     hstTimestamp: new Date().toISOString(),
-  });
+  }, run);
 }

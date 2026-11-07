@@ -1,4 +1,4 @@
-import { db } from "./index.js";
+import { query } from "./index.js";
 import { listHistoryForNCR } from "./history-repo.js";
 
 // == Access Methods for NCR DB
@@ -24,29 +24,35 @@ const ncr_defaults = {
     ncrUpdatedByUserId: 1,
 };
 
+// == Postgres refuses a non-number (or one too big for INTEGER) with an error, so those ids are treated as "not found"
+function validId(id) {
+    const n = Number(id);
+    return Number.isInteger(n) && n >= 1 && n <= 2147483647;
+}
+
 // == Stage is not a column — it is the hstToStage of the newest history row that has one
 export const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
                     WHERE hstNCRId = ncr.Id AND hstToStage IS NOT NULL
                     ORDER BY hstTimestamp DESC, Id DESC LIMIT 1)`;
 
 // == Gets All NCRS as list summaries (newest first), optionally filtered. Every filter is optional and they combine with AND
-export function listNcrs({ status, stage, processType, supplierId, search, from, to, limit } = {}) {
+export async function listNcrs({ status, stage, processType, supplierId, search, from, to, limit } = {}) {
     const where = [];
-    const params = {};
-    if (status) { where.push("ncr.ncrStatus = @status"); params.status = status; }
-    if (stage) { where.push(`${STAGE_SQL} = @stage`); params.stage = stage; }
-    if (processType) { where.push("ncr.ncrProcessType = @processType"); params.processType = processType; }
-    if (supplierId) { where.push("ncr.ncrSupplierId = @supplierId"); params.supplierId = Number(supplierId); }
-    if (from) { where.push("ncr.ncrQualityDate >= @from"); params.from = from; }
-    if (to) { where.push("ncr.ncrQualityDate <= @to"); params.to = to; }
+    const params = [];
+    // Adds a value to the list and returns its placeholder ($1, $2, ...)
+    const param = (value) => { params.push(value); return `$${params.length}`; };
+    if (status) where.push(`ncr.ncrStatus = ${param(status)}`);
+    if (stage) where.push(`${STAGE_SQL} = ${param(stage)}`);
+    if (processType) where.push(`ncr.ncrProcessType = ${param(processType)}`);
+    if (supplierId) where.push(`ncr.ncrSupplierId = ${param(Number(supplierId))}`);
+    if (from) where.push(`ncr.ncrQualityDate >= ${param(from)}`);
+    if (to) where.push(`ncr.ncrQualityDate <= ${param(to)}`);
     if (search) {
-        // LIKE ignores upper/lower case for plain letters in SQLite
-        where.push(`(ncr.ncrNumber LIKE @q OR supplier.supName LIKE @q OR product.prodSAPNumber LIKE @q
-                     OR product.prodDescription LIKE @q OR ncr.ncrPOProductionNo LIKE @q OR ncr.ncrSalesOrderNo LIKE @q)`);
-        params.q = `%${search}%`;
+        // ILIKE ignores upper/lower case (plain LIKE does not in Postgres). ncrNumber is CHAR, so cast to text
+        const q = param(`%${search}%`);
+        where.push(`(ncr.ncrNumber::text ILIKE ${q} OR supplier.supName ILIKE ${q} OR product.prodSAPNumber ILIKE ${q}
+                     OR product.prodDescription ILIKE ${q} OR ncr.ncrPOProductionNo ILIKE ${q} OR ncr.ncrSalesOrderNo ILIKE ${q})`);
     }
-
-    if (limit) params.limit = Number(limit);
 
     const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,
                         supplier.Id AS supId, supplier.supName,
@@ -65,11 +71,12 @@ export function listNcrs({ status, stage, processType, supplierId, search, from,
                  JOIN app_user AS qualityUser ON qualityUser.Id = ncr.ncrQualityUserId
                  LEFT JOIN ncr AS replacement ON replacement.Id = ncr.ncrReplacementId
                  ${where.length ? "WHERE " + where.join(" AND ") : ""}
-                 ORDER BY ncr.ncrCreatedAt DESC
-                 ${limit ? "LIMIT @limit" : ""}`;
+                 ORDER BY ncr.ncrCreatedAt DESC, ncr.Id DESC
+                 ${limit ? `LIMIT ${param(Number(limit))}` : ""}`;
 
     // == Reshape each flat row into the summary shape from docs/api-contract.md
-    return db.prepare(sql).all(params).map(({ supId, supName, prodId, prodSAPNumber, prodDescription,
+    const rows = await query(sql, params);
+    return rows.map(({ supId, supName, prodId, prodSAPNumber, prodDescription,
                                                 usrId, usrFirstName, usrLastName, repId, repNumber, ...row }) => ({
         ...row,
         supplier: supId === null ? null : { Id: supId, supName },
@@ -80,13 +87,14 @@ export function listNcrs({ status, stage, processType, supplierId, search, from,
 }
 
 // == Returns the NCR with the given id, or undefined if not found
-export function getNcrById(id) {
-    const sql = "SELECT * FROM ncr WHERE Id = @id";
-    return db.prepare(sql).get({ id });
+export async function getNcrById(id) {
+    if (!validId(id)) return undefined;
+    const rows = await query("SELECT * FROM ncr WHERE Id = $1", [Number(id)]);
+    return rows[0];
 }
 
 // == Returns the whole NCR for the details page (shape in docs/api-contract.md under GET /api/ncrs/:id), or undefined if not found
-export function getNcrDetail(id) {
+export async function getNcrDetail(id) {
     const sql = `SELECT ncr.*, ${STAGE_SQL} AS ncrStage,
                         supplier.Id AS supId, supplier.supName,
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
@@ -98,8 +106,9 @@ export function getNcrDetail(id) {
                  LEFT JOIN product ON product.Id = ncr.ncrProductId
                  LEFT JOIN app_user AS qualityUser ON qualityUser.Id = ncr.ncrQualityUserId
                  LEFT JOIN iso_document AS iso ON iso.Id = ncr.ncrIsoDocumentId
-                 WHERE ncr.Id = @id`;
-    const row = db.prepare(sql).get({ id: Number(id) });
+                 WHERE ncr.Id = $1`;
+    if (!validId(id)) return undefined;
+    const row = (await query(sql, [Number(id)]))[0];
     if (!row) return undefined;
 
     const { supId, supName, prodId, prodSAPNumber, prodDescription, usrId, usrFirstName, usrLastName,
@@ -110,8 +119,8 @@ export function getNcrDetail(id) {
     const engSql = `SELECT eng.*, engineer.Id AS usrId, engineer.usrFirstName, engineer.usrLastName
                     FROM ncr_engineering AS eng
                     LEFT JOIN app_user AS engineer ON engineer.Id = eng.engEngineerUserId
-                    WHERE eng.engNCRId = @id`;
-    const engRow = ncr.ncrEngineeringRequired ? db.prepare(engSql).get({ id: ncr.Id }) : undefined;
+                    WHERE eng.engNCRId = $1`;
+    const engRow = ncr.ncrEngineeringRequired ? (await query(engSql, [ncr.Id]))[0] : undefined;
     let engineering = null;
     if (engRow) {
         const { usrId: engUsrId, usrFirstName: engFirst, usrLastName: engLast, ...eng } = engRow;
@@ -129,48 +138,51 @@ export function getNcrDetail(id) {
         isoDocument: isoDocumentNo == null ? null
             : { isoDocumentNo, isoTitle, isoAuthor, isoDocumentDate, isoApprovedBy, isoRevisionNo, isoRevisionDate },
         engineering,
-        history: listHistoryForNCR(ncr.Id),
+        history: await listHistoryForNCR(ncr.Id),
     };
 }
 
 // == Returns the NCR's current stage (newest history row with a hstToStage), or undefined if none
-export function getNcrStage(id) {
-    const sql = `SELECT ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = @id`;
-    return db.prepare(sql).get({ id: Number(id) })?.ncrStage ?? undefined;
+export async function getNcrStage(id) {
+    const sql = `SELECT ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = $1`;
+    if (!validId(id)) return undefined;
+    return (await query(sql, [Number(id)]))[0]?.ncrStage ?? undefined;
 }
 
 // == Returns the NCR's engineering row, or undefined if it has not been started
-export function getNcrEngineering(ncrId) {
-    const sql = "SELECT * FROM ncr_engineering WHERE engNCRId = @ncrId";
-    return db.prepare(sql).get({ ncrId: Number(ncrId) });
+export async function getNcrEngineering(ncrId) {
+    if (!validId(ncrId)) return undefined;
+    const rows = await query("SELECT * FROM ncr_engineering WHERE engNCRId = $1", [Number(ncrId)]);
+    return rows[0];
 }
 
 // == Used when building to generate a New NCR number (UNQIUE)
-export function getNextNcrNumber() {
+export async function getNextNcrNumber(run = query) {
     const year = new Date().getUTCFullYear();
-    const lastNumber = GetLastNumberForYear(year);
+    const lastNumber = await GetLastNumberForYear(year, run);
     const nextSequence = lastNumber ? Number(lastNumber.split("-")[1]) + 1 : 1;
     return `${year}-${String(nextSequence).padStart(3, "0")}`;
 }
 
-// == Inserts an NCR using schema-matched values and returns its row id
-export function InsertNcr(ncrData = {}) {
-    const sql = `INSERT INTO ncr (ncrNumber, ncrIsoDocumentId, ncrProcessType, ncrSupplierId, ncrProductId, ncrPOProductionNo, ncrSalesOrderNo, ncrQuantityReceived, ncrQuantityDefective, ncrDefectDescription, ncrItemMarked, ncrEngineeringRequired, ncrQualityUserId, ncrQualityDate, ncrStatus, ncrCreatedAt, ncrCreatedByUserId, ncrUpdatedAt, ncrUpdatedByUserId)
-                 VALUES (@ncrNumber, @ncrIsoDocumentId, @ncrProcessType, @ncrSupplierId, @ncrProductId, @ncrPOProductionNo, @ncrSalesOrderNo, @ncrQuantityReceived, @ncrQuantityDefective, @ncrDefectDescription, @ncrItemMarked, @ncrEngineeringRequired, @ncrQualityUserId, @ncrQualityDate, @ncrStatus, @ncrCreatedAt, @ncrCreatedByUserId, @ncrUpdatedAt, @ncrUpdatedByUserId)`;
-    if(Object.keys(ncrData).length === 0){
-        return db.prepare(sql).run(ncr_defaults)
-    }
+// == Inserts an NCR using schema-matched values and returns its row id. Pass run (from transaction) to join a transaction
+export async function InsertNcr(ncrData = {}, run = query) {
+    const columns = Object.keys(ncr_defaults);
+    const data = Object.keys(ncrData).length === 0 ? ncr_defaults : ncrData;
 
     // == ADD VALIDATION FOR NON EXISTSTANT TABLES
-    
-    return db.prepare(sql).run(ncrData)
+
+    const sql = `INSERT INTO ncr (${columns.join(", ")})
+                 VALUES (${columns.map((_, i) => `$${i + 1}`).join(", ")})
+                 RETURNING Id`;
+    const rows = await run(sql, columns.map((column) => data[column]));
+    return rows[0].Id;
 }
 
 // == Audit columns the server sets itself, never taken from ncrData
 const ncr_audit_keys = ["ncrCreatedAt", "ncrCreatedByUserId", "ncrUpdatedAt", "ncrUpdatedByUserId"];
 
 // == Updates an existing NCR and returns the number of changed rows (0 when there is nothing to update)
-export function UpdateNcr(id, ncrData = {}, userId) {
+export async function UpdateNcr(id, ncrData = {}, userId, run = query) {
 
     // == Only keep known columns, minus the audit ones
     const keys = Object.keys(ncrData).filter(k => k in ncr_defaults && !ncr_audit_keys.includes(k))
@@ -191,15 +203,17 @@ export function UpdateNcr(id, ncrData = {}, userId) {
     picked.ncrUpdatedAt = new Date().toISOString();
     picked.ncrUpdatedByUserId = Number(userId);
 
-    const UpdateClause = Object.keys(picked).map(k => `${k} = @${k}`).join(', ') // == Creates Dynamic Query from picked Data
+    const pickedKeys = Object.keys(picked);
+    // == Creates Dynamic Query from picked Data (column names come from the allow-list above, values are $ parameters)
+    const UpdateClause = pickedKeys.map((k, i) => `${k} = $${i + 1}`).join(', ')
 
     const sql = `UPDATE ncr SET ${UpdateClause}
-    WHERE Id = @Id`;
+    WHERE Id = $${pickedKeys.length + 1}
+    RETURNING Id`;
 
-    // == FIXED: Removed SQL Injection Code and replaced with proper usage
-    const result = db.prepare(sql).run({ ...picked, Id: Number(id) })
+    const rows = await run(sql, [...pickedKeys.map(k => picked[k]), Number(id)])
 
-    return result.changes;
+    return rows.length;
 }
 
 // == Columns of ncr_engineering that can be saved (engNCRId comes from the address, never the body)
@@ -207,7 +221,7 @@ const engineering_keys = ["engDisposition", "engDispositionSteps", "engCustomerN
     "engOriginalRev", "engUpdatedRev", "engRevisionDate", "engEngineerUserId", "engDate"];
 
 // == Creates the NCR's engineering row the first time, then updates only the fields sent
-export function SaveNcrEngineering(ncrId, engData = {}) {
+export async function SaveNcrEngineering(ncrId, engData = {}, run = query) {
     const picked = Object.fromEntries(Object.keys(engData)
         .filter(k => engineering_keys.includes(k))
         .map(k => [k, engData[k]]));
@@ -218,15 +232,17 @@ export function SaveNcrEngineering(ncrId, engData = {}) {
         : "DO NOTHING";
 
     const sql = `INSERT INTO ncr_engineering (engNCRId${keys.map(k => `, ${k}`).join('')})
-                 VALUES (@engNCRId${keys.map(k => `, @${k}`).join('')})
-                 ON CONFLICT (engNCRId) ${UpdateClause}`;
+                 VALUES ($1${keys.map((_, i) => `, $${i + 2}`).join('')})
+                 ON CONFLICT (engNCRId) ${UpdateClause}
+                 RETURNING Id`;
 
-    return db.prepare(sql).run({ ...picked, engNCRId: Number(ncrId) }).changes;
+    const rows = await run(sql, [Number(ncrId), ...keys.map(k => picked[k])]);
+    return rows.length;
 }
 
 // == Selects Highest NCR Number for a given year, returns null if none found (USED BY TUMEE FOR RANDOM NUMBER GEN)
-export function GetLastNumberForYear(year) {
-    const sql = `SELECT ncrNumber FROM ncr WHERE ncrNumber LIKE @year || '-%' ORDER BY ncrNumber DESC LIMIT 1`;
-    const result = db.prepare(sql).get({ year: String(year) });
-    return result ? result.ncrNumber : null;
+export async function GetLastNumberForYear(year, run = query) {
+    const sql = "SELECT ncrNumber FROM ncr WHERE ncrNumber LIKE $1 ORDER BY ncrNumber DESC LIMIT 1";
+    const rows = await run(sql, [`${year}-%`]);
+    return rows.length ? rows[0].ncrNumber : null;
 }

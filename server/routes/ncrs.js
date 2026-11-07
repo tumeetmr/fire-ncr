@@ -1,7 +1,7 @@
 // NCR routes. Field names follow docs/data-model.md and shapes follow docs/api-contract.md.
 
 import { ok, fail } from "../lib/respond.js";
-import { db } from "../db/index.js";
+import { query, transaction } from "../db/index.js";
 import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
@@ -26,15 +26,19 @@ function isDate(text) {
 }
 
 // True when a row with this Id is in the table (extra is more SQL, e.g. "AND usrActive = 1")
-function rowExists(table, id, extra = "") {
-  return Boolean(db.prepare(`SELECT 1 FROM ${table} WHERE Id = ? ${extra}`).get(Number(id)));
+async function rowExists(table, id, extra = "") {
+  const numericId = Number(id);
+  // A non-number (or one too big for INTEGER) cannot be a real Id, and Postgres would refuse the query
+  if (!Number.isInteger(numericId) || Math.abs(numericId) > 2147483647) return false;
+  const rows = await query(`SELECT 1 FROM ${table} WHERE Id = $1 ${extra}`, [numericId]);
+  return rows.length > 0;
 }
 
 // Keep in step with js/utils/validation.js (the browser copy of these checks, minus the
 // database ones) and server/lib/validation.js.
 // Every quality check from docs/api-contract.md. data is what gets checked (saved values plus
 // what was sent); sent is only what the browser sent, because saved bits come back as 1/0.
-function qualityErrors(data, sent = data) {
+async function qualityErrors(data, sent = data) {
   const errors = validateSection("quality", data);
   // Extra checks the database would otherwise refuse with a 500 (see docs/api-contract.md)
   for (const field of ["ncrPOProductionNo", "ncrSalesOrderNo"]) {
@@ -48,12 +52,12 @@ function qualityErrors(data, sent = data) {
   }
   if (data.ncrProcessType === "Supplier or Rec-Insp") {
     if (data.ncrSupplierId == null) errors.ncrSupplierId = "Supplier Name is required";
-    else if (!rowExists("supplier", data.ncrSupplierId)) errors.ncrSupplierId = "Supplier does not exist";
+    else if (!(await rowExists("supplier", data.ncrSupplierId))) errors.ncrSupplierId = "Supplier does not exist";
   } else if (data.ncrProcessType === "WIP (Production Order)" && data.ncrSupplierId != null) {
     errors.ncrSupplierId = "Supplier must be empty for WIP (Production Order)";
   }
-  if (!errors.ncrProductId && !rowExists("product", data.ncrProductId)) errors.ncrProductId = "Product does not exist";
-  if (!errors.ncrQualityUserId && !rowExists("app_user", data.ncrQualityUserId, "AND usrActive = 1")) {
+  if (!errors.ncrProductId && !(await rowExists("product", data.ncrProductId))) errors.ncrProductId = "Product does not exist";
+  if (!errors.ncrQualityUserId && !(await rowExists("app_user", data.ncrQualityUserId, "AND usrActive = 1"))) {
     errors.ncrQualityUserId = "Quality Representative must be a real, active user";
   }
   if (!errors.ncrQualityDate && !isDate(String(data.ncrQualityDate))) errors.ncrQualityDate = "Date must be like 2026-01-31";
@@ -61,7 +65,7 @@ function qualityErrors(data, sent = data) {
 }
 
 // Every engineering check from docs/api-contract.md (data and sent work as in qualityErrors)
-function engineeringErrors(data, sent = data) {
+async function engineeringErrors(data, sent = data) {
   const errors = validateSection("engineering", data);
   if (!errors.engDisposition && !DISPOSITIONS.includes(data.engDisposition)) {
     errors.engDisposition = `Disposition must be one of: ${DISPOSITIONS.join(", ")}`;
@@ -78,7 +82,7 @@ function engineeringErrors(data, sent = data) {
   for (const field of ["engOriginalRev", "engUpdatedRev"]) {
     if (!errors[field] && !maxLength(data[field], 20)) errors[field] = "Must be 20 characters or fewer";
   }
-  if (!errors.engEngineerUserId && !rowExists("app_user", data.engEngineerUserId, "AND usrActive = 1")) {
+  if (!errors.engEngineerUserId && !(await rowExists("app_user", data.engEngineerUserId, "AND usrActive = 1"))) {
     errors.engEngineerUserId = "Engineer must be a real, active user";
   }
   if (!errors.engDate && !isDate(String(data.engDate))) errors.engDate = "Date must be like 2026-01-31";
@@ -86,7 +90,7 @@ function engineeringErrors(data, sent = data) {
   return errors;
 }
 
-// better-sqlite3 cannot store true/false, so bits are saved as 1/0
+// The bit columns are stored as 1/0 (SMALLINT), so true/false is converted
 function toBits(body) {
   return Object.fromEntries(Object.entries(body)
     .map(([key, value]) => [key, typeof value === "boolean" ? Number(value) : value]));
@@ -98,16 +102,16 @@ function withoutBlanks(body) {
     .filter(([, value]) => value != null && String(value).trim() !== ""));
 }
 
-// Saves the fields of one section. Call it inside a transaction.
-function saveSectionFields(id, section, body) {
+// Saves the fields of one section. run comes from transaction().
+async function saveSectionFields(id, section, body, run) {
   if (section === "quality") {
     // The server owns these, so they are never taken from the browser
     const { ncrNumber, ncrStatus, ncrIsoDocumentId, ...fields } = body;
-    UpdateNcr(id, fields, CURRENT_USER_ID);
+    await UpdateNcr(id, fields, CURRENT_USER_ID, run);
   } else {
-    SaveNcrEngineering(id, body);
-    db.prepare("UPDATE ncr SET ncrUpdatedAt = ?, ncrUpdatedByUserId = ? WHERE Id = ?")
-      .run(new Date().toISOString(), CURRENT_USER_ID, Number(id));
+    await SaveNcrEngineering(id, body, run);
+    await run("UPDATE ncr SET ncrUpdatedAt = $1, ncrUpdatedByUserId = $2 WHERE Id = $3",
+      [new Date().toISOString(), CURRENT_USER_ID, Number(id)]);
   }
 }
 
@@ -133,28 +137,30 @@ export default async function ncrRoutes(app) {
     if (limit && !WHOLE_NUMBER.test(limit)) errors.limit = "limit must be a whole number above 0";
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
-    const rows = listNcrs({ status, stage, processType, supplierId, search, from, to, limit });
+    const rows = await listNcrs({ status, stage, processType, supplierId, search, from, to, limit });
     return ok(rows);
   });
 
   app.get("/api/ncrs/:id", async (request, reply) => {
-    const ncr = getNcrDetail(request.params.id);
+    const ncr = await getNcrDetail(request.params.id);
     if (!ncr) return notFound(reply, request.params.id);
     return ok(ncr);
   });
 
   app.post("/api/ncrs", async (request, reply) => {
     const body = request.body ?? {};
-    const errors = qualityErrors(body);
+    const errors = await qualityErrors(body);
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
     const engineeringRequired = body.ncrEngineeringRequired ?? true;
     const now = new Date().toISOString();
 
     // Number, insert and history in one transaction so two requests can never get the same number
-    const createNcr = db.transaction(() => {
-      const { lastInsertRowid } = InsertNcr({
-        ncrNumber: getNextNcrNumber(),
+    const newId = await transaction(async (run) => {
+      // Only one request at a time can pick a number (the lock is released when the transaction ends)
+      await run("SELECT pg_advisory_xact_lock(451)");
+      const newId = await InsertNcr({
+        ncrNumber: await getNextNcrNumber(run),
         ncrIsoDocumentId: 1,
         ncrProcessType: body.ncrProcessType,
         ncrSupplierId: body.ncrSupplierId ?? null,
@@ -164,7 +170,6 @@ export default async function ncrRoutes(app) {
         ncrQuantityReceived: Number(body.ncrQuantityReceived),
         ncrQuantityDefective: Number(body.ncrQuantityDefective),
         ncrDefectDescription: body.ncrDefectDescription,
-        // better-sqlite3 cannot store true/false, so bits are saved as 1/0
         ncrItemMarked: body.ncrItemMarked ? 1 : 0,
         ncrEngineeringRequired: engineeringRequired ? 1 : 0,
         ncrQualityUserId: Number(body.ncrQualityUserId),
@@ -174,21 +179,20 @@ export default async function ncrRoutes(app) {
         ncrCreatedByUserId: CURRENT_USER_ID,
         ncrUpdatedAt: now,
         ncrUpdatedByUserId: CURRENT_USER_ID,
-      });
-      const newId = Number(lastInsertRowid);
-      appendHistory({
+      }, run);
+      await appendHistory({
         ncrId: newId,
         userId: CURRENT_USER_ID,
         action: ACTIONS.created,
         toStage: engineeringRequired ? "Engineering" : "Operations",
         toStatus: "Active",
-      });
+      }, run);
       return newId;
-    });
+    }
+    );
 
-    const newId = createNcr();
     // Same shape as GET /api/ncrs/:id (docs/api-contract.md)
-    return reply.code(201).send(ok(getNcrDetail(newId)));
+    return reply.code(201).send(ok(await getNcrDetail(newId)));
   });
 
   // Save: the quality section is checked like creating (it is how editing works); other
@@ -196,7 +200,7 @@ export default async function ncrRoutes(app) {
   app.patch("/api/ncrs/:id/sections/:section", async (request, reply) => {
     const { id, section } = request.params;
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
-    const ncr = getNcrById(id);
+    const ncr = await getNcrById(id);
     if (!ncr) return notFound(reply, id);
     if (!BUILT_SECTIONS.includes(section)) {
       return reply.code(400).send(fail({ _form: `Saving the ${section} section is not built yet` }));
@@ -213,7 +217,7 @@ export default async function ncrRoutes(app) {
     if (section === "quality") {
       // The check runs on the saved values combined with what was sent, as in submit
       const merged = { ...ncr, ...sent };
-      let errors = qualityErrors(merged, sent);
+      let errors = await qualityErrors(merged, sent);
       if (isDraft) {
         // Only what was filled in is checked, plus the supplier when the type changed
         // (Supplier or Rec-Insp needs one, and the database refuses the row without it)
@@ -228,26 +232,25 @@ export default async function ncrRoutes(app) {
 
     const body = toBits(sent);
 
-    const saveSection = db.transaction(() => {
-      saveSectionFields(id, section, body);
-      appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.updated });
+    await transaction(async (run) => {
+      await saveSectionFields(id, section, body, run);
+      await appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.updated }, run);
     });
 
-    saveSection();
-    return ok(getNcrById(id));
+    return ok(await getNcrById(id));
   });
 
   // Submit: every required field is checked, and only a clean section is saved and moved on
   app.post("/api/ncrs/:id/sections/:section/submit", async (request, reply) => {
     const { id, section } = request.params;
     if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
-    const ncr = getNcrById(id);
+    const ncr = await getNcrById(id);
     if (!ncr) return notFound(reply, id);
     if (!BUILT_SECTIONS.includes(section)) {
       return reply.code(400).send(fail({ _form: `Submitting the ${section} section is not built yet` }));
     }
 
-    const fromStage = getNcrStage(id);
+    const fromStage = await getNcrStage(id);
     if (ncr.ncrStatus === "Closed") {
       return reply.code(400).send(fail({ _form: "This NCR is Closed, so it cannot be submitted" }));
     }
@@ -260,21 +263,20 @@ export default async function ncrRoutes(app) {
 
     // The check runs on the saved values combined with what was sent
     const sent = request.body ?? {};
-    const saved = section === "quality" ? ncr : getNcrEngineering(id) ?? {};
+    const saved = section === "quality" ? ncr : (await getNcrEngineering(id)) ?? {};
     const merged = { ...saved, ...sent };
-    const errors = section === "quality" ? qualityErrors(merged, sent) : engineeringErrors(merged, sent);
+    const errors = section === "quality" ? await qualityErrors(merged, sent) : await engineeringErrors(merged, sent);
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
     const toStage = nextStage(fromStage, merged);
 
     // Save and history in one transaction: the history row is what moves the stage,
     // so the NCR can never move on without its data being saved too
-    const submitSection = db.transaction(() => {
-      saveSectionFields(id, section, toBits(sent));
-      appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.sectionCompleted, fromStage, toStage });
+    await transaction(async (run) => {
+      await saveSectionFields(id, section, toBits(sent), run);
+      await appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.sectionCompleted, fromStage, toStage }, run);
     });
 
-    submitSection();
-    return ok({ ...getNcrById(id), ncrStage: getNcrStage(id) });
+    return ok({ ...(await getNcrById(id)), ncrStage: await getNcrStage(id) });
   });
 }

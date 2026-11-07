@@ -1,36 +1,35 @@
-import { db } from "./index.js";
+import { query } from "./index.js";
 
-// == Insert a History Row into the respective NCR
-export function insertHistory(row) {
+// == Insert a History Row into the respective NCR. Pass run (from transaction) to join a transaction
+export async function insertHistory(row, run = query) {
     const sql = `INSERT INTO ncr_history (
                     hstNCRId, hstUserId, hstAction, hstFromStage, hstToStage,
                     hstFromStatus, hstToStatus, hstTimestamp
-                 ) VALUES (
-                    @hstNCRId, @hstUserId, @hstAction, @hstFromStage, @hstToStage,
-                    @hstFromStatus, @hstToStatus, @hstTimestamp
-                 )`;
-    const result = db.prepare(sql).run({
-        hstNCRId: row.hstNCRId,
-        hstUserId: row.hstUserId,
-        hstAction: row.hstAction,
-        hstFromStage: row.hstFromStage ?? null,
-        hstToStage: row.hstToStage ?? null,
-        hstFromStatus: row.hstFromStatus ?? null,
-        hstToStatus: row.hstToStatus ?? null,
-        hstTimestamp: row.hstTimestamp ?? new Date().toISOString(),
-    });
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                 RETURNING Id`;
+    const rows = await run(sql, [
+        row.hstNCRId,
+        row.hstUserId,
+        row.hstAction,
+        row.hstFromStage ?? null,
+        row.hstToStage ?? null,
+        row.hstFromStatus ?? null,
+        row.hstToStatus ?? null,
+        row.hstTimestamp ?? new Date().toISOString(),
+    ]);
 
-    return result.lastInsertRowid;
+    return rows[0].Id;
 }
 
-export function listHistoryForNCR(ncrid) {
+export async function listHistoryForNCR(ncrid) {
     const sql = `SELECT h.*, u.Id AS userId, u.usrFirstName, u.usrLastName
                  FROM ncr_history h
                  LEFT JOIN app_user u ON u.Id = h.hstUserId
-                 WHERE h.hstNCRId = @ncrId
+                 WHERE h.hstNCRId = $1
                  ORDER BY h.hstTimestamp ASC, h.Id ASC`;
 
-    return db.prepare(sql).all({ ncrId: ncrid }).map(({ userId, usrFirstName, usrLastName, ...row }) => ({
+    const rows = await query(sql, [Number(ncrid)]);
+    return rows.map(({ userId, usrFirstName, usrLastName, ...row }) => ({
         ...row,
         user: userId === null ? null : { Id: userId, usrFirstName, usrLastName },
     }));

@@ -46,6 +46,15 @@ your browser, and you paste the code in.
 
 ---
 
+## 2b. The database (Neon)
+
+The app stores its data in Neon, a free hosted Postgres database, so you do not
+install a database. Each person uses the **dev** branch through a `.env` file;
+the deployed site uses **main**. The steps to fill `.env` and run `npm run seed`
+are in the README under "Database setup".
+
+---
+
 ## 3. Get the project onto your computer (do this once)
 
 ```sh
@@ -191,6 +200,14 @@ to see where you are.
 Open the console with `F12` → Console tab. Read the first red line. It usually
 names the file and line number. A blank page is almost always one typo.
 
+**"DATABASE_URL is not set"**
+You have no `.env` file yet. Follow "Database setup" in the README (copy
+`.env.example` to `.env` and paste the Neon **dev** connection string).
+
+**The data looks wrong or the database is broken**
+Reset the **dev** branch in Neon (Branches → dev → Reset from parent), then
+run `npm run seed`. Your local database is only a copy, so nothing is lost.
+
 **"Cannot GET /api/..."**
 The server is not running, or the route does not exist yet. Check the terminal
 where you ran `npm start`.
@@ -213,8 +230,8 @@ single biggest way a group project fails.
 - Never push straight to `main`.
 - Never edit a file that belongs to someone else — ask them instead. The file
   ownership list is in the task breakdown document.
-- Never commit `node_modules` or the database file (`*.sqlite`). They are in
-  `.gitignore` already.
+- Never commit `node_modules` or your `.env` file (it holds the database
+  password and the Blob token). They are in `.gitignore` already.
 - If you change something everyone uses (a shared stylesheet, the API), say so
   in the group chat.
 - Update your issue if you get blocked, so the rest of us can see it.
