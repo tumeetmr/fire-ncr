@@ -23,7 +23,9 @@ Full ERD with every column: [images/erd-with-columns.png](images/erd-with-column
 
 - **Type** is the SQL type from the ERD: `int`, `varchar(n)` (text up to *n*
   characters), `char(n)` (exactly *n* characters), `text` (long text), `bit`
-  (`0` / `1`), `date` (`YYYY-MM-DD`), `datetime` (date and time), or `enum`
+  (`0` / `1`; stored in Postgres as `SMALLINT` with a `CHECK` of 0 or 1, so the
+  API still returns numbers), `date` (`YYYY-MM-DD`), `datetime` (date and time;
+  stored as `TIMESTAMPTZ`, returned as `2026-01-31T09:00:00.000Z`), or `enum`
   (one of a fixed list — the list is in [Enumerations](#enumerations)).
 - **Required?** — *Yes* means the database column is `NOT NULL` (NN on the
   ERD). *No* means it may be empty. Where a column may be empty in the database

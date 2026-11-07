@@ -1,6 +1,4 @@
 import Fastify from "fastify";
-import "./db/index.js"
-import "./db/seed.js"; // loads the sample data on an empty database (skips if already seeded)
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ncrRoutes from "./routes/ncrs.js";
@@ -14,7 +12,7 @@ const repoRoot = path.join(here, "..");
 
 const app = Fastify({ logger: true });
 
-// Only the website files are public — never server/, docs/, node_modules or the .sqlite file
+// Only the website files are public — never server/, docs/, node_modules or .env
 const publicDirs = ["/pages/", "/css/", "/js/", "/assets/"];
 
 // On Vercel the CDN serves the website files, so the static plugin is only loaded locally.

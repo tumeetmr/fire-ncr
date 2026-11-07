@@ -3,12 +3,12 @@ import { countByStatus, countActiveByStage, averageTurnaroundDays } from "../db/
 
 export default async function statsRoutes(app) {
   app.get("/api/stats", async () => {
-    const counts = countByStatus();
+    const counts = await countByStatus();
     return ok({
       activeCount: counts.Active,
       closedCount: counts.Closed,
-      byStage: countActiveByStage(),
-      averageTurnaroundDays: averageTurnaroundDays(),
+      byStage: await countActiveByStage(),
+      averageTurnaroundDays: await averageTurnaroundDays(),
     });
   });
 }

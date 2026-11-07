@@ -45,9 +45,35 @@ npm --version
 gh --version
 ```
 
-> **Note:** Keep your working copy outside OneDrive/iCloud folders (for example,
-> clone it into `~/code/Fire-NCR`). Cloud syncing can lock the SQLite database
-> file while the server is using it.
+You do not install a database. The data lives in Neon (hosted Postgres) and
+uploaded files will live in Vercel Blob. See [Database setup](#database-setup).
+
+## Database setup
+
+Do this once. You need a `.env` file in the project root (it is ignored by Git,
+never commit it):
+
+1. Copy `.env.example` to `.env`.
+2. Ask the team lead for access to the Neon project, then open it, choose the
+   **dev** branch and click **Connect**. Copy the **pooled** connection string
+   (the host contains `-pooler`) into `DATABASE_URL` in `.env`.
+3. In the Vercel dashboard open the project, then **Storage**, open the Blob
+   store, and copy `BLOB_READ_WRITE_TOKEN` into `.env`. (With the Vercel CLI,
+   `vercel env pull .env` fills in both.)
+4. Create the tables and load the sample data:
+
+   ```sh
+   npm run seed
+   ```
+
+   It creates any missing tables, then loads the sample NCRs. It is safe to run
+   twice: it skips when NCRs already exist.
+
+Use the **dev** branch locally. **main** is the database of the deployed site.
+
+**If the database is broken:** in Neon open the project, Branches, **dev**, and
+choose **Reset from parent** (or delete the dev branch and create it again from
+main), then run `npm run seed`.
 
 ## Run locally
 
@@ -67,7 +93,7 @@ The development watcher is also available:
 npm run dev
 ```
 
-To populate the local SQLite database with the sample records:
+To (re)load the sample records into the database in `DATABASE_URL`:
 
 ```sh
 npm run seed
@@ -143,8 +169,8 @@ Fire-NCR/
 │   │   ├── lookups.js
 │   │   ├── ncrs.js
 │   │   └── stats.js
-│   ├── db/                            # SQLite database and repositories
-│   │   ├── index.js                   # Opens DB and applies schema
+│   ├── db/                            # Neon Postgres access (repositories)
+│   │   ├── index.js                   # Connects to Neon: query() and transaction()
 │   │   ├── history-repo.js
 │   │   ├── lookup-repo.js
 │   │   ├── ncr-repo.js
@@ -172,9 +198,9 @@ Fire-NCR/
     └── crossfire/                     # Source reference documents
 ```
 
-The SQLite file is created automatically at
-`server/db/firencr.sqlite` when the database module runs. It is ignored by
-Git through `*.sqlite` and must not be committed.
+The tables are created by `npm run seed` from `server/db/schema.sql`. The
+server itself never changes the schema. `.env` is ignored by Git and must not
+be committed.
 
 ## Application flow
 
@@ -185,7 +211,7 @@ Browser page
     -> fetch('/api/...')
     -> Fastify route in server/routes/
     -> repository in server/db/
-    -> SQLite database
+    -> Neon Postgres database
 ```
 
 Use the field names and rules in
@@ -256,7 +282,8 @@ not query or modify the browser DOM.
 - Use the request and response shapes in
   [docs/api-contract.md](docs/api-contract.md).
 - Keep database access in `server/db/` rather than inside page code.
-- Do not commit `node_modules` or `*.sqlite` files.
+- Do not commit `node_modules` or `.env` (it holds the database password).
+- Repository functions are `async`: always `await` them.
 - Keep the server on port `3000` during development so all team members use
   the same browser origin.
 - Use `requests.http` for quick manual API checks after starting the server.

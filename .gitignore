@@ -1,5 +1,8 @@
 node_modules
-*.sqlite
+.env
+.env.*
+!.env.example
+.vercel
 .issues-created.log
 .DS_Store
 Thumbs.db

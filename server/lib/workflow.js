@@ -15,7 +15,7 @@ export const SECTION_STAGE = {
 };
 
 // Returns the stage after `current`, skipping Engineering when Quality unticked
-// ncrEngineeringRequired (SQLite gives 1 / 0, the request body gives true / false).
+// ncrEngineeringRequired (the database gives 1 / 0, the request body gives true / false).
 // Returns null after the last stage, or for a stage name that is not in STAGES.
 export function nextStage(current, ncr) {
   const i = STAGES.indexOf(current);
