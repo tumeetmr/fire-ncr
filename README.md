@@ -1,5 +1,6 @@
 # Fire-NCR
 
+
 [Read how we work](docs/how-we-work.md) before starting a task.
 
 Fire-NCR is a CrossFire non-conformance report (NCR) web application. It is
