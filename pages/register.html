@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create account | Fire-NCR</title>
+    <link rel="icon" href="../assets/images/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/pages/auth.css">
+    <script type="module" src="../js/pages/register.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <header class="app-header">
+        <a class="app-header__brand" href="/index.html">
+            <span class="app-header__brand-mark">
+                <img src="/assets/images/crossfire-wordmark.png" alt="Crossfire" width="600" height="143">
+            </span>
+            <span class="app-header__brand-name">Fire-NCR</span>
+            <span class="app-header__brand-tagline">Non-Conformance Reports</span>
+        </a>
+    </header>
+
+    <main id="main" class="auth-page">
+        <div class="auth-card">
+            <h1 class="auth-card__title">Create account</h1>
+            <p class="auth-card__lead">New accounts can view reports. An Administrator adds you to a group before you can edit.</p>
+
+            <form id="register-form" class="auth-form" novalidate>
+                <div class="field is-required">
+                    <label class="label" for="f-usrFirstName">First name <span class="label__star" aria-hidden="true">*</span></label>
+                    <input class="input is-required" id="f-usrFirstName" name="usrFirstName" type="text" autocomplete="given-name" maxlength="50" required aria-required="true">
+                </div>
+                <div class="field is-required">
+                    <label class="label" for="f-usrLastName">Last name <span class="label__star" aria-hidden="true">*</span></label>
+                    <input class="input is-required" id="f-usrLastName" name="usrLastName" type="text" autocomplete="family-name" maxlength="50" required aria-required="true">
+                </div>
+                <div class="field is-required">
+                    <label class="label" for="f-usrEmail">Email <span class="label__star" aria-hidden="true">*</span></label>
+                    <input class="input is-required" id="f-usrEmail" name="usrEmail" type="email" autocomplete="username" maxlength="100" required aria-required="true">
+                </div>
+                <div class="field is-required">
+                    <label class="label" for="f-password">Password <span class="label__star" aria-hidden="true">*</span></label>
+                    <input class="input is-required" id="f-password" name="password" type="password" autocomplete="new-password" required aria-required="true" aria-describedby="f-password-help">
+                    <p class="hint" id="f-password-help">8 to 72 characters.</p>
+                </div>
+                <div class="field is-required">
+                    <label class="label" for="f-confirmPassword">Confirm password <span class="label__star" aria-hidden="true">*</span></label>
+                    <input class="input is-required" id="f-confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required aria-required="true">
+                </div>
+                <button type="submit" class="btn btn--primary auth-form__submit" id="register-btn">Create account</button>
+            </form>
+
+            <p class="auth-card__switch">Already have an account? <a href="/pages/login.html" id="login-link">Sign in</a></p>
+        </div>
+    </main>
+</body>
+</html>

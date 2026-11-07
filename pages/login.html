@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in | Fire-NCR</title>
+    <link rel="icon" href="../assets/images/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/pages/auth.css">
+    <script type="module" src="../js/pages/login.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <header class="app-header">
+        <a class="app-header__brand" href="/index.html">
+            <span class="app-header__brand-mark">
+                <img src="/assets/images/crossfire-wordmark.png" alt="Crossfire" width="600" height="143">
+            </span>
+            <span class="app-header__brand-name">Fire-NCR</span>
+            <span class="app-header__brand-tagline">Non-Conformance Reports</span>
+        </a>
+    </header>
+
+    <main id="main" class="auth-page">
+        <div class="auth-card">
+            <h1 class="auth-card__title">Sign in</h1>
+            <p class="auth-card__lead">Use your Fire-NCR account to create and edit reports.</p>
+
+            <form id="login-form" class="auth-form" novalidate>
+                <div class="field is-required">
+                    <label class="label" for="f-usrEmail">Email <span class="label__star" aria-hidden="true">*</span></label>
+                    <input class="input is-required" id="f-usrEmail" name="usrEmail" type="email" autocomplete="username" required aria-required="true">
+                </div>
+                <div class="field is-required">
+                    <label class="label" for="f-password">Password <span class="label__star" aria-hidden="true">*</span></label>
+                    <input class="input is-required" id="f-password" name="password" type="password" autocomplete="current-password" required aria-required="true">
+                </div>
+                <button type="submit" class="btn btn--primary auth-form__submit" id="login-btn">Sign in</button>
+            </form>
+
+            <p class="auth-card__switch">No account yet? <a href="/pages/register.html" id="register-link">Create one</a></p>
+        </div>
+    </main>
+</body>
+</html>

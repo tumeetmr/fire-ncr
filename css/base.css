@@ -130,3 +130,13 @@ a {
         scroll-behavior: auto !important;
     }
 }
+
+/* Protected pages stay hidden until js/app.js has checked the login (js/services/access.js) */
+html.auth-pending body {
+    visibility: hidden;
+}
+
+/* data-roles elements hidden by script must stay hidden whatever their own display says */
+[data-roles][hidden] {
+    display: none !important;
+}

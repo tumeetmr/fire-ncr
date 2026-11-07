@@ -5,12 +5,9 @@ import { trapFocus } from "./focus-trap.js";
 import { readDraft } from "./draft-autosave.js";
 import { iconHtml as icon } from "../utils/icons.js";
 import { NCR_CREATE_PATH } from "../utils/paths.js";
+import { getCurrentUser, logout, LOGIN_PATH } from "../services/auth-service.js";
 
 const DESKTOP = window.matchMedia("(min-width: 1024px)");
-
-// No sign-in yet (Prototype 1 is the Quality Rep only), so the header shows
-// this person until the user and roles come from the server.
-const CURRENT_USER = { name: "Quality Rep", roles: ["Quality"] };
 
 const NEW_NCR = { href: NCR_CREATE_PATH, label: "New NCR", icon: "plus" };
 // The dashboard is the NCR log, there is no separate list page
@@ -21,6 +18,9 @@ const NAV_ITEMS = [
 const HELP = { href: "/pages/help.html", label: "Help", icon: "help" };
 
 const initials = name => name.split(/\s+/).map(word => word[0]).join("").slice(0, 2);
+
+// Names come from the database, so they are escaped before going into markup
+const escapeHtml = text => String(text).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
 // aria-current="page" marks the current page; the styles read it
 function current(item, path) {
@@ -37,7 +37,7 @@ function sideLink(item, path) {
 function tabLink(item, path) {
     const draft = item === NEW_NCR && hasNewDraft();
     const label = draft ? ` aria-label="${item.label}, draft saved"` : "";
-    return `<a class="tab-bar__tab" href="${item.href}"${label}${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span>${draft ? '<span class="tab-bar__badge tab-bar__badge--dot" aria-hidden="true"></span>' : ""}</a>`;
+    return `<a class="tab-bar__tab"${item === NEW_NCR ? ' data-roles="any"' : ""} href="${item.href}"${label}${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span>${draft ? '<span class="tab-bar__badge tab-bar__badge--dot" aria-hidden="true"></span>' : ""}</a>`;
 }
 
 /* Bell with a count badge. The badge is aria-hidden, so the count is in the
@@ -56,8 +56,6 @@ export function setNotificationCount(button, count) {
 }
 
 function headerHtml() {
-    const roles = CURRENT_USER.roles.map(role => `<li><span class="chip chip--on-dark">${role}</span></li>`).join("");
-
     return `
         <header class="app-header">
             <button type="button" class="icon-btn icon-btn--on-dark app-header__menu" aria-label="Menu" aria-expanded="false" aria-controls="side-nav">
@@ -77,14 +75,11 @@ function headerHtml() {
                 <button type="button" class="search__clear" aria-label="Clear search" hidden>${icon("close", "icon--sm")}</button>
             </form>
             <div class="app-header__actions">
-                <ul class="app-header__roles" aria-label="Your roles">${roles}</ul>
+                <ul class="app-header__roles" aria-label="Your roles" data-roles hidden></ul>
                 <button type="button" class="icon-btn icon-btn--on-dark" data-notifications aria-label="Notifications">
                     ${icon("bell")}
                 </button>
-                <div class="app-header__user">
-                    <span class="avatar"><span aria-hidden="true">${initials(CURRENT_USER.name)}</span><span class="sr-only">${CURRENT_USER.name}</span></span>
-                    <span class="app-header__user-name" aria-hidden="true">${CURRENT_USER.name}</span>
-                </div>
+                <div class="app-header__user" data-account></div>
             </div>
         </header>`;
 }
@@ -96,10 +91,12 @@ function sideNavHtml(path) {
                 <span class="side-nav__title">Menu</span>
                 <button type="button" class="icon-btn" data-drawer-close aria-label="Close menu">${icon("close")}</button>
             </div>
-            <a class="side-nav__cta" href="${NEW_NCR.href}"${current(NEW_NCR, path)}>${icon(NEW_NCR.icon)}${NEW_NCR.label}${hasNewDraft() ? '<span class="chip chip--amber side-nav__draft">Draft</span>' : ""}</a>
+            <a class="side-nav__cta" data-roles="any" href="${NEW_NCR.href}"${current(NEW_NCR, path)}>${icon(NEW_NCR.icon)}${NEW_NCR.label}${hasNewDraft() ? '<span class="chip chip--amber side-nav__draft">Draft</span>' : ""}</a>
             ${NAV_ITEMS.map(item => sideLink(item, path)).join("")}
             <p class="side-nav__label">Support</p>
             ${sideLink(HELP, path)}
+            <p class="side-nav__label">Account</p>
+            <div data-account-nav></div>
         </nav>
         <div class="scrim" data-drawer-scrim hidden></div>`;
 }
@@ -109,6 +106,43 @@ function tabBarHtml(path) {
         <nav class="tab-bar" aria-label="Quick links">
             ${[NAV_ITEMS[0], NEW_NCR, NAV_ITEMS[1], HELP].map(item => tabLink(item, path)).join("")}
         </nav>`;
+}
+
+/* Fills the top bar once GET /api/auth/me answers. Signed in: roles, name and a
+   Sign out button. Not signed in: a Sign in link. The same two actions are in the
+   drawer, because the top-bar name is hidden on phones. */
+function renderAccount(shell, user) {
+    const roles = shell.querySelector("[data-roles]");
+    const account = shell.querySelector("[data-account]");
+    const accountNav = shell.querySelector("[data-account-nav]");
+
+    if (!user) {
+        roles.hidden = true;
+        account.innerHTML = `<a class="btn btn--secondary" href="${LOGIN_PATH}">Sign in</a>`;
+        accountNav.innerHTML = `<a class="side-nav__link" href="${LOGIN_PATH}">${icon("user")}Sign in</a>`;
+        return;
+    }
+
+    const name = escapeHtml(`${user.usrFirstName} ${user.usrLastName}`);
+    // A user in no group can only look; say so instead of showing nothing
+    const groups = user.groups.length ? user.groups : ["Read-only"];
+    roles.innerHTML = groups.map(role => `<li><span class="chip chip--on-dark">${escapeHtml(role)}</span></li>`).join("");
+    roles.hidden = false;
+
+    account.innerHTML = `
+        <span class="avatar"><span aria-hidden="true">${escapeHtml(initials(`${user.usrFirstName} ${user.usrLastName}`))}</span><span class="sr-only">Signed in as ${name}</span></span>
+        <span class="app-header__user-name" aria-hidden="true">${name}</span>
+        <button type="button" class="btn btn--secondary" data-sign-out>Sign out</button>`;
+    accountNav.innerHTML = `
+        <p class="side-nav__user">Signed in as ${name}</p>
+        <button type="button" class="side-nav__link" data-sign-out>${icon("user")}Sign out</button>`;
+
+    shell.querySelectorAll("[data-sign-out]").forEach(button => button.addEventListener("click", async () => {
+        button.disabled = true;
+        await logout();
+        // Reload: the page guard (js/app.js) sends a signed-out visitor to the login page
+        window.location.reload();
+    }));
 }
 
 // Mobile drawer: opens from the hamburger, traps focus while open, closes on
@@ -188,4 +222,5 @@ export function renderNavigation() {
 
     initDrawer(shell);
     initHeaderSearch(shell);
+    getCurrentUser().then(user => renderAccount(shell, user));
 }

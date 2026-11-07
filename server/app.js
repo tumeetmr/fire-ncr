@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import ncrRoutes from "./routes/ncrs.js";
 import lookupRoutes from "./routes/lookups.js";
 import statsRoutes from "./routes/stats.js";
+import authRoutes from "./routes/auth.js";
+import { registerCurrentUser } from "./lib/current-user.js";
 import { ok, fail } from "./lib/respond.js";
 
 // server/app.js lives one level down, so the repo root is the parent folder
@@ -30,6 +32,17 @@ app.get("/api/health", async () => {
   return ok(null);
 });
 
+// An empty body with Content-Type: application/json is fine (POST /api/auth/logout has no body)
+app.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) => {
+  if (!body) return done(null, undefined);
+  try {
+    done(null, JSON.parse(body));
+  } catch (error) {
+    error.statusCode = 400;
+    done(error);
+  }
+});
+
 // Catch-all: any crash answers with JSON instead of an HTML error page.
 // The real error goes to our terminal; the browser only gets a short message
 // (never send the raw error — it can leak file paths).
@@ -38,6 +51,10 @@ app.setErrorHandler((error, request, reply) => {
   reply.status(500).send(fail({ server: "Something went wrong" }));
 });
 
+// Finds the current user on every /api request; must be added before the routes
+registerCurrentUser(app);
+
+app.register(authRoutes);
 app.register(ncrRoutes);
 app.register(lookupRoutes);
 app.register(statsRoutes);

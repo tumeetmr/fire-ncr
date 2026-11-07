@@ -185,3 +185,20 @@
         display: none;
     }
 }
+
+/* A button that looks like a link (Sign out) */
+button.side-nav__link {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.side-nav__user {
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
