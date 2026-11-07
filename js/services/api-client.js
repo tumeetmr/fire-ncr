@@ -1,9 +1,15 @@
+import { isPublicPage, redirectToLogin } from "./access.js";
+
 export async function request(path, options = {}) {
   try {
     const res = await fetch(path, {
       headers: { "Content-Type": "application/json" },
       ...options
     });
+    // The session ended while the page was open: back to the login page (the auth calls handle their own 401)
+    if (res.status === 401 && !path.startsWith("/api/auth/") && !isPublicPage(window.location.pathname)) {
+      redirectToLogin();
+    }
     const body = await res.json();
     return body;               // already { ok, data } or { ok, errors }
   } catch (err) {

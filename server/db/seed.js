@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { query, transaction } from "./index.js";
+import { hashPassword } from "../lib/password.js";
 
 // Run by hand with: npm run seed (creates the tables if they are missing, then loads the sample data once)
 
@@ -53,6 +54,22 @@ const users = [
     ["Nomuun", "lastname", "Nommun.L@FireNCR.com", 0],
     ["Jack", "Torrence", "Jack.T@FireNCR.com", 1],
 ];
+
+// == GROUPS (roles). Which seeded user is in which group; the others are in no group.
+const groups = ["Quality", "Engineering", "Operations", "Procurement", "Administrator"];
+const memberships = [
+    ["sam.lee@example.com", "Quality"],
+    ["priya.shah@example.com", "Engineering"],
+    ["marcus.cole@example.com", "Operations"],
+    ["dana.reed@example.com", "Procurement"],
+    ["alex.morgan@example.com", "Quality"],
+    ["Tummee.E@FireNCR.com", "Administrator"],
+];
+
+// == LOGINS (issue #438). These users can sign in with the development password written in
+// == docs/how-we-work.md. The other seeded users have no password, so they cannot sign in.
+const DEV_PASSWORD = "Ncr-Dev-2026!";
+const loginEmails = ["sam.lee@example.com", "priya.shah@example.com", "Tummee.E@FireNCR.com"];
 
 // == NCR TEMPLATES
 const ncrs = [
@@ -210,6 +227,24 @@ async function applySchema() {
     await query(fs.readFileSync(path.join(here, "schema.sql"), "utf8"));
 }
 
+// == Groups, memberships and development passwords. Safe to run any number of times, and it runs
+// == even when the NCRs were seeded before login existed. A password is only set while the user has none.
+async function seedAuth() {
+    for (const name of groups) {
+        await query("INSERT INTO user_group (grpName) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
+    }
+    for (const [email, group] of memberships) {
+        await query(`INSERT INTO user_group_member (ugmUserId, ugmGroupId)
+                     SELECT app_user.Id, user_group.Id FROM app_user, user_group
+                     WHERE lower(app_user.usrEmail) = lower($1) AND user_group.grpName = $2
+                     ON CONFLICT DO NOTHING`, [email, group]);
+    }
+    for (const email of loginEmails) {
+        await query("UPDATE app_user SET usrPasswordHash = $1 WHERE lower(usrEmail) = lower($2) AND usrPasswordHash IS NULL",
+            [await hashPassword(DEV_PASSWORD), email]);
+    }
+}
+
 // == Seeds the database with Inital NCR Data. Safe to run twice: it skips when NCRs already exist
 export async function seedDatabase() {
     await applySchema();
@@ -217,7 +252,8 @@ export async function seedDatabase() {
     // == if there are values return already seeded
     const count = (await query("SELECT COUNT(*)::int AS n FROM ncr"))[0].n;
     if (count > 0) {
-        console.log("Already seeded");
+        await seedAuth();
+        console.log("Already seeded (groups and logins checked)");
         return;
     }
 
@@ -310,6 +346,7 @@ export async function seedDatabase() {
         await run("UPDATE ncr SET ncrReplacementId = $1 WHERE ncrNumber = $2", [idsByNumber.get("2026-012"), "2026-011"]);
     });
 
+    await seedAuth();
     console.log("Seeded 12 NCRs and their history");
 }
 

@@ -19,7 +19,8 @@ const typeConfig = { getTypeParser: (oid, format) => typeParsers[oid] ?? types.g
 // == column or SQL alias has capital letters.
 const CAMEL_NAMES = [
 	"Id", "supName", "prodSAPNumber", "prodDescription",
-	"usrFirstName", "usrLastName", "usrEmail", "usrActive", "grpName", "ugmUserId", "ugmGroupId",
+	"usrFirstName", "usrLastName", "usrEmail", "usrActive", "usrPasswordHash",
+	"sesUserId", "sesTokenHash", "sesCreatedAt", "sesExpiresAt", "lgaEmail", "lgaAt", "grpName", "ugmUserId", "ugmGroupId",
 	"isoDocumentNo", "isoTitle", "isoAuthor", "isoDocumentDate", "isoApprovedBy", "isoRevisionNo", "isoRevisionDate",
 	"ncrNumber", "ncrIsoDocumentId", "ncrProcessType", "ncrSupplierId", "ncrProductId", "ncrPOProductionNo",
 	"ncrSalesOrderNo", "ncrQuantityReceived", "ncrQuantityDefective", "ncrDefectDescription", "ncrItemMarked",

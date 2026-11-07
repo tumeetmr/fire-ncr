@@ -15,9 +15,6 @@ const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
 const DISPOSITIONS = ["Use As Is", "Repair", "Rework", "Scrap"];
 const WHOLE_NUMBER = /^[1-9]\d*$/;
 
-// TODO: placeholder until login exists — every history row is logged as Sam Lee (Quality)
-const CURRENT_USER_ID = 1;
-
 // A real calendar date in YYYY-MM-DD form (so 2026-02-30 is refused)
 function isDate(text) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
@@ -103,15 +100,15 @@ function withoutBlanks(body) {
 }
 
 // Saves the fields of one section. run comes from transaction().
-async function saveSectionFields(id, section, body, run) {
+async function saveSectionFields(id, section, body, userId, run) {
   if (section === "quality") {
     // The server owns these, so they are never taken from the browser
     const { ncrNumber, ncrStatus, ncrIsoDocumentId, ...fields } = body;
-    await UpdateNcr(id, fields, CURRENT_USER_ID, run);
+    await UpdateNcr(id, fields, userId, run);
   } else {
     await SaveNcrEngineering(id, body, run);
     await run("UPDATE ncr SET ncrUpdatedAt = $1, ncrUpdatedByUserId = $2 WHERE Id = $3",
-      [new Date().toISOString(), CURRENT_USER_ID, Number(id)]);
+      [new Date().toISOString(), userId, Number(id)]);
   }
 }
 
@@ -176,13 +173,13 @@ export default async function ncrRoutes(app) {
         ncrQualityDate: body.ncrQualityDate,
         ncrStatus: "Active",
         ncrCreatedAt: now,
-        ncrCreatedByUserId: CURRENT_USER_ID,
+        ncrCreatedByUserId: request.currentUser.Id,
         ncrUpdatedAt: now,
-        ncrUpdatedByUserId: CURRENT_USER_ID,
+        ncrUpdatedByUserId: request.currentUser.Id,
       }, run);
       await appendHistory({
         ncrId: newId,
-        userId: CURRENT_USER_ID,
+        userId: request.currentUser.Id,
         action: ACTIONS.created,
         toStage: engineeringRequired ? "Engineering" : "Operations",
         toStatus: "Active",
@@ -233,8 +230,8 @@ export default async function ncrRoutes(app) {
     const body = toBits(sent);
 
     await transaction(async (run) => {
-      await saveSectionFields(id, section, body, run);
-      await appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.updated }, run);
+      await saveSectionFields(id, section, body, request.currentUser.Id, run);
+      await appendHistory({ ncrId: Number(id), userId: request.currentUser.Id, action: ACTIONS.updated }, run);
     });
 
     return ok(await getNcrById(id));
@@ -273,8 +270,8 @@ export default async function ncrRoutes(app) {
     // Save and history in one transaction: the history row is what moves the stage,
     // so the NCR can never move on without its data being saved too
     await transaction(async (run) => {
-      await saveSectionFields(id, section, toBits(sent), run);
-      await appendHistory({ ncrId: Number(id), userId: CURRENT_USER_ID, action: ACTIONS.sectionCompleted, fromStage, toStage }, run);
+      await saveSectionFields(id, section, toBits(sent), request.currentUser.Id, run);
+      await appendHistory({ ncrId: Number(id), userId: request.currentUser.Id, action: ACTIONS.sectionCompleted, fromStage, toStage }, run);
     });
 
     return ok({ ...(await getNcrById(id)), ncrStage: await getNcrStage(id) });

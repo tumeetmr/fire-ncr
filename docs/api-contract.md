@@ -747,9 +747,9 @@ calls this on every page load to fill the top bar.
 
 #### Who must be signed in
 
-For Prototype 2 the **write** endpoints (`POST`/`PATCH` on `/api/ncrs…`,
-`/api/notifications…`) need a session, or the demo header in development. Reads
-stay open so the demo keeps working. A signed-in user who is in no group gets
+Every `/api/` endpoint except `/api/auth/*` and `/api/health` needs a session,
+or (only when `ALLOW_DEMO_USER=true`, development) the demo header. Otherwise
+`401`. The rules live in `server/lib/access.js`. A signed-in user who is in no group gets
 `403` `{ "_form": "You have read-only access" }` on any write.
 
 ### GET /api/notifications

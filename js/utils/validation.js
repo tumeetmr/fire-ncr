@@ -89,3 +89,38 @@ export function validateSection(section, data) {
     }
     return errors;
 }
+
+// == Login and register (issue #438). Same rules as validateRegister/validateLogin in
+// == server/lib/validation.js; "email already registered" can only come from the server.
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72;
+const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v));
+
+export function validateRegister(data) {
+    const errors = {};
+    for (const [field, label] of [["usrFirstName", "First name"], ["usrLastName", "Last name"]]) {
+        if (!isRequired(data[field])) errors[field] = `${label} is required`;
+        else if (!maxLength(String(data[field]).trim(), 50)) errors[field] = `${label} must be 50 characters or fewer`;
+    }
+    if (!isRequired(data.usrEmail)) errors.usrEmail = "Email is required";
+    else if (!isEmail(String(data.usrEmail).trim())) errors.usrEmail = "Enter an email like name@example.com";
+    else if (!maxLength(String(data.usrEmail).trim(), 100)) errors.usrEmail = "Email must be 100 characters or fewer";
+
+    const password = typeof data.password === "string" ? data.password : "";
+    if (!password) errors.password = "Password is required";
+    else if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
+        errors.password = `Password must be ${PASSWORD_MIN} to ${PASSWORD_MAX} characters`;
+    }
+    if (!errors.password) {
+      if (!data.confirmPassword) errors.confirmPassword = "Confirm your password";
+      else if (data.confirmPassword !== password) errors.confirmPassword = "Passwords do not match";
+    }
+    return errors;
+}
+
+export function validateLogin(data) {
+    const errors = {};
+    if (!isRequired(data.usrEmail)) errors.usrEmail = "Email is required";
+    if (typeof data.password !== "string" || !data.password) errors.password = "Password is required";
+    return errors;
+}

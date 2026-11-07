@@ -53,6 +53,31 @@ install a database. Each person uses the **dev** branch through a `.env` file;
 the deployed site uses **main**. The steps to fill `.env` and run `npm run seed`
 are in the README under "Database setup".
 
+### Signing in during development
+
+After `npm run seed`, three seeded users can sign in at `/pages/login.html`
+with the development password `Ncr-Dev-2026!` (development database only):
+
+| Email | Group |
+|---|---|
+| `sam.lee@example.com` | Quality |
+| `priya.shah@example.com` | Engineering |
+| `Tummee.E@FireNCR.com` | Administrator |
+
+Anyone can also register a new account; it has no group, so it is read-only.
+Without signing in, the API answers `401`. For local testing with `requests.http`,
+set `ALLOW_DEMO_USER=true` in `.env`: the server then treats unsigned requests as
+Sam Lee (or the user in the `X-Demo-User-Id` header). Never set it on Vercel.
+
+**Access rules (who can see or call what)**
+- Pages: `js/services/access.js`. New pages need a login by default; add a page to
+  `PUBLIC_PAGES` to open it, or to `PAGE_ROLES` to limit it to a role.
+- Buttons, links, sections: add `data-roles="any"` or `data-roles="Quality,Engineering"`.
+  In script code use `hasRole(user, roles)`.
+- API: `server/lib/access.js`. Everything under `/api/` needs a login except
+  `PUBLIC_PREFIXES`; add a line to `ROLE_RULES`, or use `requireRoles("Quality")` as a
+  route `preHandler`.
+
 ---
 
 ## 3. Get the project onto your computer (do this once)

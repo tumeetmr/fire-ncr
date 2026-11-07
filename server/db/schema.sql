@@ -15,8 +15,15 @@ CREATE TABLE IF NOT EXISTS app_user (
     usrFirstName VARCHAR(50) NOT NULL,
     usrLastName VARCHAR(50) NOT NULL,
     usrEmail VARCHAR(100) UNIQUE NOT NULL,
-    usrActive SMALLINT NOT NULL CHECK (usrActive IN (0, 1))
+    usrActive SMALLINT NOT NULL CHECK (usrActive IN (0, 1)),
+    usrPasswordHash VARCHAR(255)
 );
+
+-- Databases made before login existed need the column added (a no-op when it is there)
+ALTER TABLE app_user ADD COLUMN IF NOT EXISTS usrPasswordHash VARCHAR(255);
+
+-- The unique constraint on usrEmail cares about capital letters; this one does not
+CREATE UNIQUE INDEX IF NOT EXISTS app_user_email_lower ON app_user (lower(usrEmail));
 
 CREATE TABLE IF NOT EXISTS user_group (
     Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -121,3 +128,22 @@ CREATE TABLE IF NOT EXISTS ncr_history (
     FOREIGN KEY (hstNCRId) REFERENCES ncr(Id),
     FOREIGN KEY (hstUserId) REFERENCES app_user(Id)
 );
+
+-- One row per signed-in browser. Only a hash of the cookie token is stored.
+CREATE TABLE IF NOT EXISTS user_session (
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    sesUserId INTEGER NOT NULL,
+    sesTokenHash CHAR(64) UNIQUE NOT NULL,
+    sesCreatedAt TIMESTAMPTZ NOT NULL,
+    sesExpiresAt TIMESTAMPTZ NOT NULL,
+    FOREIGN KEY (sesUserId) REFERENCES app_user(Id)
+);
+
+-- One row per failed sign-in, so "5 tries in 15 minutes" is counted in the database
+-- (Vercel can run each request on a different instance, so memory would not work).
+CREATE TABLE IF NOT EXISTS login_attempt (
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    lgaEmail VARCHAR(100) NOT NULL,
+    lgaAt TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS login_attempt_email_at ON login_attempt (lgaEmail, lgaAt);

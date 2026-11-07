@@ -131,3 +131,28 @@ POST http://localhost:3000/api/ncrs/1/sections/quality/submit
 Content-Type: application/json
 
 {}
+
+
+### Register — 201 and a Set-Cookie (change the email each time; 400 if it is already registered)
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{ "usrFirstName": "Test", "usrLastName": "User", "usrEmail": "test.user@example.com", "password": "password123", "confirmPassword": "password123" }
+
+### Login — 200 and a Set-Cookie (dev password is in docs/how-we-work.md)
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "usrEmail": "priya.shah@example.com", "password": "Ncr-Dev-2026!" }
+
+### Failure case: wrong password — 401 "Email or password is wrong"
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "usrEmail": "priya.shah@example.com", "password": "not-the-password" }
+
+### Who am I — 401 unless the REST Client kept the cookie from a login
+GET http://localhost:3000/api/auth/me
+
+### Logout — 200
+POST http://localhost:3000/api/auth/logout

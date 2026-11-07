@@ -167,6 +167,19 @@ so a copy of the database cannot be used to sign in.
 | sesCreatedAt | datetime | Yes | Set by the server. |
 | sesExpiresAt | datetime | Yes | Created + 8 hours. Expired rows are ignored and deleted when found. |
 
+### LoginAttempt (`login_attempt`)
+
+**Built in:** Prototype 2 (#438). One row per failed sign-in, used to stop
+guessing: 5 failures for one email in 15 minutes gives `429`. Kept in the
+database (not memory) because Vercel can run each request on a different
+instance. A good sign-in deletes that email's rows.
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| lgaEmail | varchar(100) | Yes | Lower-case email that was tried. Not a foreign key, so unknown emails are counted too. |
+| lgaAt | datetime | Yes | When the failure happened. |
+
 ### UserGroup
 
 The roles. The client said one person can be in more than one group, so roles
