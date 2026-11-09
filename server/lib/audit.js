@@ -10,6 +10,8 @@ export const ACTIONS = {
   sectionCompleted: "Section completed",
   sentBack: "Sent back",
   closed: "Closed",
+  attachmentAdded: "Attachment added",
+  attachmentRemoved: "Attachment removed",
 };
 
 // run is optional: pass the function from transaction() to save the row inside it

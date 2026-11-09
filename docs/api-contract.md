@@ -58,9 +58,9 @@ with debugging in the Network tab (F12).
 | Status code | Meaning |
 |---|---|
 | `200` | It worked. |
-| `201` | It worked and a new NCR was created (only `POST /api/ncrs`). |
+| `201` | It worked and something new was created (`POST /api/ncrs`, `POST /api/ncrs/:id/attachments`). |
 | `400` | You sent something wrong. See `errors`. |
-| `404` | The NCR, or the section name in the address, does not exist. |
+| `404` | The NCR, the attachment, or the section name in the address does not exist. |
 | `500` | The server crashed. Look at the terminal where you ran `npm start`. |
 
 ---
@@ -132,6 +132,9 @@ it.
 | `POST` | `/api/ncrs` | Create a new NCR from the quality section. |
 | `PATCH` | `/api/ncrs/:id/sections/:section` | Edit a section. `quality` is checked; other sections save as drafts with no checking. |
 | `POST` | `/api/ncrs/:id/sections/:section/submit` | Finish a section. Checked; refused if fields are missing. |
+| `GET` | `/api/ncrs/:id/attachments` | Get the pictures and documents on one NCR. |
+| `POST` | `/api/ncrs/:id/attachments` | Upload one picture or document. |
+| `DELETE` | `/api/ncrs/:id/attachments/:attachmentId` | Remove one attachment. |
 | `GET` | `/api/lookups` | Suppliers, products, users and fixed lists for dropdowns. |
 | `GET` | `/api/stats` | Numbers for the dashboard cards. |
 
@@ -565,6 +568,105 @@ The server adds a `Section completed` row to the history with
 
 `404` if the NCR does not exist or the section name is not in the
 [sections table](#sections).
+
+---
+
+## Attachments
+
+Pictures and documents on an NCR (the `Attachment` table in data-model.md).
+The files are stored in Vercel Blob; the database keeps one row per file.
+Built in `server/routes/attachments.js` and `server/db/attachment-repo.js`.
+
+An *attachment* object is always:
+
+```json
+{
+  "Id": 9,
+  "attNCRId": 12,
+  "attType": "Picture",
+  "attFileName": "plate-3.jpg",
+  "attLocation": "https://….public.blob.vercel-storage.com/ncr-12/6f1c…e2.jpg",
+  "attDescription": "Hole 3 mm off centre",
+  "attUploadedByUserId": 2,
+  "uploadedBy": { "Id": 2, "usrFirstName": "Sam", "usrLastName": "Lee" },
+  "attUploadedDate": "2026-11-08T14:05:00.000Z"
+}
+```
+
+- `attLocation` is the file's URL. Use it for `<img src>` or a download link.
+- `attFileName` is the name the file had on the user's computer. **Show it,
+  but never build a path or URL from it.** The server stores the file under
+  a name it makes up: `ncr-<NCR Id>/<random>.<ext>`.
+- `attType` is worked out by the server from the file (`Picture` or
+  `Document`); you cannot send it. `Video Link` is in the table for later,
+  but there is no endpoint for it yet.
+
+### GET /api/ncrs/:id/attachments
+
+`200`. `data` is an **array** of attachment objects, oldest first (`[]` when
+there are none). `404` if the NCR does not exist.
+
+### POST /api/ncrs/:id/attachments
+
+Upload **one** file. This is the one endpoint that does **not** take JSON: the
+body is the file itself, not a form.
+
+| Part | What to send |
+|---|---|
+| Body | The file's bytes. |
+| `Content-Type` header | The file's type, e.g. `image/jpeg`. `file.type` gives it. |
+| `?fileName=` | Optional. The original name (`file.name`), URL-encoded, at most 255 characters. |
+| `?attDescription=` | Optional. At most 255 characters. |
+
+```js
+const params = new URLSearchParams({ fileName: file.name, attDescription: "Hole 3 mm off centre" });
+const response = await fetch(`/api/ncrs/12/attachments?${params}`, {
+  method: "POST",
+  headers: { "Content-Type": file.type },
+  body: file,
+});
+```
+
+Rules, checked **on the server** (check them in the browser too, so the user
+hears sooner, but the server does not trust the browser):
+
+- **Size:** 1 byte to **4 MB**. (Vercel refuses any request over 4.5 MB.)
+- **Type:** JPEG, PNG, GIF, WebP or PDF. The server reads the file's first
+  bytes to see what it really is; the extension does not count. The
+  `Content-Type` you send must match. SVG, HTML and Office files are refused.
+- The NCR must exist and be `Active`.
+
+`201`. `data` is the new attachment object. The server also adds an
+`Attachment added` history row and updates `ncrUpdatedAt` /
+`ncrUpdatedByUserId`.
+
+Errors (`400` unless noted). File problems use the key `file`:
+
+```json
+{ "ok": false, "errors": { "file": "The file must be 4 MB or smaller" } }
+```
+
+| Key | Message |
+|---|---|
+| `file` | `Choose a file to upload` (empty body) |
+| `file` | `The file must be 4 MB or smaller` |
+| `file` | `The file must be JPEG, PNG, GIF, WebP or PDF` |
+| `file` | `The file is PNG, but was sent as image/jpeg` (type header does not match the file) |
+| `fileName` | `File name must be 255 characters or fewer` |
+| `attDescription` | `Description must be 255 characters or fewer` |
+| `_form` | `This NCR is Closed, so its attachments cannot be changed` |
+| `_form` | `NCR 57 was not found` (`404`) |
+
+### DELETE /api/ncrs/:id/attachments/:attachmentId
+
+No body. Deletes the row and the file in Blob, adds an `Attachment removed`
+history row and updates `ncrUpdatedAt` / `ncrUpdatedByUserId`.
+
+`200`. `data` is the attachment that was removed.
+
+`404` `{ "_form": "Attachment 9 was not found on NCR 12" }` if there is no
+such attachment **on that NCR**. `400` with `_form` if the NCR is `Closed`.
+`404` if the NCR does not exist.
 
 ---
 

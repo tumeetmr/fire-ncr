@@ -147,3 +147,20 @@ CREATE TABLE IF NOT EXISTS login_attempt (
     lgaAt TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX IF NOT EXISTS login_attempt_email_at ON login_attempt (lgaEmail, lgaAt);
+
+-- Pictures and documents for an NCR (many per NCR). The file is in Vercel Blob under a path
+-- the server makes up (ncr-<id>/<random>.<ext>); attLocation is its URL. attFileName is only
+-- the name the user's file had, for showing; it is never used as a path.
+CREATE TABLE IF NOT EXISTS ncr_attachment (
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    attNCRId INTEGER NOT NULL,
+    attType TEXT NOT NULL CHECK (attType IN ('Picture', 'Video Link', 'Document')),
+    attFileName VARCHAR(255),
+    attLocation VARCHAR(500) NOT NULL,
+    attDescription VARCHAR(255),
+    attUploadedByUserId INTEGER NOT NULL,
+    attUploadedDate TIMESTAMPTZ NOT NULL,
+    FOREIGN KEY (attNCRId) REFERENCES ncr(Id),
+    FOREIGN KEY (attUploadedByUserId) REFERENCES app_user(Id)
+);
+CREATE INDEX IF NOT EXISTS ncr_attachment_ncr ON ncr_attachment (attNCRId);
