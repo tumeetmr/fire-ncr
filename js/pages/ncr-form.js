@@ -1,4 +1,4 @@
-import { createNcr, getLookups, getNcrById, saveSectionDraft, updateSection } from "../services/ncr-service.js";
+import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection, updateSection } from "../services/ncr-service.js";
 import { stageState } from "../components/ncr-stages.js";
 import { setStageCardState } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
@@ -150,9 +150,10 @@ let autosave = null;
 
 // Offers the draft kept in this browser. Restore fills it into the form;
 // Discard deletes it.
-function showDraftNotice(form, draft, onRestore) {
+function showDraftNotice(form, draft, onRestore, draftId = (isEdit ? id : null)) {
     const box = document.createElement("div");
-    box.id = "draft-notice";
+    // Each section has its own notice so both can show at once
+    box.id = draftId === (isEdit ? id : null) ? "draft-notice" : "engineering-draft-notice";
     form.before(box);
 
     const notice = showInlineAlert(box, `You have an unsaved draft from ${formatDateTime(draft.savedAt)}.`, "info");
@@ -173,7 +174,7 @@ function showDraftNotice(form, draft, onRestore) {
     discard.className = "btn btn--secondary";
     discard.textContent = "Discard draft";
     discard.addEventListener("click", () => {
-        clearDraft(isEdit ? id : null);
+        clearDraft(draftId);
         box.remove();
     });
 
@@ -912,6 +913,70 @@ const ENGINEERING_FIELDS = [
         });
         document.getElementById("save-draft-btn").addEventListener("click", autosave.saveNow);
 
+        // Engineering has its own draft, button pair and local storage key, so it
+        // never overwrites Quality. Only the edit page has an Engineering card.
+        if (engineeringSection && isEdit) {
+            const engineeringDraftKey = `${id}:engineering`;
+            const engineeringSaveButton = document.getElementById("engineering-save-draft-btn");
+            const engineeringSubmitButton = document.getElementById("engineering-submit-btn");
+            const statusLine = engineeringCard.querySelector(".stage-card__status");
+
+            const engineeringAutosave = setupAutosave({
+                form,
+                id,
+                storageId: engineeringDraftKey,
+                watch: engineeringSection,
+                collect: () => serializeSection("engineering"),
+                saveRemote: (data) => saveSectionDraft(id, "engineering", data),
+                clearLocalOnRemote: true,
+                onStatus: (status, iso, keptLocally) => {
+                    showSaveStatus(statusLine, status, keptLocally ? "(kept on this device)" : "");
+                }
+            });
+            engineeringSaveButton.addEventListener("click", engineeringAutosave.saveNow);
+
+            engineeringSubmitButton.addEventListener("click", async () => {
+                const data = serializeSection("engineering");
+                const errors = validateSection("engineering", data);
+                if (Object.keys(errors).length) {
+                    showErrors(form, errors);
+                    showToast("Could not submit Engineering. Check the messages on the form", "error");
+                    return;
+                }
+
+                engineeringSubmitButton.disabled = true;
+                try {
+                    const res = await submitSection(id, "engineering", data);
+                    if (res.ok) {
+                        engineeringAutosave.clear();
+                        clearErrors(form);
+                        window.location.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}&engineeringSubmitted=1`;
+                        return;
+                    }
+                    // Keep what was typed and show the server's messages
+                    showErrors(form, res.errors ?? {});
+                    showToast("Could not submit Engineering. Check the messages on the form", "error");
+                } catch {
+                    showErrors(form, { network: "Engineering could not be submitted. Please try again." });
+                    showToast("Could not submit Engineering", "error");
+                }
+                engineeringSubmitButton.disabled = false;
+            });
+
+            // A local Engineering draft is offered unless Engineering is already finished
+            const engineeringDraft = readDraft(engineeringDraftKey);
+            if (engineeringDraft && stageState(ncr, 1) === "current") {
+                showDraftNotice(
+                    engineeringSection,
+                    engineeringDraft,
+                    () => { fillEngineering(form, engineeringDraft.data, null, pickers); },
+                    engineeringDraftKey
+                );
+            } else if (engineeringDraft) {
+                clearDraft(engineeringDraftKey);
+            }
+        }
+
         // A draft older than the saved NCR was already overtaken by a later save
         const draft = readDraft(draftKey);
         if (draft && ncr && new Date(draft.savedAt) <= new Date(ncr.ncrUpdatedAt)) {
@@ -1010,7 +1075,11 @@ function fillForm(form, ncr, pickers) {
 
     // Load Engineering fields from the nested engineering record
     const engineering = ncr.engineering ?? {};
+    fillEngineering(form, engineering, engineering.engineerUser, pickers);
+}
 
+// Fills the Engineering fields from a saved record or a local draft
+function fillEngineering(form, engineering, engineerUser, pickers) {
     for (const field of ENGINEERING_FIELDS) {
         if (field.type === "choice") {
             const value = engineering[field.name] == null ? ""
@@ -1023,7 +1092,7 @@ function fillForm(form, ncr, pickers) {
         } else if (field.type === "select") {
             pickers[field.name].setValue(
                 engineering[field.name],
-                engineering.engineerUser
+                engineerUser
             );
         } else if (field.type === "date") {
             form.elements[field.name].value = engineering[field.name]?.slice(0, 10) ?? "";
