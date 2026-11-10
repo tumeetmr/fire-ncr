@@ -1,0 +1,139 @@
+
+/* UI14 File Row
+   Displays an attachment with thumbnail, name, metadata,
+   upload stage, progress and available actions. */
+
+.file-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-bottom: var(--border-width) solid var(--line);
+    background: var(--surface);
+    min-width: 0;
+}
+
+.file-row__thumbnail {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius);
+    background: var(--soft);
+    color: var(--blue-strong);
+}
+
+.file-row__thumbnail img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+.file-row__content {
+    flex: 1;
+    min-width: 0;
+}
+
+.file-row__name {
+    display: block;
+    overflow: hidden;
+    font-weight: var(--font-weight-semibold);
+    color: var(--ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
+
+.file-row__stage {
+    flex: none;
+}
+
+.file-row__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex: none;
+}
+
+/* Uploading state */
+
+.file-row--uploading .file-row__upload {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+}
+
+.file-row__progress-label {
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
+
+.file-row__upload .progress {
+    min-width: 140px;
+}
+
+.file-row__source {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.file-row__source a {
+    overflow: hidden;
+    color: var(--blue-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-row--failed .file-row__stage {
+    color: var(--red);
+}
+
+/* Failed state */
+
+.file-row--failed {
+    background: var(--red-soft);
+}
+
+.file-row__error {
+    margin-top: var(--space-1);
+    color: var(--red);
+    font-size: var(--font-size-sm);
+}
+
+/* Completed state */
+
+.file-row--complete .file-row__stage {
+    color: var(--green);
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+    .file-row {
+        flex-wrap: wrap;
+    }
+
+    .file-row__content {
+        flex-basis: calc(100% - 60px);
+    }
+
+    .file-row__stage {
+        margin-left: 56px;
+    }
+
+    .file-row__actions {
+        margin-left: auto;
+    }
+}

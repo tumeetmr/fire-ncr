@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="../css/pages/ui-kit.css">
     <script type="module" src="../js/app.js"></script>
     <script type="module" src="../js/pages/ui-kit.js"></script>
+    <script type="module" src="../js/pages/attachments-demo.js"></script>
 </head>
 <body>
     <main id="main" class="kit">
@@ -2757,7 +2758,37 @@ closeModal();</code></pre>
 
                 <section id="c-057-file-upload" class="kit-component" aria-labelledby="c-057-file-upload-title">
                     <h3 id="c-057-file-upload-title">File upload <span class="kit-id mono">C-057</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/378">UI14 #378</a> adds: progress, retry, type/size validation.</p>
+                    <p>Choose files with the visible label or drag them into the zone. Files are checked before the fake upload starts; cancel, retry and remove actions are available on each row. To preview the failed state, choose a file whose name contains <code>fail</code>.</p>
+                    <div class="kit-demo">
+                        <section class="attachments-panel" data-attachments-panel aria-labelledby="kit-attachments-title">
+                            <div class="attachments-panel__header">
+                                <h4 id="kit-attachments-title">Files and attachments</h4>
+                                <p class="attachments-panel__count" aria-live="polite"></p>
+                            </div>
+                            <div class="upload-zone">
+                                <svg class="icon icon--lg upload-zone__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-upload"></use></svg>
+                                <strong>Upload evidence or supporting files</strong>
+                                <span class="upload-zone__hint">PDF, JPG, PNG, WEBP or MP4 up to 25 MB</span>
+                                <label class="upload-zone__label" for="kit-file-input">Choose files</label>
+                                <input class="upload-zone__input" id="kit-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4" multiple>
+                                <form class="upload-zone__link-form">
+                                    <label class="sr-only" for="kit-video-link">External video link</label>
+                                    <input class="input upload-zone__link-input" id="kit-video-link" type="url" placeholder="Paste a YouTube or Vimeo link">
+                                    <button class="btn btn--secondary" type="submit">Add video link</button>
+                                </form>
+                                <p class="upload-zone__error" role="alert" hidden></p>
+                            </div>
+                            <fieldset class="attachments-panel__filters">
+                                <legend class="sr-only">Filter attachments</legend>
+                                <button class="attachments-panel__filter" type="button" data-filter="all" aria-pressed="true">All</button>
+                                <button class="attachments-panel__filter" type="button" data-filter="images" aria-pressed="false">Images</button>
+                                <button class="attachments-panel__filter" type="button" data-filter="documents" aria-pressed="false">Documents</button>
+                                <button class="attachments-panel__filter" type="button" data-filter="videos" aria-pressed="false">Videos</button>
+                            </fieldset>
+                            <p class="attachments-panel__notice" role="alert" hidden></p>
+                            <div class="attachments-panel__list" aria-live="polite"></div>
+                        </section>
+                    </div>
                 </section>
 
                 <section id="c-058-duplicate-sap-number-check" class="kit-component" aria-labelledby="c-058-duplicate-sap-number-check-title">
