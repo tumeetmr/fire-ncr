@@ -14,6 +14,9 @@ const id = params.get("id");
 // The create page adds created=1 after a new NCR is saved
 const justCreated = params.has("created");
 
+// The Engineering form adds engineeringSubmitted=1 after successful submission.
+const engineeringJustSubmitted = params.has("engineeringSubmitted");
+
 // Get the HTML elements that we need to update
 const numberElement = document.querySelector("#ncr-number");
 const breadcrumbElement = document.querySelector("#breadcrumb-number");
@@ -230,6 +233,15 @@ async function loadNcr() {
         if (justCreated) {
             showToast(`NCR ${ncr.ncrNumber} created`, "success");
             params.delete("created");
+            history.replaceState(null, "", `?${params}`);
+        }
+
+        // Confirm that Engineering has been completed and sent to Purchasing.
+        if (engineeringJustSubmitted) {
+            showToast(`NCR ${ncr.ncrNumber} has been sent to Purchasing`, "success");
+
+            // Remove the URL flag so refreshing the Details page does not show the message again.
+            params.delete("engineeringSubmitted");
             history.replaceState(null, "", `?${params}`);
         }
     } catch (error) {

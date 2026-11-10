@@ -29,14 +29,22 @@ export function quantitiesAreValid(received, defective) {
 
 const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
 
+
 const REQUIRED_FIELDS = {
-    // ncrSupplierId depends on ncrProcessType, so it is checked separately
     quality: [
         "ncrProcessType", "ncrProductId", "ncrPOProductionNo", "ncrSalesOrderNo",
         "ncrQuantityReceived", "ncrQuantityDefective", "ncrDefectDescription",
         "ncrItemMarked", "ncrQualityUserId", "ncrQualityDate"
+    ],
+
+    // These fields must be completed before Engineering can be submitted.
+    engineering: [
+        "engDisposition",
+        "engEngineerUserId",
+        "engDate"
     ]
 };
+
 
 const LABELS = {
     ncrProcessType: "Identify Process Applicable",
@@ -48,7 +56,16 @@ const LABELS = {
     ncrDefectDescription: "Description of Defect",
     ncrItemMarked: "Item marked Nonconforming",
     ncrQualityUserId: "Quality Representative",
-    ncrQualityDate: "Date"
+    ncrQualityDate: "Date",
+
+    // Engineering field labels used when displaying validation errors.
+    engDisposition: "Engineering Disposition",
+    engEngineerUserId: "Engineering Representative",
+    engDate: "Engineering Date",
+    engDispositionSteps: "Disposition Steps",
+    engUpdatedRev: "Updated Revision",
+    engOriginalRev: "Original Revision",
+    engRevisionDate: "Revision Date"
 };
 
 /* Returns { fieldName: message } for every problem, or {} when the
@@ -87,6 +104,47 @@ export function validateSection(section, data) {
         }
         if (!errors.ncrQualityDate && !isDate(String(data.ncrQualityDate))) errors.ncrQualityDate = "Date must be like 2026-01-31";
     }
+
+
+    if (section === "engineering") {
+        // Only these four dispositions are accepted by the backend.
+        const dispositions = ["Use As Is", "Repair", "Rework", "Scrap"];
+
+        if (!errors.engDisposition && !dispositions.includes(data.engDisposition)) {
+            errors.engDisposition = "Disposition must be Use As Is, Repair, Rework, or Scrap";
+        }
+
+        // Repair and Rework require instructions explaining the next steps.
+        if (
+            (data.engDisposition === "Repair" || data.engDisposition === "Rework") &&
+            !isRequired(data.engDispositionSteps)
+        ) {
+            errors.engDispositionSteps = "Disposition steps are required for Repair or Rework";
+        }
+
+        // An updated revision is required when Drawing Update is Yes.
+        if (data.engDrawingUpdate === true && !isRequired(data.engUpdatedRev)) {
+            errors.engUpdatedRev = "Updated Revision is required when the drawing is updated";
+        }
+
+        // Revision fields must not exceed the backend's 20-character limit.
+        for (const field of ["engOriginalRev", "engUpdatedRev"]) {
+            if (!maxLength(data[field], 20)) {
+                errors[field] = "Must be 20 characters or fewer";
+            }
+        }
+
+        // Check that the Engineering date is a real calendar date.
+        if (!errors.engDate && !isDate(String(data.engDate))) {
+            errors.engDate = "Engineering Date must be a valid date";
+        }
+
+        // Validate the revision date only when one has been provided.
+        if (isRequired(data.engRevisionDate) && !isDate(String(data.engRevisionDate))) {
+            errors.engRevisionDate = "Revision Date must be a valid date";
+        }
+    }
+
     return errors;
 }
 
