@@ -35,7 +35,9 @@ const REQUIRED_FIELDS = {
         "ncrProcessType", "ncrProductId", "ncrPOProductionNo", "ncrSalesOrderNo",
         "ncrQuantityReceived", "ncrQuantityDefective", "ncrDefectDescription",
         "ncrItemMarked", "ncrQualityUserId", "ncrQualityDate"
-    ]
+    ],
+    // engDispositionSteps and engUpdatedRev depend on other answers, so they are checked separately
+    engineering: ["engDisposition", "engEngineerUserId", "engDate"]
 };
 
 const LABELS = {
@@ -48,7 +50,10 @@ const LABELS = {
     ncrDefectDescription: "Description of Defect",
     ncrItemMarked: "Item marked Nonconforming",
     ncrQualityUserId: "Quality Representative",
-    ncrQualityDate: "Date"
+    ncrQualityDate: "Date",
+    engDisposition: "Disposition",
+    engEngineerUserId: "Engineer",
+    engDate: "Date"
 };
 
 /* Returns { fieldName: message } for every problem, or {} when the
@@ -86,6 +91,20 @@ export function validateSection(section, data) {
             errors.ncrSupplierId = "Supplier must be empty for WIP (Production Order)";
         }
         if (!errors.ncrQualityDate && !isDate(String(data.ncrQualityDate))) errors.ncrQualityDate = "Date must be like 2026-01-31";
+    }
+    if (section === "engineering") {
+        // The same checks as engineeringErrors() in server/routes/ncrs.js
+        if ((data.engDisposition === "Repair" || data.engDisposition === "Rework") && !isRequired(data.engDispositionSteps)) {
+            errors.engDispositionSteps = "Disposition steps are required for Repair or Rework";
+        }
+        if (data.engDrawingUpdate === true && !isRequired(data.engUpdatedRev)) {
+            errors.engUpdatedRev = "Updated Rev. is required when the drawing is updated";
+        }
+        for (const field of ["engOriginalRev", "engUpdatedRev"]) {
+            if (!errors[field] && !maxLength(data[field], 20)) errors[field] = "Must be 20 characters or fewer";
+        }
+        if (!errors.engDate && !isDate(String(data.engDate))) errors.engDate = "Date must be like 2026-01-31";
+        if (isRequired(data.engRevisionDate) && !isDate(String(data.engRevisionDate))) errors.engRevisionDate = "Date must be like 2026-01-31";
     }
     return errors;
 }

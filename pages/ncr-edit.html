@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" class="auth-pending">
 <head>
@@ -32,11 +33,11 @@
                         <span id="ncr-status" class="chip chip--blue">Loading...</span>
                         <span id="ncr-stage" class="chip chip--quality">Quality</span>
                     </div>
-                <dl class="ncr-header__meta" id="ncr-meta" hidden>
-                    <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
-                    <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
-                    <div><dt>SKU</dt><dd class="mono" data-meta="sku"></dd></div>
-                </dl>
+                    <dl class="ncr-header__meta" id="ncr-meta" hidden>
+                        <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
+                        <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
+                        <div><dt>SKU</dt><dd class="mono" data-meta="sku"></dd></div>
+                    </dl>
                 </div>
             </header>
 
@@ -45,23 +46,47 @@
             </section>
 
             <div class="ncr-shell__form">
-                <form id="ncr-form" class="stage-card" data-state="current" aria-labelledby="stage-card-title" novalidate>
-                    <header class="stage-card__header">
-                        <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
-                        <h2 class="stage-card__title" id="stage-card-title">Quality Representative</h2>
-                        <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
-                        <span class="chip chip--blue" data-stage-status>Current</span>
-                    </header>
-                    <div class="stage-card__body" data-section="quality">
-                        <p class="helper-text">Fields marked * are required.</p>
-                        <div class="field-grid"></div>
+                <form id="ncr-form" novalidate>
+
+                    <!-- QUALITY SECTION -->
+                    <div class="stage-card" data-state="current" aria-labelledby="stage-card-title">
+                        <header class="stage-card__header">
+                            <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
+                            <h2 class="stage-card__title" id="stage-card-title">Quality Representative</h2>
+                            <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
+                            <span class="chip chip--blue" data-stage-status>Current</span>
+                        </header>
+                        <div class="stage-card__body" data-section="quality">
+                            <p class="helper-text">Fields marked * are required.</p>
+                            <div class="field-grid"></div>
+                        </div>
+                        <div class="stage-card__footer action-bar">
+                            <p id="last-saved" class="save-status action-bar__note" hidden></p>
+                            <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
+                            <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
+                            <button type="submit" class="btn btn--primary" id="submit-btn">Save Changes</button>
+                        </div>
                     </div>
-                    <div class="stage-card__footer action-bar">
-                        <p id="last-saved" class="save-status action-bar__note" hidden></p>
-                        <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
-                        <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
-                        <button type="submit" class="btn btn--primary" id="submit-btn">Save Changes</button>
+                    <!-- END QUALITY SECTION -->
+                    <!-- ENGINEERING SECTION -->
+                    <div class="stage-card" data-state="locked" aria-labelledby="engineering-card-title">
+                        <header class="stage-card__header">
+                            <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
+                            <h2 class="stage-card__title" id="engineering-card-title">Engineering</h2>
+                            <span class="stage-card__form-id mono">Engineering</span>
+                            <span class="chip chip--grey" data-stage-status>Locked</span>
+                        </header>
+                        <div class="stage-card__body" data-section="engineering">
+                            <p class="helper-text">Fields marked * are required.</p>
+                            <div class="field-grid"></div>
+                        </div>
+                        <div class="stage-card__footer action-bar">
+                            <button type="button" class="btn btn--secondary" id="engineering-save-draft-btn">Save draft</button>
+                            <button type="button" class="btn btn--primary" id="engineering-submit-btn">Submit Engineering</button>
+                        </div>
                     </div>
+                    <!-- END ENGINEERING SECTION -->
+
                 </form>
             </div>
         </div>
@@ -96,3 +121,6 @@
     </aside>
 </body>
 </html>
+
+
+

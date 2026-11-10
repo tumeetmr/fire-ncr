@@ -67,6 +67,12 @@
     color: var(--field-readonly-text);
 }
 
+.stage-card[data-state="skipped"] {
+    border-color: var(--line);
+    background: var(--field-readonly);
+    color: var(--field-readonly-text);
+}
+
 /* Two columns on a wide screen, one when narrow, with no media query.
    min() stops a column overflowing on very small phones. Put it in the body. */
 .stage-card .field-grid {
