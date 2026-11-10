@@ -50,9 +50,10 @@
 @import url("./organisms/log-table.css");
 @import url("./organisms/modal.css");
 @import url("./organisms/catalog-table.css");
+@import url("./organisms/report-page.css");
 
 /* 4 Templates: e.g. @import url("./templates/form-page.css"); */
 @import url("./templates/app-shell.css");
 @import url("./templates/ncr-detail-shell.css");
 @import url("./templates/dashboard-page.css");
-
+@import url("./templates/report-preview.css");

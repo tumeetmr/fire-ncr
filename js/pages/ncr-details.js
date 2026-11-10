@@ -184,6 +184,7 @@ async function loadNcr() {
 
         // Update the page heading, breadcrumb, and browser tab title
         numberElement.textContent = `NCR ${ncr.ncrNumber}`;
+        document.querySelector("#report-ncr-number").textContent = `NCR ${ncr.ncrNumber}`;
         breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
         document.title = `NCR ${ncr.ncrNumber} | Fire-NCR`;
 
