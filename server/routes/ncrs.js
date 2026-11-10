@@ -7,6 +7,7 @@ import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, get
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
 import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage } from "../lib/workflow.js";
+import { requireRoles } from "../lib/access.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 // The sections the server can save and submit so far
@@ -250,10 +251,21 @@ export default async function ncrRoutes(app) {
 
   // Save: the quality section is checked like creating (it is how editing works); other
   // sections are still saved as drafts with no checking. The stage never moves.
-  app.patch("/api/ncrs/:id/sections/:section", async (request, reply) => {
-    const { id, section } = request.params;
-    if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
-    const ncr = await getNcrById(id);
+    app.patch("/api/ncrs/:id/sections/:section", async (request, reply) => {
+        const { id, section } = request.params;
+
+        if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
+
+        // Only Engineering users and Administrators can save Engineering drafts.
+        // Quality and other sections continue using their existing access rules.
+        if (section === "engineering") {
+            await requireRoles("Engineering", "Administrator")(request, reply);
+
+            // Stop processing immediately if the user is not authorized.
+            if (reply.sent) return;
+        }
+
+        const ncr = await getNcrById(id);
     if (!ncr) return notFound(reply, id);
     if (!BUILT_SECTIONS.includes(section)) {
       return reply.code(400).send(fail({ _form: `Saving the ${section} section is not built yet` }));
@@ -299,7 +311,15 @@ export default async function ncrRoutes(app) {
   // Submit: every required field is checked, and only a clean section is saved and moved on
   app.post("/api/ncrs/:id/sections/:section/submit", async (request, reply) => {
     const { id, section } = request.params;
-    if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
+      if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
+
+      // Only Engineering users and Administrators can submit Engineering.
+      if (section === "engineering") {
+          await requireRoles("Engineering", "Administrator")(request, reply);
+
+          // Stop processing if the user is not authorized.
+          if (reply.sent) return;
+      }
     const ncr = await getNcrById(id);
     if (!ncr) return notFound(reply, id);
     if (!BUILT_SECTIONS.includes(section)) {

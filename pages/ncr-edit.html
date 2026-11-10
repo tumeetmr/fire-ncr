@@ -75,14 +75,17 @@
                             <h2 class="stage-card__title" id="engineering-card-title">Engineering</h2>
                             <span class="stage-card__form-id mono">Engineering</span>
                             <span class="chip chip--grey" data-stage-status>Locked</span>
+
+                            <!-- Displays the Engineering draft save status separately from the workflow status. -->
+                            <p class="stage-card__status save-status" aria-live="polite"></p>
                         </header>
                         <div class="stage-card__body" data-section="engineering">
                             <p class="helper-text">Fields marked * are required.</p>
                             <div class="field-grid"></div>
                         </div>
                         <div class="stage-card__footer action-bar">
-                            <button type="button" class="btn btn--secondary" id="engineering-save-draft-btn">Save draft</button>
-                            <button type="button" class="btn btn--primary" id="engineering-submit-btn">Submit Engineering</button>
+                            <button type="button" class="btn btn--secondary" id="engineering-save-draft-btn" data-roles="Engineering,Administrator">Save draft</button>
+                            <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Submit Engineering</button>
                         </div>
                     </div>
                     <!-- END ENGINEERING SECTION -->

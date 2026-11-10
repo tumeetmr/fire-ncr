@@ -34,8 +34,11 @@ export function clearDraft(id) {
 /* Saves collect() a moment after the user stops typing. onStatus is called
    with (SAVE_STATUS.DRAFT_SAVED, iso) or (SAVE_STATUS.SAVE_FAILED, null, keptLocally).
    keptLocally is true when the server copy failed but this browser kept one.
-   saveRemote(data) is optional and resolves to { ok }. */
-export function setupAutosave({ form, id, collect, onStatus, saveRemote }) {
+   saveRemote(data) is optional and resolves to { ok }.
+   watch is the element whose edits schedule a save (default: the form).
+   storageId is the localStorage key (default: id).
+   clearLocalOnRemote drops the local copy once the server copy is saved. */
+export function setupAutosave({ form, id, collect, onStatus, saveRemote, watch = form, storageId = id, clearLocalOnRemote = false }) {
     let timer = null;
 
     async function saveNow() {
@@ -45,7 +48,7 @@ export function setupAutosave({ form, id, collect, onStatus, saveRemote }) {
         const data = collect();
         let stored = true;
         try {
-            localStorage.setItem(keyFor(id), JSON.stringify({ savedAt, data }));
+            localStorage.setItem(keyFor(storageId), JSON.stringify({ savedAt, data }));
         } catch {
             stored = false;
         }
@@ -59,6 +62,9 @@ export function setupAutosave({ form, id, collect, onStatus, saveRemote }) {
             }
         }
 
+        // The server now holds this draft, so the local copy would only be offered again as stale
+        if (sent && clearLocalOnRemote) clearDraft(storageId);
+
         // With a server copy wanted, only a server copy counts as saved
         const saved = saveRemote ? sent : stored;
         if (saved) onStatus(SAVE_STATUS.DRAFT_SAVED, savedAt);
@@ -71,15 +77,15 @@ export function setupAutosave({ form, id, collect, onStatus, saveRemote }) {
     }
 
     // input for typing, change for radios and the hidden value of a picker
-    form.addEventListener("input", schedule);
-    form.addEventListener("change", schedule);
+    watch.addEventListener("input", schedule);
+    watch.addEventListener("change", schedule);
 
     return {
         saveNow,
         clear() {
             clearTimeout(timer);
             timer = null;
-            clearDraft(id);
+            clearDraft(storageId);
         }
     };
 }
