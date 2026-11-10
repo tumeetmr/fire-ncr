@@ -11,7 +11,7 @@ const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality 
 export async function countByStatus() {
     const sql = `SELECT ncrStatus, COUNT(*)::int AS count
                  FROM ncr
-                 WHERE ncrArchivedDate IS NULL
+                 WHERE ncrArchivedDate IS NULL AND ncrIsDraft = 0
                  GROUP BY ncrStatus`;
     const counts = { Active: 0, Closed: 0 };
     for (const row of await query(sql)) counts[row.ncrStatus] = row.count;
@@ -22,7 +22,7 @@ export async function countByStatus() {
 export async function countActiveByStage() {
     const sql = `SELECT ${STAGE_SQL} AS stage, COUNT(*)::int AS count
                  FROM ncr
-                 WHERE ncr.ncrStatus = 'Active' AND ncr.ncrArchivedDate IS NULL
+                 WHERE ncr.ncrStatus = 'Active' AND ncr.ncrArchivedDate IS NULL AND ncr.ncrIsDraft = 0
                  GROUP BY stage`;
     const byStage = Object.fromEntries(STAGES.map((stage) => [stage, 0]));
     for (const row of await query(sql)) {
@@ -41,6 +41,6 @@ export async function averageTurnaroundDays() {
                        FROM ncr_history
                        WHERE hstToStatus = 'Closed'
                        GROUP BY hstNCRId) AS closed ON closed.hstNCRId = ncr.Id
-                 WHERE ncr.ncrStatus = 'Closed' AND ncr.ncrArchivedDate IS NULL`;
+                 WHERE ncr.ncrStatus = 'Closed' AND ncr.ncrArchivedDate IS NULL AND ncr.ncrIsDraft = 0`;
     return (await query(sql))[0].days;
 }

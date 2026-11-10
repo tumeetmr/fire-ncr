@@ -25,12 +25,47 @@
             </button>
         </header>
 
+        <div class="dashboard-page__stats">
+            <div class="stat-card stat-card--engineering">
+                <h2 class="stat-card__label"><a href="/pages/dashboard.html?view=engineering">Awaiting Engineering</a></h2>
+                <p class="stat-card__value" id="engineering-stat-value">0</p>
+            </div>
+        </div>
+
         <div class="dashboard-page__toolbar" role="group" aria-label="Filter the NCR log">
             <div class="segmented" id="queue-filter" role="group" aria-label="Show NCRs" data-segmented>
-                <button type="button" class="segmented__btn" data-value="mine" aria-pressed="true">My queue <span class="segmented__count">0</span></button>
-                <button type="button" class="segmented__btn" data-value="active" aria-pressed="false">All active <span class="segmented__count">0</span></button>
-                <button type="button" class="segmented__btn" data-value="closed" aria-pressed="false">Closed <span class="segmented__count">0</span></button>
-            </div>
+
+    <button type="button" class="segmented__btn"
+            data-value="mine" aria-pressed="true">
+        My queue
+        <span class="segmented__count">0</span>
+    </button>
+
+    <button type="button" class="segmented__btn"
+            data-value="drafts" aria-pressed="false">
+        My drafts
+        <span class="segmented__count">0</span>
+    </button>
+
+    <button type="button" class="segmented__btn"
+            data-value="active" aria-pressed="false">
+        All active
+        <span class="segmented__count">0</span>
+    </button>
+
+    <button type="button" class="segmented__btn"
+            data-value="engineering" aria-pressed="false">
+        Awaiting Engineering
+        <span class="segmented__count">0</span>
+    </button>
+
+    <button type="button" class="segmented__btn"
+            data-value="complete" aria-pressed="false">
+        Complete
+        <span class="segmented__count">0</span>
+    </button>
+
+</div>
 
             <form class="search search--toolbar" role="search" data-search id="log-search">
                 <label class="sr-only" for="log-search-input">Filter by NCR, supplier or SAP number</label>
@@ -46,9 +81,9 @@
                 </select>
             </div>
             <div>
-                <label class="sr-only" for="stage-select">Stage</label>
-                <select class="select" id="stage-select" name="stage">
-                    <option value="">All stages</option>
+                <label class="sr-only" for="status-select">Status</label>
+                <select class="select" id="status-select" name="status">
+                    <option value="">All statuses</option>
                 </select>
             </div>
 
@@ -61,7 +96,7 @@
                     <option value="number-asc">Sort: NCR no. low to high</option>
                     <option value="number-desc">Sort: NCR no. high to low</option>
                     <option value="supplier-asc">Sort: supplier A to Z</option>
-                    <option value="stage-asc">Sort: stage</option>
+                    <option value="status-asc">Sort: status</option>
                 </select>
             </div>
         </div>
@@ -75,8 +110,7 @@
                             <th scope="col"><button type="button" class="sort-btn" data-sort="number">NCR no.</button></th>
                             <th scope="col"><button type="button" class="sort-btn" data-sort="supplier">Supplier / item</button></th>
                             <th scope="col">Defect</th>
-                            <th scope="col"><button type="button" class="sort-btn" data-sort="stage">Stage</button></th>
-                            <th scope="col">Status</th>
+                            <th scope="col"><button type="button" class="sort-btn" data-sort="status">Status</button></th>
                             <th scope="col"><button type="button" class="sort-btn" data-sort="created">Created</button></th>
                             <th scope="col"><span class="sr-only">Open</span></th>
                         </tr>

@@ -1,0 +1,54 @@
+@page {
+    size: A4 portrait;
+    margin: 0;
+}
+
+@media print {
+    html,
+    body {
+        background: var(--surface) !important;
+    }
+
+    .app-header,
+    .side-nav,
+    .tab-bar,
+    .scrim,
+    #rail,
+    .breadcrumb,
+    .ncr-header,
+    .ncr-shell__stepper,
+    .ncr-shell__tabs > .tabs__list,
+    .report-preview__toolbar {
+        display: none !important;
+    }
+
+    .app-shell,
+    .app-shell__main,
+    .ncr-shell,
+    .ncr-shell__tabs,
+    .ncr-shell__tabs .tabs__panel,
+    .report-preview,
+    .report-preview__pages {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .ncr-shell__tabs > .tabs__panel:not(#panel-report) {
+        display: none !important;
+    }
+
+    .report-page {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0;
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .report-page__section,
+    .report-page__evidence,
+    .report-page__facts {
+        break-inside: avoid;
+    }
+}

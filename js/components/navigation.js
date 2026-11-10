@@ -6,6 +6,7 @@ import { readDraft } from "./draft-autosave.js";
 import { iconHtml as icon } from "../utils/icons.js";
 import { NCR_CREATE_PATH } from "../utils/paths.js";
 import { getCurrentUser, logout, LOGIN_PATH } from "../services/auth-service.js";
+import { initNotificationBell } from "./notification-bell.js";
 
 const DESKTOP = window.matchMedia("(min-width: 1024px)");
 
@@ -40,21 +41,6 @@ function tabLink(item, path) {
     return `<a class="tab-bar__tab"${item === NEW_NCR ? ' data-roles="any"' : ""} href="${item.href}"${label}${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span>${draft ? '<span class="tab-bar__badge tab-bar__badge--dot" aria-hidden="true"></span>' : ""}</a>`;
 }
 
-/* Bell with a count badge. The badge is aria-hidden, so the count is in the
-   label; 10 or more shows 9+. No badge when the count is 0. */
-export function setNotificationCount(button, count) {
-    button.querySelector(".icon-btn__badge")?.remove();
-    button.setAttribute("aria-label", count > 0 ? `Notifications, ${count} new` : "Notifications");
-
-    if (count > 0) {
-        const badge = document.createElement("span");
-        badge.className = "icon-btn__badge";
-        badge.setAttribute("aria-hidden", "true");
-        badge.textContent = count > 9 ? "9+" : String(count);
-        button.append(badge);
-    }
-}
-
 function headerHtml() {
     return `
         <header class="app-header">
@@ -76,9 +62,20 @@ function headerHtml() {
             </form>
             <div class="app-header__actions">
                 <ul class="app-header__roles" aria-label="Your roles" data-roles hidden></ul>
-                <button type="button" class="icon-btn icon-btn--on-dark" data-notifications aria-label="Notifications">
-                    ${icon("bell")}
-                </button>
+                <div class="notification-root" data-notification-root data-roles="any">
+                    <button type="button" class="icon-btn icon-btn--on-dark" data-notifications aria-label="Notifications" aria-expanded="false" aria-controls="notification-panel">
+                        ${icon("bell")}
+                    </button>
+                    <section class="notification-panel" id="notification-panel" data-notification-panel aria-label="Notifications" role="dialog" aria-modal="false" tabindex="-1" hidden>
+                        <header class="notification-panel__header">
+                            <h2 class="notification-panel__title">Notifications</h2>
+                            <button type="button" class="icon-btn" data-notification-close aria-label="Close notifications">${icon("close")}</button>
+                        </header>
+                        <div data-notification-content>
+                            <p class="notification-panel__message" role="status">Loading notifications…</p>
+                        </div>
+                    </section>
+                </div>
                 <div class="app-header__user" data-account></div>
             </div>
         </header>`;
@@ -112,7 +109,7 @@ function tabBarHtml(path) {
    Sign out button. Not signed in: a Sign in link. The same two actions are in the
    drawer, because the top-bar name is hidden on phones. */
 function renderAccount(shell, user) {
-    const roles = shell.querySelector("[data-roles]");
+    const roles = shell.querySelector(".app-header__roles");
     const account = shell.querySelector("[data-account]");
     const accountNav = shell.querySelector("[data-account-nav]");
 
@@ -222,5 +219,8 @@ export function renderNavigation() {
 
     initDrawer(shell);
     initHeaderSearch(shell);
-    getCurrentUser().then(user => renderAccount(shell, user));
+    getCurrentUser().then(user => {
+        renderAccount(shell, user);
+        initNotificationBell(shell, user);
+    });
 }

@@ -67,19 +67,20 @@ form (section 1/ on page 1) plus the audit columns.
 | Id | int | Yes | PK, auto-increment. Internal id — users never see it. |
 | ncrNumber | char(8) | Yes | Unique. Form "NCR No." (`AC5`, yellow). Format `YYYY-NNN`, e.g. `2026-001`: year, then a 3-digit number that restarts each year. |
 | ncrIsoDocumentId | int | Yes | FK → `IsoDocument.Id`. Which version of form OPS-00011 this NCR was made on. |
-| ncrProcessType | enum `ncr_process_type` | Yes | Form "Identify Process Applicable" (rows 6–7, yellow). `Supplier or Rec-Insp` or `WIP (Production Order)`. |
+| ncrProcessType | enum `ncr_process_type` | Yes (not while a draft) | Form "Identify Process Applicable" (rows 6–7, yellow). `Supplier or Rec-Insp` or `WIP (Production Order)`. |
 | ncrSupplierId | int | No | FK → `Supplier.Id`. Form "Supplier Name" (`M7`, yellow). Empty for WIP — see rule 1. |
-| ncrProductId | int | Yes | FK → `Product.Id`. Form "Description of Item (including SAP No.)" (`B9`, yellow). |
-| ncrPOProductionNo | varchar(30) | Yes | Form "PO or Prod. No." (`AC6`, yellow). Typed in by hand. Text, not a number, because it can have letters or leading zeros. |
-| ncrSalesOrderNo | varchar(30) | Yes | Form "Sales Order No." (`AC7`, yellow). Typed in by hand (client confirmed it is not a list). |
-| ncrQuantityReceived | int | Yes | Form "Quantity Received" (`AF8`, yellow). 1 or more. |
-| ncrQuantityDefective | int | Yes | Form "Quantity Defective" (`AF9`, yellow). 1 or more, and not more than `ncrQuantityReceived`. |
-| ncrDefectDescription | text | Yes | Form "Description of Defect" (`B11`, yellow). |
-| ncrItemMarked | bit | Yes | Form "Item marked Nonconforming" Yes / No (row 15, yellow). |
+| ncrProductId | int | Yes (not while a draft) | FK → `Product.Id`. Form "Description of Item (including SAP No.)" (`B9`, yellow). |
+| ncrPOProductionNo | varchar(30) | Yes (not while a draft) | Form "PO or Prod. No." (`AC6`, yellow). Typed in by hand. Text, not a number, because it can have letters or leading zeros. |
+| ncrSalesOrderNo | varchar(30) | Yes (not while a draft) | Form "Sales Order No." (`AC7`, yellow). Typed in by hand (client confirmed it is not a list). |
+| ncrQuantityReceived | int | Yes (not while a draft) | Form "Quantity Received" (`AF8`, yellow). 1 or more. |
+| ncrQuantityDefective | int | Yes (not while a draft) | Form "Quantity Defective" (`AF9`, yellow). 1 or more, and not more than `ncrQuantityReceived`. |
+| ncrDefectDescription | text | Yes (not while a draft) | Form "Description of Defect" (`B11`, yellow). |
+| ncrItemMarked | bit | Yes (not while a draft) | Form "Item marked Nonconforming" Yes / No (row 15, yellow). |
 | ncrEngineeringRequired | bit | Yes | **Not on the Excel form** — the client asked for it in the Q&A. Quality ticks it to say whether Engineering needs to disposition this NCR. Default `1`. |
-| ncrQualityUserId | int | Yes | FK → `User.Id`. Form "Quality Representative's Name" (`U16`, yellow). |
-| ncrQualityDate | date | Yes | Form "Date" next to the Quality Rep's name (`AE16`, yellow). |
+| ncrQualityUserId | int | Yes (not while a draft) | FK → `User.Id`. Form "Quality Representative's Name" (`U16`, yellow). |
+| ncrQualityDate | date | Yes (not while a draft) | Form "Date" next to the Quality Rep's name (`AE16`, yellow). |
 | ncrStatus | enum `ncr_status` | Yes | `Active` or `Closed`. Default `Active`. See rule 2. |
+| ncrIsDraft | bit | Yes | `1` while the NCR is a saved draft (Quality not submitted yet), else `0`. Default `0`. Set on draft create, cleared when Quality is submitted. A draft is still `Active` at the `Quality` stage: this is how "draft" works without a third status. See rule 6. |
 | ncrArchivedDate | datetime | No | Set when the NCR is compressed and archived (client: every 5 years). Empty until then. |
 | ncrReplacementId | int | No | FK → `NCR.Id`. When a closed NCR is replaced, points to the new NCR. |
 | ncrCreatedAt | datetime | Yes | **Audit — missing from the ERD, see below.** Set by the server on insert. Never changes. |
@@ -231,7 +232,7 @@ turnaround time). (The issue calls this `ncr_history`.)
 | Id | int | Yes | PK, auto-increment. |
 | hstNCRId | int | Yes | FK → `NCR.Id`. |
 | hstUserId | int | Yes | FK → `User.Id`. Who did it. |
-| hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Section completed`, `Sent back`, `Closed`. |
+| hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Section completed`, `Sent back`, `Closed`, `Attachment added`, `Attachment removed`. |
 | hstFromStage | enum `ncr_stage` | No | Stage before the action. Only filled when the NCR moved to another group. |
 | hstToStage | enum `ncr_stage` | No | Stage after the action. |
 | hstFromStatus | enum `ncr_status` | No | Status before the action. Only filled when the status changed. |
@@ -326,16 +327,17 @@ At most one row per NCR.
 
 ## Attachment
 
-**Built in:** Prototype 3 (UI only so far, see #378). Pictures, video links and
-documents for an NCR. Many per NCR.
+**Built in:** Prototype 3. The upload API is built (see *Attachments* in
+api-contract.md); the UI is #378. Pictures, video links and documents for an
+NCR. Many per NCR.
 
 | Column | Type | Required? | Notes |
 |---|---|---|---|
 | Id | int | Yes | PK, auto-increment. |
 | attNCRId | int | Yes | FK → `NCR.Id`. |
 | attType | enum `attachment_type` | Yes | `Picture`, `Video Link` or `Document`. |
-| attFileName | varchar(255) | No | Original file name. Empty for a video link. |
-| attLocation | varchar(500) | Yes | Where the file is stored, or the video URL. |
+| attFileName | varchar(255) | No | Original file name, for showing only. Never used as the storage path. Empty for a video link. |
+| attLocation | varchar(500) | Yes | The Vercel Blob URL (path made by the server: `ncr-<NCR Id>/<random>.<ext>`), or the video URL. |
 | attDescription | varchar(255) | No | |
 | attUploadedByUserId | int | Yes | FK → `User.Id`. |
 | attUploadedDate | datetime | Yes | Set by the server. |
@@ -416,3 +418,11 @@ the data model is reviewed and submitted there):
    new NCR is started from it, the old NCR's `ncrReplacementId` (and later
    `NCRClosure.clsNewNCRId`) points at the new one, and the new NCR starts at
    the Quality stage as `Active`.
+6. **Drafts.** A draft is an NCR with `ncrIsDraft = 1`. It has `ncrStatus`
+   `Active` and stage `Quality` (its first history row is `Draft saved`), so
+   there is still no third status. While `ncrIsDraft = 1` the quality columns
+   marked "Yes (not while a draft)" may be empty (the database allows `NULL`
+   only for those, and the supplier/process check is skipped). Submitting
+   Quality checks every field again and sets `ncrIsDraft = 0`. Only the creator
+   can delete an NCR, and only while it is a draft. Drafts are left out of the
+   list and the dashboard numbers unless asked for with `?draft=mine`.

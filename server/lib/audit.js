@@ -6,10 +6,13 @@ import { insertHistory } from "../db/history-repo.js";
 
 export const ACTIONS = {
   created: "Created",
+  draftSaved: "Draft saved",
   updated: "Updated",
   sectionCompleted: "Section completed",
   sentBack: "Sent back",
   closed: "Closed",
+  attachmentAdded: "Attachment added",
+  attachmentRemoved: "Attachment removed",
 };
 
 // run is optional: pass the function from transaction() to save the row inside it

@@ -58,9 +58,9 @@ with debugging in the Network tab (F12).
 | Status code | Meaning |
 |---|---|
 | `200` | It worked. |
-| `201` | It worked and a new NCR was created (only `POST /api/ncrs`). |
+| `201` | It worked and something new was created (`POST /api/ncrs`, `POST /api/ncrs/:id/attachments`). |
 | `400` | You sent something wrong. See `errors`. |
-| `404` | The NCR, or the section name in the address, does not exist. |
+| `404` | The NCR, the attachment, or the section name in the address does not exist. |
 | `500` | The server crashed. Look at the terminal where you ran `npm start`. |
 
 ---
@@ -92,6 +92,24 @@ column in the database**. The server works it out from the newest
 `NCRHistory` row (`hstToStage`) and adds it to every NCR it sends you. You can
 read it and filter by it, but you cannot send it.
 
+### Display status
+
+`displayStatus` is the one label to show as an NCR's **Status**. The server works
+it out (it is not a column, and you cannot send it). It is in every item of
+`GET /api/ncrs` and in `GET /api/ncrs/:id`. `ncrStatus` and `ncrStage` stay as
+they are. "Draft" is only a label, **not** a third status: the only statuses
+are still `Active` and `Closed`.
+
+| `displayStatus` | When |
+|---|---|
+| `Closed` | `ncrStatus` is `Closed`. |
+| `Draft` | `ncrIsDraft` is `1` (checked after Closed). |
+| `With Quality` | Active, stage `Quality`. |
+| `With Engineering` | Active, stage `Engineering`. |
+| `With Operations` | Active, stage `Operations`. |
+| `With Purchasing` | Active, stage `Procurement`. |
+| `Awaiting Quality close-out` | Active, stage `Quality Close-out`. |
+
 ### Sections
 
 The `:section` in the section addresses is one of these words:
@@ -116,7 +134,7 @@ it.
 | Page | File | Endpoints it calls | Owner |
 |---|---|---|---|
 | Dashboard | `index.html` | `GET /api/stats`, `GET /api/ncrs?limit=5` | |
-| NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/lookups` (for the filter dropdowns) | |
+| NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/ncrs?draft=mine` (the user's drafts, for My drafts), `GET /api/lookups` (for the filter dropdowns) | |
 | Create NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
 | NCR details | `pages/ncr-details.html` | `GET /api/ncrs/:id` | |
 | Edit NCR | `pages/ncr-edit.html` | `GET /api/ncrs/:id`, `GET /api/lookups`, `PATCH /api/ncrs/:id/sections/:section`, `POST /api/ncrs/:id/sections/:section/submit` | |
@@ -129,9 +147,14 @@ it.
 |---|---|---|
 | `GET` | `/api/ncrs` | Get the list of NCRs, optionally filtered. |
 | `GET` | `/api/ncrs/:id` | Get one NCR with its engineering section and history. |
-| `POST` | `/api/ncrs` | Create a new NCR from the quality section. |
+| `POST` | `/api/ncrs` | Create a new NCR from the quality section, or save it as a draft (`"draft": true`). |
+| `DELETE` | `/api/ncrs/:id` | Delete a draft. Only its creator can, and only while it is a draft. |
 | `PATCH` | `/api/ncrs/:id/sections/:section` | Edit a section. `quality` is checked; other sections save as drafts with no checking. |
 | `POST` | `/api/ncrs/:id/sections/:section/submit` | Finish a section. Checked; refused if fields are missing. |
+| `GET` | `/api/ncrs/:id/attachments` | Get the pictures and documents on one NCR. |
+| `POST` | `/api/ncrs/:id/attachments` | Upload one picture or document, or add a video link. |
+| `GET` | `/api/ncrs/:id/attachments/:attachmentId/download` | Download one file. |
+| `DELETE` | `/api/ncrs/:id/attachments/:attachmentId` | Remove one attachment. |
 | `GET` | `/api/lookups` | Suppliers, products, users and fixed lists for dropdowns. |
 | `GET` | `/api/stats` | Numbers for the dashboard cards. |
 
@@ -150,14 +173,20 @@ out any filter you do not need. Filters combine with AND.
 |---|---|---|
 | `status` | `?status=Closed` | `Active` or `Closed`. |
 | `stage` | `?stage=Engineering` | Only NCRs at this stage. |
+| `displayStatus` | `?displayStatus=With%20Engineering` | Only NCRs with this display status (the values are in *Display status* above). `Draft` also means `draft=mine`. |
 | `search` | `?search=acme` | Matches any part of the NCR number, supplier name, product SAP number, product description, PO / Prod. No. or Sales Order No. Upper and lower case are treated the same. |
 | `supplierId` | `?supplierId=3` | Only NCRs for this supplier (`Supplier.Id`). |
 | `processType` | `?processType=WIP%20(Production%20Order)` | `Supplier or Rec-Insp` or `WIP (Production Order)`. |
 | `from` | `?from=2026-01-01` | `ncrQualityDate` on or after this date. |
 | `to` | `?to=2026-12-31` | `ncrQualityDate` on or before this date. |
+| `draft` | `?draft=mine` | Only `mine` is allowed. Gives the current user's drafts. Without it, drafts are **not** in the list. |
 | `limit` | `?limit=5` | Return at most this many. Leave it out to get all of them. |
 
 Example: `GET /api/ncrs?status=Active&search=acme`
+
+A draft item has `ncrIsDraft: 1`. Its unfilled fields are `null`, so `product`
+and `qualityUser` can be `null` too (a draft may have no product or Quality
+Representative yet).
 
 Remember to encode what the user typed:
 `"/api/ncrs?search=" + encodeURIComponent(text)`.
@@ -176,6 +205,7 @@ not the full NCR. An empty result is `[]`, not an error.
       "ncrNumber": "2026-012",
       "ncrStatus": "Active",
       "ncrStage": "Engineering",
+      "displayStatus": "With Engineering",
       "ncrProcessType": "Supplier or Rec-Insp",
       "supplier": { "Id": 3, "supName": "Acme Steel" },
       "product": { "Id": 7, "prodSAPNumber": "004512", "prodDescription": "Vibrating screen side plate" },
@@ -207,7 +237,7 @@ it is still active.
 
 ### Errors
 
-`400` if a filter has a bad value, for example `?status=Open` or
+`400` if a filter has a bad value, for example `?status=Open`, `?displayStatus=Done` or
 `?from=yesterday`:
 
 ```json
@@ -237,6 +267,7 @@ Nothing. Put the NCR's `Id` in the address. Example: `GET /api/ncrs/12`.
     "ncrNumber": "2026-012",
     "ncrStatus": "Active",
     "ncrStage": "Engineering",
+    "displayStatus": "With Engineering",
     "ncrProcessType": "Supplier or Rec-Insp",
     "ncrSupplierId": 3,
     "supplier": { "Id": 3, "supName": "Acme Steel" },
@@ -397,6 +428,32 @@ Use `data.Id` to go to the details page.
 }
 ```
 
+### Saving as a draft
+
+Send `"draft": true` with whatever the user has filled in so far. A draft is
+**not checked for missing fields**: every quality field is optional, and blank
+(`null` or `""`) fields are left empty. Fields that **are** filled in are still
+checked, because the database cannot store a wrong value (a quantity that is
+not a whole number, a product that does not exist, `Quantity Defective` above
+`Quantity Received` when both are sent, and so on). Those give `400`.
+
+```json
+{ "draft": true, "ncrDefectDescription": "Holes drilled off centre" }
+```
+
+What the server does for a draft:
+
+- Reserves the NCR number now (`ncrNumber` is set at the first save).
+- Saves the row as `ncrStatus: "Active"`, stage `Quality`, with
+  `ncrIsDraft: 1`. There is no `Draft` status (see data-model.md, rule 2).
+- Adds one `Draft saved` row to the history. Saving the draft again with
+  `PATCH ...?draft=true` adds **no** history row while the NCR is still a draft.
+- Leaves it out of `GET /api/ncrs` (and the dashboard numbers). The creator
+  finds it with `GET /api/ncrs?draft=mine`.
+
+To finish it, use the normal `POST /api/ncrs/:id/sections/quality/submit`. That
+runs every check, moves the NCR to the next stage and sets `ncrIsDraft` to `0`.
+
 ### Errors
 
 `400` with one entry per wrong field. Nothing is saved.
@@ -409,6 +466,34 @@ Use `data.Id` to go to the details page.
     "ncrQuantityDefective": "Quantity Defective cannot be more than Quantity Received"
   }
 }
+```
+
+`draft` that is not `true` or `false` gives `400` (`"draft": "Must be true or false"`).
+
+---
+
+## DELETE /api/ncrs/:id
+
+Delete an NCR that is still a draft, with its history, engineering row and
+attachments. Only the person who created the draft can do it.
+
+### What you send
+
+Nothing in the body.
+
+### What comes back
+
+`200`. `data` is `{ "Id": 14, "ncrNumber": "2026-014" }` (the NCR that was deleted).
+
+### Errors
+
+- `400` with `_form` if the NCR is not a draft (`ncrIsDraft` is `0`). A real NCR
+  is never deleted.
+- `403` with `_form` if the NCR is a draft made by someone else.
+- `404` if the NCR does not exist.
+
+```json
+{ "ok": false, "errors": { "_form": "Only a draft can be deleted" } }
 ```
 
 ---
@@ -453,7 +538,9 @@ The first time you save `engineering`, the server creates the
 `200`. `data` is the **whole NCR**, the same shape as `GET /api/ncrs/:id`.
 Use it to refresh the page.
 
-The server also adds an `Updated` row to the history.
+The server also adds an `Updated` row to the history, except while the NCR is
+still a draft (`ncrIsDraft` is `1`): the `Draft saved` row from the first save
+is enough.
 
 ### Errors
 
@@ -523,7 +610,8 @@ What the server checks for `engineering`:
 | `engUpdatedRev` | Required when `engDrawingUpdate` is `true`. |
 | `engCustomerNotify`, `engDrawingUpdate`, `engOriginalRev`, `engRevisionDate` | Optional. Must be the right type if sent. |
 
-For `quality`, the checks are the table under `POST /api/ncrs`.
+For `quality`, the checks are the table under `POST /api/ncrs`. Submitting
+`quality` on a draft also sets `ncrIsDraft` to `0`.
 
 What moves where:
 
@@ -565,6 +653,126 @@ The server adds a `Section completed` row to the history with
 
 `404` if the NCR does not exist or the section name is not in the
 [sections table](#sections).
+
+---
+
+## Attachments
+
+Pictures and documents on an NCR (the `Attachment` table in data-model.md).
+The files are stored in Vercel Blob; the database keeps one row per file.
+Built in `server/routes/attachments.js` and `server/db/attachment-repo.js`.
+
+An *attachment* object is always:
+
+```json
+{
+  "Id": 9,
+  "attNCRId": 12,
+  "attType": "Picture",
+  "attFileName": "plate-3.jpg",
+  "attLocation": "https://….public.blob.vercel-storage.com/ncr-12/6f1c…e2.jpg",
+  "attDescription": "Hole 3 mm off centre",
+  "attUploadedByUserId": 2,
+  "uploadedBy": { "Id": 2, "usrFirstName": "Sam", "usrLastName": "Lee" },
+  "attUploadedDate": "2026-11-08T14:05:00.000Z"
+}
+```
+
+- `attLocation` is the file's URL. Use it for `<img src>` or a download link.
+- `attFileName` is the name the file had on the user's computer. **Show it,
+  but never build a path or URL from it.** The server stores the file under
+  a name it makes up: `ncr-<NCR Id>/<random>.<ext>`.
+- `attType` is worked out by the server from the file (`Picture` or
+  `Document`) or is `Video Link` when you send a link; you cannot choose it.
+  For a video link `attLocation` is the link itself and `attFileName` is `null`.
+
+### GET /api/ncrs/:id/attachments
+
+`200`. `data` is an **array** of attachment objects, oldest first (`[]` when
+there are none). `404` if the NCR does not exist.
+
+### POST /api/ncrs/:id/attachments
+
+Upload **one** file. This is the one endpoint that does **not** take JSON: the
+body is the file itself, not a form.
+
+| Part | What to send |
+|---|---|
+| Body | The file's bytes. |
+| `Content-Type` header | The file's type, e.g. `image/jpeg`. `file.type` gives it. |
+| `?fileName=` | Optional. The original name (`file.name`), URL-encoded, at most 255 characters. |
+| `?attDescription=` | Optional. At most 255 characters. |
+
+```js
+const params = new URLSearchParams({ fileName: file.name, attDescription: "Hole 3 mm off centre" });
+const response = await fetch(`/api/ncrs/12/attachments?${params}`, {
+  method: "POST",
+  headers: { "Content-Type": file.type },
+  body: file,
+});
+```
+
+Rules, checked **on the server** (check them in the browser too, so the user
+hears sooner, but the server does not trust the browser):
+
+- **Size:** 1 byte to **4 MB**. (Vercel refuses any request over 4.5 MB.)
+- **Type:** JPEG, PNG, GIF, WebP, PDF, DOCX or XLSX. The server reads the file's
+  contents to see what it really is; the extension does not count. The
+  `Content-Type` you send must match (`file.type` gives it). SVG, HTML, old
+  `.doc`/`.xls` and other files are refused.
+- The NCR must exist and be `Active`.
+
+**To add a video link instead**, send JSON (`Content-Type: application/json`),
+no file:
+
+```json
+{ "attLocation": "https://youtu.be/abc123", "attDescription": "Walk-round video" }
+```
+
+`attLocation` is required, must start with `http://` or `https://` and be at
+most 500 characters. `attDescription` is optional (255 characters). It returns
+`201` with the same attachment object (`attType` is `Video Link`) and adds the
+same history row. Errors use the keys `attLocation` and `attDescription`.
+
+`201`. `data` is the new attachment object. The server also adds an
+`Attachment added` history row and updates `ncrUpdatedAt` /
+`ncrUpdatedByUserId`.
+
+Errors (`400` unless noted). File problems use the key `file`:
+
+```json
+{ "ok": false, "errors": { "file": "The file must be 4 MB or smaller" } }
+```
+
+| Key | Message |
+|---|---|
+| `file` | `Choose a file to upload` (empty body) |
+| `file` | `The file must be 4 MB or smaller` |
+| `file` | `The file must be JPEG, PNG, GIF, WebP, PDF, DOCX or XLSX` |
+| `attLocation` | `Enter a video link` / `The link must start with http:// or https://` (video link only) |
+| `file` | `The file is PNG, but was sent as image/jpeg` (type header does not match the file) |
+| `fileName` | `File name must be 255 characters or fewer` |
+| `attDescription` | `Description must be 255 characters or fewer` |
+| `_form` | `This NCR is Closed, so its attachments cannot be changed` |
+| `_form` | `NCR 57 was not found` (`404`) |
+
+### GET /api/ncrs/:id/attachments/:attachmentId/download
+
+Sends the file as a download (`Content-Disposition: attachment`, original name
+if there is one). For a video link it redirects (`302`) to the link. Returns a
+JSON `404` if the NCR does not exist or the attachment is not on that NCR.
+Works on `Closed` NCRs too.
+
+### DELETE /api/ncrs/:id/attachments/:attachmentId
+
+No body. Deletes the row and the file in Blob, adds an `Attachment removed`
+history row and updates `ncrUpdatedAt` / `ncrUpdatedByUserId`.
+
+`200`. `data` is the attachment that was removed.
+
+`404` `{ "_form": "Attachment 9 was not found on NCR 12" }` if there is no
+such attachment **on that NCR**. `400` with `_form` if the NCR is `Closed`.
+`404` if the NCR does not exist.
 
 ---
 
@@ -679,17 +887,21 @@ file in the same pull request.
 
 ### Who is the current user
 
-**Signed in (login, issue #438):** the server reads the session cookie (see
-*Authentication* below) and uses that user for `ncrUpdatedByUserId`,
-`hstUserId` and `notCreatedByUserId`, and to check which section they may edit.
+The server finds the current user in `server/lib/current-user.js`, in this order:
 
-**Not signed in (development only):** the top bar keeps a **"Viewing as"**
-picker with one demo user per group (Quality, Engineering, Operations). The
-frontend keeps the chosen user's `Id` in `localStorage` and
-`js/services/api-client.js` sends it as the header `X-Demo-User-Id: 5`. The
-server uses it only when there is **no valid session**. With neither, it keeps
-using the fixed demo user it uses today. The picker is hidden while someone is
-signed in.
+1. **A valid login session (issue #438).** The server reads the session cookie
+   (see *Authentication* below) and uses that user for `ncrUpdatedByUserId`,
+   `hstUserId` and `notCreatedByUserId`, and to check which section they may edit.
+2. **The `X-Demo-User-Id` header (development only).** Used only when
+   `ALLOW_DEMO_USER=true` (in `.env`, never on Vercel) and there is **no valid
+   session**. The header must name an active user; otherwise it is ignored. The
+   top bar keeps a **"Viewing as"** picker with one demo user per group
+   (Quality, Engineering, Operations). The frontend keeps the chosen user's `Id`
+   in `localStorage` and `js/services/api-client.js` sends it as the header
+   `X-Demo-User-Id: 5`. The picker is hidden while someone is signed in.
+3. **The fixed demo user (development only).** Also needs `ALLOW_DEMO_USER=true`.
+   This is Sam Lee (Quality, `Id` 1). With `ALLOW_DEMO_USER` off and no session,
+   there is no current user.
 
 `GET /api/lookups` already lists each user's groups, so the picker and the
 "Name of Engineer" dropdown can be filtered by group (check the exact shape in

@@ -108,6 +108,14 @@ Content-Type: application/json
 
 { "ncrDefectDescription": "Edited from requests.http" }
 
+### Demo user — 200, and the history row names Priya (Id 2 after `npm run seed`; needs ALLOW_DEMO_USER=true)
+### With no header the fixed demo user (Sam Lee, Quality) is used and Engineering edits are refused.
+PATCH http://localhost:3000/api/ncrs/1/sections/engineering
+Content-Type: application/json
+X-Demo-User-Id: 2
+
+{ "engDispositionSteps": "Edited as Priya from requests.http" }
+
 ### Failure case: editing the quality section is checked — a blank defect description gives a 400 and nothing is saved
 PATCH http://localhost:3000/api/ncrs/1/sections/quality
 Content-Type: application/json
@@ -156,3 +164,36 @@ GET http://localhost:3000/api/auth/me
 
 ### Logout — 200
 POST http://localhost:3000/api/auth/logout
+
+### Save a draft — 201 with the new NCR (ncrIsDraft 1, stage Quality, one "Draft saved" history row)
+POST http://localhost:3000/api/ncrs
+Content-Type: application/json
+
+{
+  "draft": true,
+  "ncrDefectDescription": "Half-filled draft"
+}
+
+### Save an empty draft — 201, every quality field is null
+POST http://localhost:3000/api/ncrs
+Content-Type: application/json
+
+{ "draft": true }
+
+### Failure case: a draft with a value the database cannot store gives a 400
+POST http://localhost:3000/api/ncrs
+Content-Type: application/json
+
+{ "draft": true, "ncrQuantityReceived": "lots", "ncrProductId": 9999 }
+
+### My drafts — 200 with only the drafts of the current user
+GET http://localhost:3000/api/ncrs?draft=mine
+
+### Failure case: draft filter other than mine gives a 400
+GET http://localhost:3000/api/ncrs?draft=all
+
+### Delete a draft — 200 (use the Id of one of YOUR drafts; change 13)
+DELETE http://localhost:3000/api/ncrs/13
+
+### Failure case: deleting an NCR that is not a draft gives a 400
+DELETE http://localhost:3000/api/ncrs/1

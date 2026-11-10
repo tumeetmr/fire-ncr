@@ -55,31 +55,35 @@ CREATE TABLE IF NOT EXISTS ncr (
     Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     ncrNumber CHAR(8) UNIQUE NOT NULL,
     ncrIsoDocumentId INTEGER NOT NULL,
-    ncrProcessType TEXT NOT NULL CHECK (
+    -- The quality columns below are only empty while ncrIsDraft = 1 (a saved draft); submitting Quality checks them all
+    ncrProcessType TEXT CHECK (
         ncrProcessType IN ('Supplier or Rec-Insp', 'WIP (Production Order)')
     ),
     ncrSupplierId INTEGER,
-    ncrProductId INTEGER NOT NULL,
-    ncrPOProductionNo VARCHAR(30) NOT NULL,
-    ncrSalesOrderNo VARCHAR(30) NOT NULL,
-    ncrQuantityReceived INTEGER NOT NULL CHECK (ncrQuantityReceived >= 1),
-    ncrQuantityDefective INTEGER NOT NULL CHECK (
+    ncrProductId INTEGER,
+    ncrPOProductionNo VARCHAR(30),
+    ncrSalesOrderNo VARCHAR(30),
+    ncrQuantityReceived INTEGER CHECK (ncrQuantityReceived >= 1),
+    ncrQuantityDefective INTEGER CHECK (
         ncrQuantityDefective >= 1 AND ncrQuantityDefective <= ncrQuantityReceived
     ),
-    ncrDefectDescription TEXT NOT NULL,
-    ncrItemMarked SMALLINT NOT NULL CHECK (ncrItemMarked IN (0, 1)),
+    ncrDefectDescription TEXT,
+    ncrItemMarked SMALLINT CHECK (ncrItemMarked IN (0, 1)),
     ncrEngineeringRequired SMALLINT NOT NULL CHECK (ncrEngineeringRequired IN (0, 1)),
-    ncrQualityUserId INTEGER NOT NULL,
-    ncrQualityDate DATE NOT NULL,
+    ncrQualityUserId INTEGER,
+    ncrQualityDate DATE,
     ncrStatus TEXT NOT NULL DEFAULT 'Active' CHECK (ncrStatus IN ('Active', 'Closed')),
+    -- 1 = saved as a draft and Quality not submitted yet. Not a third status (see docs/data-model.md)
+    ncrIsDraft SMALLINT NOT NULL DEFAULT 0 CHECK (ncrIsDraft IN (0, 1)),
     ncrArchivedDate TIMESTAMPTZ,
     ncrReplacementId INTEGER,
     ncrCreatedAt TIMESTAMPTZ NOT NULL,
     ncrCreatedByUserId INTEGER NOT NULL,
     ncrUpdatedAt TIMESTAMPTZ NOT NULL,
     ncrUpdatedByUserId INTEGER NOT NULL,
-    CHECK (
-        (ncrProcessType = 'WIP (Production Order)' AND ncrSupplierId IS NULL)
+    CONSTRAINT ncr_supplier_matches_process CHECK (
+        ncrIsDraft = 1
+        OR (ncrProcessType = 'WIP (Production Order)' AND ncrSupplierId IS NULL)
         OR (ncrProcessType = 'Supplier or Rec-Insp' AND ncrSupplierId IS NOT NULL)
     ),
     FOREIGN KEY (ncrIsoDocumentId) REFERENCES iso_document(Id),
@@ -90,6 +94,38 @@ CREATE TABLE IF NOT EXISTS ncr (
     FOREIGN KEY (ncrUpdatedByUserId) REFERENCES app_user(Id),
     FOREIGN KEY (ncrReplacementId) REFERENCES ncr(Id)
 );
+
+-- Databases made before server drafts (B19) need these changes (each is a no-op when already done)
+ALTER TABLE ncr ADD COLUMN IF NOT EXISTS ncrIsDraft SMALLINT NOT NULL DEFAULT 0 CHECK (ncrIsDraft IN (0, 1));
+ALTER TABLE ncr ALTER COLUMN ncrProcessType DROP NOT NULL;
+ALTER TABLE ncr ALTER COLUMN ncrProductId DROP NOT NULL;
+ALTER TABLE ncr ALTER COLUMN ncrPOProductionNo DROP NOT NULL;
+ALTER TABLE ncr ALTER COLUMN ncrSalesOrderNo DROP NOT NULL;
+ALTER TABLE ncr ALTER COLUMN ncrQuantityReceived DROP NOT NULL;
+ALTER TABLE ncr ALTER COLUMN ncrQuantityDefective DROP NOT NULL;
+ALTER TABLE ncr ALTER COLUMN ncrDefectDescription DROP NOT NULL;
+ALTER TABLE ncr ALTER COLUMN ncrItemMarked DROP NOT NULL;
+ALTER TABLE ncr ALTER COLUMN ncrQualityUserId DROP NOT NULL;
+ALTER TABLE ncr ALTER COLUMN ncrQualityDate DROP NOT NULL;
+
+-- The old supplier/process check had no name and no draft exception: swap it for the named one
+DO $$
+DECLARE old_name text;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'ncr'::regclass AND conname = 'ncr_supplier_matches_process') THEN
+        FOR old_name IN
+            SELECT conname FROM pg_constraint
+            WHERE conrelid = 'ncr'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) ILIKE '%ncrsupplierid IS NULL%'
+        LOOP
+            EXECUTE format('ALTER TABLE ncr DROP CONSTRAINT %I', old_name);
+        END LOOP;
+        ALTER TABLE ncr ADD CONSTRAINT ncr_supplier_matches_process CHECK (
+            ncrIsDraft = 1
+            OR (ncrProcessType = 'WIP (Production Order)' AND ncrSupplierId IS NULL)
+            OR (ncrProcessType = 'Supplier or Rec-Insp' AND ncrSupplierId IS NOT NULL)
+        );
+    END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS ncr_engineering (
     Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -147,3 +183,20 @@ CREATE TABLE IF NOT EXISTS login_attempt (
     lgaAt TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX IF NOT EXISTS login_attempt_email_at ON login_attempt (lgaEmail, lgaAt);
+
+-- Pictures and documents for an NCR (many per NCR). The file is in Vercel Blob under a path
+-- the server makes up (ncr-<id>/<random>.<ext>); attLocation is its URL. attFileName is only
+-- the name the user's file had, for showing; it is never used as a path.
+CREATE TABLE IF NOT EXISTS ncr_attachment (
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    attNCRId INTEGER NOT NULL,
+    attType TEXT NOT NULL CHECK (attType IN ('Picture', 'Video Link', 'Document')),
+    attFileName VARCHAR(255),
+    attLocation VARCHAR(500) NOT NULL,
+    attDescription VARCHAR(255),
+    attUploadedByUserId INTEGER NOT NULL,
+    attUploadedDate TIMESTAMPTZ NOT NULL,
+    FOREIGN KEY (attNCRId) REFERENCES ncr(Id),
+    FOREIGN KEY (attUploadedByUserId) REFERENCES app_user(Id)
+);
+CREATE INDEX IF NOT EXISTS ncr_attachment_ncr ON ncr_attachment (attNCRId);

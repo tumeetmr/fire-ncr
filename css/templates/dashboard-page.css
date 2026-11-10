@@ -39,6 +39,16 @@
     font-size: var(--font-size-md);
 }
 
+.dashboard-page__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+    .dashboard-page__stats > .stat-card {
+        flex: 0 1 14rem;
+    }
+
 .dashboard-page__toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

@@ -1,4 +1,4 @@
-import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection, updateSection } from "../services/ncr-service.js";
+import { createNcr, getLookups, getNcrById, saveSectionDraft, updateSection } from "../services/ncr-service.js";
 import { stageState } from "../components/ncr-stages.js";
 import { setStageCardState } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
@@ -150,10 +150,9 @@ let autosave = null;
 
 // Offers the draft kept in this browser. Restore fills it into the form;
 // Discard deletes it.
-function showDraftNotice(form, draft, onRestore, draftId = (isEdit ? id : null), section = "quality") {
+function showDraftNotice(form, draft, onRestore) {
     const box = document.createElement("div");
-    // Give each section's draft notice a unique ID.
-    box.id = `${section}-draft-notice`;
+    box.id = "draft-notice";
     form.before(box);
 
     const notice = showInlineAlert(box, `You have an unsaved draft from ${formatDateTime(draft.savedAt)}.`, "info");
@@ -174,7 +173,7 @@ function showDraftNotice(form, draft, onRestore, draftId = (isEdit ? id : null),
     discard.className = "btn btn--secondary";
     discard.textContent = "Discard draft";
     discard.addEventListener("click", () => {
-        clearDraft(draftId);
+        clearDraft(isEdit ? id : null);
         box.remove();
     });
 
@@ -570,6 +569,8 @@ const ENGINEERING_FIELDS = [
         }
 
         function render() {
+            // A read-only picker (a finished stage) shows its value but never opens
+            if (search.readOnly) return;
             const query = search.value.trim().toLowerCase();
             filtered = items.filter((item) => getSearchText(item).toLowerCase().includes(query));
 
@@ -703,6 +704,62 @@ const ENGINEERING_FIELDS = [
 
         field.closest(".field").hidden = !visible;
     }
+
+    // Turns the star and the required state of one plain field on or off
+    function setFieldRequired(form, fieldName, required) {
+        const input = form.querySelector(`[name="${fieldName}"]`);
+        const wrap = input?.closest(".field");
+        if (!wrap) return;
+
+        wrap.classList.toggle("is-required", required);
+        wrap.classList.toggle("is-optional", !required);
+        input.required = required;
+
+        const star = wrap.querySelector(".label__star");
+        if (required && !star) wrap.querySelector(".label").append(buildStar());
+        if (!required && star) star.remove();
+    }
+
+    /* The Engineering rules that depend on other answers:
+       - Disposition steps: shown and required only for Repair or Rework
+       - Updated revision: shown and required only when the drawing is updated
+       - Revision date: shown only when the drawing is updated (optional, as on the server)
+       Original revision is always shown. Hidden fields leave the tab order. */
+    function syncEngineeringConditions(form) {
+        const root = form.querySelector('[data-section="engineering"]');
+        if (!root) return;
+
+        const disposition = root.querySelector('[data-name="engDisposition"] input[type="radio"]:checked')?.value;
+        const needsSteps = disposition === "Repair" || disposition === "Rework";
+        setFieldVisibility(form, "engDispositionSteps", needsSteps);
+        setFieldRequired(form, "engDispositionSteps", needsSteps);
+
+        const drawingUpdate = root.querySelector('[data-name="engDrawingUpdate"] input[type="radio"]:checked')?.value === "true";
+        setFieldVisibility(form, "engUpdatedRev", drawingUpdate);
+        setFieldRequired(form, "engUpdatedRev", drawingUpdate);
+        setFieldVisibility(form, "engRevisionDate", drawingUpdate);
+    }
+
+    /* A finished stage is read-only, not disabled: its values stay focusable and
+       readable by a screen reader (css/atoms/input.css styles [readonly]).
+       Radios have no readonly, so clicks on a marked group are cancelled. */
+    function setCardReadOnly(card) {
+        card.querySelectorAll('input:not([type="radio"]):not([type="hidden"]), textarea').forEach((el) => {
+            el.readOnly = true;
+            el.setAttribute("aria-readonly", "true");
+        });
+        card.querySelectorAll(".choice-group").forEach((group) => {
+            group.dataset.readonly = "";
+            group.setAttribute("aria-readonly", "true");
+        });
+        card.querySelectorAll(".field, .choice-group").forEach((el) => el.classList.add("is-readonly"));
+        card.querySelectorAll("button").forEach((el) => { el.disabled = true; });
+    }
+
+    // A locked or skipped stage is not for this person yet: nothing is usable
+    function setCardDisabled(card) {
+        card.querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = true; });
+    }
     
     async function init() {
         const form = document.getElementById("ncr-form");
@@ -713,17 +770,11 @@ const ENGINEERING_FIELDS = [
         function updateStageCard(card, workflowState) {
             if (!card) return;
 
-            const cardState = workflowState === "upcoming"
-                ? "locked"
-                : workflowState;
+            setStageCardState(card, workflowState === "upcoming" ? "locked" : workflowState);
 
-            setStageCardState(card, cardState);
-
-            const readOnly = workflowState !== "current";
-
-            card.querySelectorAll("input, select, textarea, button").forEach((control) => {
-                control.disabled = readOnly;
-            });
+            // Current is editable; done is read-only; locked and skipped are off
+            if (workflowState === "done") setCardReadOnly(card);
+            else if (workflowState !== "current") setCardDisabled(card);
         }
 
         if (!section) return;
@@ -736,62 +787,37 @@ const ENGINEERING_FIELDS = [
 
         initChoiceGroups(section);
 
-        // The create page has no Engineering card
+        // The create page has no Engineering card, so everything Engineering is optional here
         if (engineeringSection) {
             engineeringSection.append(...ENGINEERING_FIELDS.map((f) => {
                 if (f.type === "choice") return buildChoicePair(f);
                 if (f.type === "select") return buildSearchablePicker(f);
                 return buildField(f);
             }));
-
             initChoiceGroups(engineeringSection);
 
-            // Hide conditional Engineering fields until their conditions are met.
-            setFieldVisibility(form, "engDispositionSteps", false);
-            setFieldVisibility(form, "engOriginalRev", false);
-            setFieldVisibility(form, "engUpdatedRev", false);
-            setFieldVisibility(form, "engRevisionDate", false);
-
-            // Show disposition steps only for Repair or Rework.
-            engineeringSection.querySelectorAll('[data-name="engDisposition"] input[type="radio"]')
-                .forEach((radio) => {
-                    radio.addEventListener("change", () => {
-                        const disposition = engineeringSection.querySelector(
-                            '[data-name="engDisposition"] input[type="radio"]:checked'
-                        )?.value;
-
-                        const showSteps = disposition === "Repair" || disposition === "Rework";
-
-                        setFieldVisibility(form, "engDispositionSteps", showSteps);
-                    });
-                });
-
-            // Show revision fields only when Drawing Update Required is Yes.
-            engineeringSection.querySelectorAll('[data-name="engDrawingUpdate"] input[type="radio"]')
-                .forEach((radio) => {
-                    radio.addEventListener("change", () => {
-                        const drawingUpdate = engineeringSection.querySelector(
-                            '[data-name="engDrawingUpdate"] input[type="radio"]:checked'
-                        )?.value;
-
-                        const showRevisionFields = drawingUpdate === "true";
-
-                        setFieldVisibility(form, "engOriginalRev", showRevisionFields);
-                        setFieldVisibility(form, "engUpdatedRev", showRevisionFields);
-                        setFieldVisibility(form, "engRevisionDate", showRevisionFields);
-                    });
-                });
+            // Show, hide and require the conditional fields as the answers change
+            syncEngineeringConditions(form);
+            engineeringSection.addEventListener("change", () => syncEngineeringConditions(form));
         }
+
+        // Radios cannot be readonly, so a finished stage's choice groups swallow clicks
+        // (arrow keys and Space also arrive as clicks)
+        form.addEventListener("click", (e) => {
+            if (e.target.closest("[data-readonly]")) e.preventDefault();
+        }, true);
 
         // Off until the lists (and on the edit page the saved NCR) are in the
         // form, so a half-loaded form is never sent
         const button = document.getElementById("submit-btn");
         button.disabled = true;
 
-        // Default to today on a new NCR. en-CA gives YYYY-MM-DD in local time
+        // Default to today. en-CA gives YYYY-MM-DD in local time
         // (toISOString would be tomorrow's date after 8 pm in Ontario).
-        if (!isEdit) form.elements.ncrQualityDate.value = new Date().toLocaleDateString("en-CA");
-        if (!isEdit && form.elements.engDate) form.elements.engDate.value = new Date().toLocaleDateString("en-CA");
+        const today = new Date().toLocaleDateString("en-CA");
+        if (!isEdit) form.elements.ncrQualityDate.value = today;
+        // Quality's save button stays off once Quality is finished
+        let qualityLocked = false;
 
         // The pickers need the lookups before a saved NCR can be shown in them
         const [res, ncr] = await Promise.all([getLookups(), isEdit ? loadNcr(id) : null]);
@@ -818,22 +844,25 @@ const ENGINEERING_FIELDS = [
                 items: res.data.users,
                 getLabel: formatUserName,
                 getSearchText: formatUserName
+            }),
+            ...(engineeringSection && {
+                engEngineerUserId: setupSearchablePicker({
+                    field: engineeringSection.querySelector('[data-picker-name="engEngineerUserId"]'),
+                    items: res.data.users.filter((user) => user.groups.includes("Engineering")),
+                    getLabel: formatUserName,
+                    getSearchText: formatUserName
+                })
             })
         };
-
-        if (engineeringSection) {
-            pickers.engEngineerUserId = setupSearchablePicker({
-                field: engineeringSection.querySelector('[data-picker-name="engEngineerUserId"]'),
-                items: res.data.users.filter((user) => user.groups.includes("Engineering")),
-                getLabel: formatUserName,
-                getSearchText: formatUserName
-            });
-        }
 
         if (ncr) {
             fillForm(form, ncr, pickers);
 
-            // Set card states and enable or disable fields based on the workflow.
+            // Engineering date defaults to today until one is saved
+            if (form.elements.engDate && !form.elements.engDate.value) form.elements.engDate.value = today;
+
+            // Set card states and make fields editable, read-only or off based on the workflow.
+            qualityLocked = stageState(ncr, 0) !== "current";
             updateStageCard(qualityCard, stageState(ncr, 0));
             updateStageCard(engineeringCard, stageState(ncr, 1));
             renderHeaderChips(ncr);
@@ -862,84 +891,26 @@ const ENGINEERING_FIELDS = [
         if (isEdit && !ncr) return;
 
         const draftKey = isEdit ? id : null;
-        const engineeringDraftKey = `${id}:engineering`;
         autosave = setupAutosave({
             form,
-            // Watch only Quality's fields, so typing in Engineering does not save the Quality draft
-            watch: section,
             id: draftKey,
             collect: () => serializeSection("quality"),
-            // Only an existing NCR can be saved on the server; a new one stays in localStorage
-            saveRemote: isEdit ? (data) => saveSectionDraft(id, "quality", data) : null,
+            // An existing NCR is patched. A new one is created on the server as a draft
+            // by its first save, which then moves to the edit page so later saves patch it.
+            saveRemote: isEdit ? (data) => saveSectionDraft(id, "quality", data) : async (data) => {
+                const res = await createNcr({ ...data, draft: true });
+                if (res.ok) {
+                    clearDraft(null);
+                    window.location.replace(`/pages/ncr-edit.html?id=${res.data.Id}`);
+                }
+                return res;
+            },
             onStatus: (status, iso, keptLocally) => {
                 if (status === SAVE_STATUS.DRAFT_SAVED) updateLastSavedLine(iso);
                 else showSaveStatus(document.getElementById("last-saved"), status, keptLocally ? "(kept on this device)" : "");
             }
         });
         document.getElementById("save-draft-btn").addEventListener("click", autosave.saveNow);
-
-        // The Engineering card only exists on the edit page
-        if (isEdit && engineeringSection && engineeringCard) {
-            const engineeringAutosave = setupAutosave({
-                form,
-                id: draftKey,
-                storageId: engineeringDraftKey,
-                watch: engineeringSection,
-                collect: () => serializeSection("engineering"),
-                // The server copy is the saved one, so the local copy is dropped once it is stored
-                clearLocalOnRemote: true,
-                saveRemote: (data) => saveSectionDraft(id, "engineering", data),
-                onStatus: (status) => {
-                    showSaveStatus(engineeringCard.querySelector(".stage-card__status"), status);
-                }
-            });
-
-            document.getElementById("engineering-save-draft-btn")
-                .addEventListener("click", engineeringAutosave.saveNow);
-
-            // Handle the Engineering Complete button separately from the Quality form submit.
-            const engineeringSubmitButton = document.getElementById("engineering-submit-btn");
-
-            engineeringSubmitButton.addEventListener("click", async () => {
-                // Collect only Engineering fields so Quality data is not submitted again.
-                const data = serializeSection("engineering");
-
-                // Check the required Engineering fields before sending anything to the server.
-                const errors = validateSection("engineering", data);
-
-                if (Object.keys(errors).length) {
-                    showErrors(form, errors);
-                    showToast("Could not complete Engineering. Check the messages on the form", "error");
-                    return;
-                }
-
-                // Disabled while the request is out so a double click cannot submit twice
-                engineeringSubmitButton.disabled = true;
-                let submitted = false;
-
-                try {
-                    const res = await submitSection(id, "engineering", data);
-
-                    if (res.ok) {
-                        submitted = true;
-                        // Remove the saved Engineering draft after successful submission.
-                        engineeringAutosave.clear();
-                        clearErrors(form);
-
-                        // Open the NCR Details page after Engineering is completed.
-                        window.location.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}&engineeringSubmitted=1`;
-                    } else {
-                        // Bad values from the server, or { network: ... } when it is off.
-                        // Nothing on the form is cleared, so what was typed is kept.
-                        showErrors(form, res.errors ?? {});
-                        showToast("Could not complete Engineering. Check the messages on the form", "error");
-                    }
-                } finally {
-                    // After a success it stays off while the details page loads
-                    if (!submitted) engineeringSubmitButton.disabled = false;
-                }
-            });
-        }
 
         // A draft older than the saved NCR was already overtaken by a later save
         const draft = readDraft(draftKey);
@@ -956,31 +927,17 @@ const ENGINEERING_FIELDS = [
             });
         }
 
-
-        // Engineering has its own local draft, so the two sections never overwrite each other.
-        // It is not compared with ncrUpdatedAt, which also moves when Quality is saved.
-        const engineeringDraft = isEdit && engineeringSection ? readDraft(engineeringDraftKey) : null;
-        if (engineeringDraft) {
-            showDraftNotice(
-                engineeringSection,
-                engineeringDraft,
-                () => fillEngineeringDraft(form, engineeringDraft.data, pickers, ncr?.engineering?.engineerUser),
-                engineeringDraftKey,
-                "engineering"
-            );
-        }
-
         form.addEventListener("submit", (e) => {
             e.preventDefault();
             if (isEdit) saveChanges(form, button);
             else createNewNcr(form, button);
         });
-        button.disabled = false;
+        button.disabled = qualityLocked;
 
         // Back from the details page, the browser can restore this page as it
         // was left, with the button still off
         window.addEventListener("pageshow", (e) => {
-            if (e.persisted) button.disabled = false;
+            if (e.persisted) button.disabled = qualityLocked;
         });
     }
 
@@ -993,10 +950,7 @@ const ENGINEERING_FIELDS = [
         engEngineerUserId: "engineeringUser"
     };
 
-    const SECTION_FIELDS = {
-        quality: QUALITY_FIELDS,
-        engineering: ENGINEERING_FIELDS
-    };
+    const SECTION_FIELDS = { quality: QUALITY_FIELDS, engineering: ENGINEERING_FIELDS };
 
     /* Turns one section of the form into the object the server expects:
        keys are the column names, values have the column's type. */
@@ -1052,7 +1006,7 @@ function fillForm(form, ncr, pickers) {
     }
 
     // The create page has no Engineering card
-    if (!pickers.engEngineerUserId) return;
+    if (!form.querySelector('[data-section="engineering"]')) return;
 
     // Load Engineering fields from the nested engineering record
     const engineering = ncr.engineering ?? {};
@@ -1078,67 +1032,8 @@ function fillForm(form, ncr, pickers) {
         }
     }
 
-    // Update conditional field visibility after loading saved Engineering values.
-    const disposition = engineering.engDisposition;
-    const showSteps = disposition === "Repair" || disposition === "Rework";
-
-    setFieldVisibility(form, "engDispositionSteps", showSteps);
-
-    const showRevisionFields = Boolean(engineering.engDrawingUpdate);
-
-    setFieldVisibility(form, "engOriginalRev", showRevisionFields);
-    setFieldVisibility(form, "engUpdatedRev", showRevisionFields);
-    setFieldVisibility(form, "engRevisionDate", showRevisionFields);
-}
-
-// Restore only Engineering fields from a saved local draft.
-// This keeps the existing Quality information unchanged.
-function fillEngineeringDraft(form, draft, pickers, savedEngineer = null) {
-    for (const field of ENGINEERING_FIELDS) {
-
-        // Restore the selected option for Engineering choice groups.
-        if (field.type === "choice") {
-            const value = draft[field.name] == null
-                ? ""
-                : field.name === "engDisposition"
-                    ? draft[field.name]
-                    : String(Boolean(draft[field.name]));
-
-            form.querySelectorAll(`[data-name="${field.name}"] input[type="radio"]`)
-                .forEach((el) => {
-                    el.checked = el.value === value;
-                });
-
-            refreshChoiceGroup(form.querySelector(`[data-name="${field.name}"]`));
-
-            // Restore the selected Engineer in the searchable picker.
-        } else if (field.type === "select") {
-            // The saved engineer labels the pick when they are not in the list (made inactive)
-            const label = savedEngineer?.Id === draft[field.name] ? savedEngineer : null;
-            pickers[field.name].setValue(draft[field.name], label);
-
-            // Restore dates using the YYYY-MM-DD format expected by date inputs.
-        } else if (field.type === "date") {
-            form.elements[field.name].value = draft[field.name]?.slice(0, 10) ?? "";
-
-            // Restore ordinary text and textarea fields.
-        } else {
-            form.elements[field.name].value = draft[field.name] ?? "";
-        }
-    }
-
-    // Reapply conditional visibility based on the restored disposition.
-    const disposition = draft.engDisposition;
-    const showSteps = disposition === "Repair" || disposition === "Rework";
-
-    setFieldVisibility(form, "engDispositionSteps", showSteps);
-
-    // Show revision fields only when Drawing Update Required is Yes.
-    const showRevisionFields = Boolean(draft.engDrawingUpdate);
-
-    setFieldVisibility(form, "engOriginalRev", showRevisionFields);
-    setFieldVisibility(form, "engUpdatedRev", showRevisionFields);
-    setFieldVisibility(form, "engRevisionDate", showRevisionFields);
+    // Show, hide and require the conditional fields for the loaded values
+    syncEngineeringConditions(form);
 }
 
     init();
