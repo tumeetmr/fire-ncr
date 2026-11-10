@@ -1,8 +1,9 @@
 // NCR routes. Field names follow docs/data-model.md and shapes follow docs/api-contract.md.
 
 import { ok, fail } from "../lib/respond.js";
+import { del } from "@vercel/blob";
 import { query, transaction } from "../db/index.js";
-import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
 import { STAGES, SECTION_STAGE, nextStage } from "../lib/workflow.js";
@@ -103,7 +104,7 @@ function withoutBlanks(body) {
 async function saveSectionFields(id, section, body, userId, run) {
   if (section === "quality") {
     // The server owns these, so they are never taken from the browser
-    const { ncrNumber, ncrStatus, ncrIsoDocumentId, ...fields } = body;
+    const { ncrNumber, ncrStatus, ncrIsoDocumentId, ncrIsDraft, ...fields } = body;
     await UpdateNcr(id, fields, userId, run);
   } else {
     await SaveNcrEngineering(id, body, run);
@@ -111,6 +112,26 @@ async function saveSectionFields(id, section, body, userId, run) {
       [new Date().toISOString(), userId, Number(id)]);
   }
 }
+
+// A new draft is checked only on the fields that were filled in (nothing is required), because
+// the database refuses a value it cannot store. Returns { field: message }.
+async function draftErrors(sent) {
+  let errors = await qualityErrors(sent, sent);
+  // Only what was filled in is checked
+  errors = Object.fromEntries(Object.entries(errors).filter(([field]) => field in sent));
+  // Defective vs Received can only be compared when both are there
+  if (!("ncrQuantityReceived" in sent) && /^Quantity Defective cannot/.test(errors.ncrQuantityDefective ?? "")) {
+    delete errors.ncrQuantityDefective;
+  }
+  // qualityErrors only looks the supplier up for Supplier or Rec-Insp, but a draft can have one with no type yet
+  if ("ncrSupplierId" in sent && !errors.ncrSupplierId && !(await rowExists("supplier", sent.ncrSupplierId))) {
+    errors.ncrSupplierId = "Supplier does not exist";
+  }
+  return errors;
+}
+
+// Number, or null when nothing was filled in
+const numberOrNull = (value) => (value == null ? null : Number(value));
 
 function notFound(reply, id) {
   return reply.code(404).send(fail({ _form: `NCR ${id} was not found` }));
@@ -122,7 +143,7 @@ function sectionNotFound(reply, section) {
 
 export default async function ncrRoutes(app) {
   app.get("/api/ncrs", async (request, reply) => {
-    const { status, stage, processType, supplierId, search, from, to, limit } = request.query;
+    const { status, stage, processType, supplierId, search, from, to, limit, draft } = request.query;
 
     const errors = {};
     if (status && !STATUSES.includes(status)) errors.status = "status must be Active or Closed";
@@ -131,10 +152,11 @@ export default async function ncrRoutes(app) {
     if (supplierId && !WHOLE_NUMBER.test(supplierId)) errors.supplierId = "supplierId must be a whole number above 0";
     if (from && !isDate(from)) errors.from = "from must be a date like 2026-01-31";
     if (to && !isDate(to)) errors.to = "to must be a date like 2026-12-31";
+    if (draft && draft !== "mine") errors.draft = "draft must be mine";
     if (limit && !WHOLE_NUMBER.test(limit)) errors.limit = "limit must be a whole number above 0";
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
-    const rows = await listNcrs({ status, stage, processType, supplierId, search, from, to, limit });
+    const rows = await listNcrs({ status, stage, processType, supplierId, search, from, to, limit, draft, userId: request.currentUser?.Id });
     return ok(rows);
   });
 
@@ -146,10 +168,17 @@ export default async function ncrRoutes(app) {
 
   app.post("/api/ncrs", async (request, reply) => {
     const body = request.body ?? {};
-    const errors = await qualityErrors(body);
+    if (body.draft != null && typeof body.draft !== "boolean") {
+      return reply.code(400).send(fail({ draft: "Must be true or false" }));
+    }
+    const isDraft = body.draft === true;
+
+    // A draft keeps only the fields that have a value, and only those are checked
+    const sent = isDraft ? withoutBlanks(body) : body;
+    const errors = isDraft ? await draftErrors(sent) : await qualityErrors(body);
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
-    const engineeringRequired = body.ncrEngineeringRequired ?? true;
+    const engineeringRequired = sent.ncrEngineeringRequired ?? true;
     const now = new Date().toISOString();
 
     // Number, insert and history in one transaction so two requests can never get the same number
@@ -159,19 +188,20 @@ export default async function ncrRoutes(app) {
       const newId = await InsertNcr({
         ncrNumber: await getNextNcrNumber(run),
         ncrIsoDocumentId: 1,
-        ncrProcessType: body.ncrProcessType,
-        ncrSupplierId: body.ncrSupplierId ?? null,
-        ncrProductId: Number(body.ncrProductId),
-        ncrPOProductionNo: body.ncrPOProductionNo,
-        ncrSalesOrderNo: body.ncrSalesOrderNo,
-        ncrQuantityReceived: Number(body.ncrQuantityReceived),
-        ncrQuantityDefective: Number(body.ncrQuantityDefective),
-        ncrDefectDescription: body.ncrDefectDescription,
-        ncrItemMarked: body.ncrItemMarked ? 1 : 0,
+        ncrProcessType: sent.ncrProcessType ?? null,
+        ncrSupplierId: numberOrNull(sent.ncrSupplierId),
+        ncrProductId: numberOrNull(sent.ncrProductId),
+        ncrPOProductionNo: sent.ncrPOProductionNo ?? null,
+        ncrSalesOrderNo: sent.ncrSalesOrderNo ?? null,
+        ncrQuantityReceived: numberOrNull(sent.ncrQuantityReceived),
+        ncrQuantityDefective: numberOrNull(sent.ncrQuantityDefective),
+        ncrDefectDescription: sent.ncrDefectDescription ?? null,
+        ncrItemMarked: sent.ncrItemMarked == null ? null : (sent.ncrItemMarked ? 1 : 0),
         ncrEngineeringRequired: engineeringRequired ? 1 : 0,
-        ncrQualityUserId: Number(body.ncrQualityUserId),
-        ncrQualityDate: body.ncrQualityDate,
+        ncrQualityUserId: numberOrNull(sent.ncrQualityUserId),
+        ncrQualityDate: sent.ncrQualityDate ?? null,
         ncrStatus: "Active",
+        ncrIsDraft: isDraft ? 1 : 0,
         ncrCreatedAt: now,
         ncrCreatedByUserId: request.currentUser.Id,
         ncrUpdatedAt: now,
@@ -180,8 +210,9 @@ export default async function ncrRoutes(app) {
       await appendHistory({
         ncrId: newId,
         userId: request.currentUser.Id,
-        action: ACTIONS.created,
-        toStage: engineeringRequired ? "Engineering" : "Operations",
+        // A draft stays at Quality until Quality is submitted
+        action: isDraft ? ACTIONS.draftSaved : ACTIONS.created,
+        toStage: isDraft ? "Quality" : engineeringRequired ? "Engineering" : "Operations",
         toStatus: "Active",
       }, run);
       return newId;
@@ -190,6 +221,28 @@ export default async function ncrRoutes(app) {
 
     // Same shape as GET /api/ncrs/:id (docs/api-contract.md)
     return reply.code(201).send(ok(await getNcrDetail(newId)));
+  });
+
+  // Delete: only the creator can delete, and only while the NCR is still a draft
+  app.delete("/api/ncrs/:id", async (request, reply) => {
+    const { id } = request.params;
+    const ncr = await getNcrById(id);
+    if (!ncr) return notFound(reply, id);
+    if (!ncr.ncrIsDraft) {
+      return reply.code(400).send(fail({ _form: "Only a draft can be deleted" }));
+    }
+    if (ncr.ncrCreatedByUserId !== request.currentUser.Id) {
+      return reply.code(403).send(fail({ _form: "Only the person who created this draft can delete it" }));
+    }
+
+    const attachments = await transaction((run) => DeleteNcr(ncr.Id, run));
+
+    // The rows are gone, so the files are too. If Blob fails, a file is only left unused (logged).
+    for (const attachment of attachments) {
+      if (attachment.attType !== "Video Link") await del(attachment.attLocation).catch((error) => request.log.error(error));
+    }
+
+    return ok({ Id: ncr.Id, ncrNumber: ncr.ncrNumber });
   });
 
   // Save: the quality section is checked like creating (it is how editing works); other
@@ -231,7 +284,10 @@ export default async function ncrRoutes(app) {
 
     await transaction(async (run) => {
       await saveSectionFields(id, section, body, request.currentUser.Id, run);
-      await appendHistory({ ncrId: Number(id), userId: request.currentUser.Id, action: ACTIONS.updated }, run);
+      // While the NCR is still a draft, saving again adds no history row (only "Draft saved" at the first save)
+      if (!ncr.ncrIsDraft) {
+        await appendHistory({ ncrId: Number(id), userId: request.currentUser.Id, action: ACTIONS.updated }, run);
+      }
     });
 
     return ok(await getNcrById(id));
@@ -271,6 +327,8 @@ export default async function ncrRoutes(app) {
     // so the NCR can never move on without its data being saved too
     await transaction(async (run) => {
       await saveSectionFields(id, section, toBits(sent), request.currentUser.Id, run);
+      // Submitting Quality makes a draft a real NCR
+      if (section === "quality") await ClearNcrDraft(id, run);
       await appendHistory({ ncrId: Number(id), userId: request.currentUser.Id, action: ACTIONS.sectionCompleted, fromStage, toStage }, run);
     });
 

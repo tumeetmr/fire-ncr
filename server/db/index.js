@@ -24,7 +24,7 @@ const CAMEL_NAMES = [
 	"isoDocumentNo", "isoTitle", "isoAuthor", "isoDocumentDate", "isoApprovedBy", "isoRevisionNo", "isoRevisionDate",
 	"ncrNumber", "ncrIsoDocumentId", "ncrProcessType", "ncrSupplierId", "ncrProductId", "ncrPOProductionNo",
 	"ncrSalesOrderNo", "ncrQuantityReceived", "ncrQuantityDefective", "ncrDefectDescription", "ncrItemMarked",
-	"ncrEngineeringRequired", "ncrQualityUserId", "ncrQualityDate", "ncrStatus", "ncrArchivedDate",
+	"ncrEngineeringRequired", "ncrQualityUserId", "ncrQualityDate", "ncrStatus", "ncrIsDraft", "ncrArchivedDate",
 	"ncrReplacementId", "ncrCreatedAt", "ncrCreatedByUserId", "ncrUpdatedAt", "ncrUpdatedByUserId",
 	"engNCRId", "engDisposition", "engDispositionSteps", "engCustomerNotify", "engDrawingUpdate", "engOriginalRev",
 	"engUpdatedRev", "engRevisionDate", "engEngineerUserId", "engDate",

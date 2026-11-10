@@ -6,6 +6,7 @@ import { insertHistory } from "../db/history-repo.js";
 
 export const ACTIONS = {
   created: "Created",
+  draftSaved: "Draft saved",
   updated: "Updated",
   sectionCompleted: "Section completed",
   sentBack: "Sent back",
