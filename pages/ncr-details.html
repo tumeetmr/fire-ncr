@@ -9,8 +9,10 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="../css/main.css">
     <link rel="stylesheet" href="../css/pages/ncr-details.css">
+    <link rel="stylesheet" href="../css/print.css" media="print">
     <script type="module" src="../js/app.js"></script>
     <script type="module" src="../js/pages/ncr-details.js"></script>
+    <script type="module" src="../js/pages/report-preview.js"></script>
 </head>
 <body>
     <main id="main">
@@ -117,7 +119,90 @@
                 </div>
 
                 <div class="tabs__panel" role="tabpanel" id="panel-report" aria-labelledby="tab-report" tabindex="0" hidden>
-                    <p class="ncr-shell__placeholder">The printable report comes in a later version.</p>
+                    <section class="report-preview" data-report-preview aria-labelledby="report-preview-title">
+                        <div class="report-preview__toolbar">
+                            <div>
+                                <h2 id="report-preview-title">Report preview</h2>
+                                <p class="helper-text">Print now; PDF download will be added in Prototype 2.</p>
+                            </div>
+                            <div class="report-preview__actions">
+                                <button class="btn btn--primary" type="button" data-report-print>Print</button>
+                                <button class="btn btn--secondary" type="button" data-report-download>Download</button>
+                                <fieldset class="report-preview__toggle">
+                                    <legend class="sr-only">Report type</legend>
+                                    <button type="button" data-report-type="full" aria-pressed="true">Full</button>
+                                    <button type="button" data-report-type="supplier" aria-pressed="false">Supplier</button>
+                                </fieldset>
+                            </div>
+                        </div>
+                        <p class="helper-text" data-report-download-hook hidden>PDF generation is reserved for Prototype 2. Use Print and choose “Save as PDF”.</p>
+                        <div class="report-preview__pages">
+                            <article class="report-preview__page">
+                                <div class="report-page">
+                                    <header class="report-page__header">
+                                        <div>
+                                            <img class="report-page__logo" src="/assets/images/crossfire-wordmark.png" alt="Crossfire">
+                                            <h3 class="report-page__title">Non-conformance report</h3>
+                                        </div>
+                                        <dl class="report-page__identifiers">
+                                            <dt>NCR number</dt><dd class="mono" id="report-ncr-number">NCR Details</dd>
+                                            <dt>ISO document</dt><dd class="mono">OPS-00011</dd>
+                                        </dl>
+                                    </header>
+                                    <section class="report-page__section">
+                                        <h4 class="report-page__section-title">Report details</h4>
+                                        <dl class="report-page__facts">
+                                            <div><dt>Status</dt><dd>Active</dd></div>
+                                            <div><dt>Stage</dt><dd>Quality Representative</dd></div>
+                                            <div><dt>Supplier</dt><dd>Acme Fasteners Inc.</dd></div>
+                                            <div><dt>Item</dt><dd class="mono">4001872 — M8 hex bolt</dd></div>
+                                            <div><dt>PO / Production number</dt><dd class="mono">PO-2026-041</dd></div>
+                                            <div><dt>Date reported</dt><dd>10 Nov 2026</dd></div>
+                                        </dl>
+                                    </section>
+                                    <section class="report-page__section">
+                                        <h4 class="report-page__section-title">Description of non-conformance</h4>
+                                        <p class="report-page__description">Thread pitch out of tolerance on received lot. Inspection found three defective parts during incoming quality checks.</p>
+                                    </section>
+                                    <section class="report-page__section">
+                                        <h4 class="report-page__section-title">Quantities</h4>
+                                        <dl class="report-page__facts">
+                                            <div><dt>Quantity received</dt><dd>100</dd></div>
+                                            <div><dt>Quantity defective</dt><dd>3</dd></div>
+                                        </dl>
+                                    </section>
+                                    <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Page 1 of 2</span></footer>
+                                </div>
+                            </article>
+                            <article class="report-preview__page">
+                                <div class="report-page">
+                                    <header class="report-page__header">
+                                        <div><h3 class="report-page__title">Evidence and follow-up</h3></div>
+                                        <span class="mono">OPS-00011</span>
+                                    </header>
+                                    <section class="report-page__section">
+                                        <h4 class="report-page__section-title">Evidence</h4>
+                                        <div class="report-page__evidence-grid">
+                                            <div class="report-page__evidence">Attachment preview</div>
+                                            <div class="report-page__evidence">Attachment preview</div>
+                                            <div class="report-page__evidence">No additional evidence</div>
+                                            <div class="report-page__evidence">No additional evidence</div>
+                                        </div>
+                                    </section>
+                                    <section class="report-page__section">
+                                        <h4 class="report-page__section-title">Actions and approvals</h4>
+                                        <dl class="report-page__facts">
+                                            <div><dt>Quality Representative</dt><dd>Jordan Lee</dd></div>
+                                            <div><dt>Engineering required</dt><dd>No</dd></div>
+                                            <div><dt>Disposition</dt><dd>Review in progress</dd></div>
+                                            <div><dt>Next review</dt><dd>Pending</dd></div>
+                                        </dl>
+                                    </section>
+                                    <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Page 2 of 2</span></footer>
+                                </div>
+                            </article>
+                        </div>
+                    </section>
                 </div>
             </div>
         </div>
