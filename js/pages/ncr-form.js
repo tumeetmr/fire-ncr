@@ -1,4 +1,5 @@
-import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection, updateSection } from "../services/ncr-service.js"; import { stageState } from "../components/ncr-stages.js";
+import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection, updateSection } from "../services/ncr-service.js";
+import { stageState } from "../components/ncr-stages.js";
 import { setStageCardState } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
@@ -149,12 +150,10 @@ let autosave = null;
 
 // Offers the draft kept in this browser. Restore fills it into the form;
 // Discard deletes it.
-function showDraftNotice(form, draft, onRestore, draftId = (isEdit ? id : null)) {
+function showDraftNotice(form, draft, onRestore, draftId = (isEdit ? id : null), section = "quality") {
     const box = document.createElement("div");
     // Give each section's draft notice a unique ID.
-    box.id = draftId === (isEdit ? id : null)
-        ? "quality-draft-notice"
-        : "engineering-draft-notice";
+    box.id = `${section}-draft-notice`;
     form.before(box);
 
     const notice = showInlineAlert(box, `You have an unsaved draft from ${formatDateTime(draft.savedAt)}.`, "info");
@@ -735,50 +734,54 @@ const ENGINEERING_FIELDS = [
             return buildField(f);
         }));
 
-        engineeringSection.append(...ENGINEERING_FIELDS.map((f) => {
-            if (f.type === "choice") return buildChoicePair(f);
-            if (f.type === "select") return buildSearchablePicker(f);
-            return buildField(f);
-        }));
-
         initChoiceGroups(section);
-        initChoiceGroups(engineeringSection);
 
-        // Hide conditional Engineering fields until their conditions are met.
-        setFieldVisibility(form, "engDispositionSteps", false);
-        setFieldVisibility(form, "engOriginalRev", false);
-        setFieldVisibility(form, "engUpdatedRev", false);
-        setFieldVisibility(form, "engRevisionDate", false);
+        // The create page has no Engineering card
+        if (engineeringSection) {
+            engineeringSection.append(...ENGINEERING_FIELDS.map((f) => {
+                if (f.type === "choice") return buildChoicePair(f);
+                if (f.type === "select") return buildSearchablePicker(f);
+                return buildField(f);
+            }));
 
-        // Show disposition steps only for Repair or Rework.
-        engineeringSection.querySelectorAll('[data-name="engDisposition"] input[type="radio"]')
-            .forEach((radio) => {
-                radio.addEventListener("change", () => {
-                    const disposition = engineeringSection.querySelector(
-                        '[data-name="engDisposition"] input[type="radio"]:checked'
-                    )?.value;
+            initChoiceGroups(engineeringSection);
 
-                    const showSteps = disposition === "Repair" || disposition === "Rework";
+            // Hide conditional Engineering fields until their conditions are met.
+            setFieldVisibility(form, "engDispositionSteps", false);
+            setFieldVisibility(form, "engOriginalRev", false);
+            setFieldVisibility(form, "engUpdatedRev", false);
+            setFieldVisibility(form, "engRevisionDate", false);
 
-                    setFieldVisibility(form, "engDispositionSteps", showSteps);
+            // Show disposition steps only for Repair or Rework.
+            engineeringSection.querySelectorAll('[data-name="engDisposition"] input[type="radio"]')
+                .forEach((radio) => {
+                    radio.addEventListener("change", () => {
+                        const disposition = engineeringSection.querySelector(
+                            '[data-name="engDisposition"] input[type="radio"]:checked'
+                        )?.value;
+
+                        const showSteps = disposition === "Repair" || disposition === "Rework";
+
+                        setFieldVisibility(form, "engDispositionSteps", showSteps);
+                    });
                 });
-            });
 
-        // Show revision fields only when Drawing Update Required is Yes.
-        engineeringSection.querySelectorAll('[data-name="engDrawingUpdate"] input[type="radio"]')
-            .forEach((radio) => {
-                radio.addEventListener("change", () => {
-                    const drawingUpdate = engineeringSection.querySelector(
-                        '[data-name="engDrawingUpdate"] input[type="radio"]:checked'
-                    )?.value;
+            // Show revision fields only when Drawing Update Required is Yes.
+            engineeringSection.querySelectorAll('[data-name="engDrawingUpdate"] input[type="radio"]')
+                .forEach((radio) => {
+                    radio.addEventListener("change", () => {
+                        const drawingUpdate = engineeringSection.querySelector(
+                            '[data-name="engDrawingUpdate"] input[type="radio"]:checked'
+                        )?.value;
 
-                    const showRevisionFields = drawingUpdate === "true";
+                        const showRevisionFields = drawingUpdate === "true";
 
-                    setFieldVisibility(form, "engOriginalRev", showRevisionFields);
-                    setFieldVisibility(form, "engUpdatedRev", showRevisionFields);
-                    setFieldVisibility(form, "engRevisionDate", showRevisionFields);
+                        setFieldVisibility(form, "engOriginalRev", showRevisionFields);
+                        setFieldVisibility(form, "engUpdatedRev", showRevisionFields);
+                        setFieldVisibility(form, "engRevisionDate", showRevisionFields);
+                    });
                 });
-            });
+        }
 
         // Off until the lists (and on the edit page the saved NCR) are in the
         // form, so a half-loaded form is never sent
@@ -788,7 +791,7 @@ const ENGINEERING_FIELDS = [
         // Default to today on a new NCR. en-CA gives YYYY-MM-DD in local time
         // (toISOString would be tomorrow's date after 8 pm in Ontario).
         if (!isEdit) form.elements.ncrQualityDate.value = new Date().toLocaleDateString("en-CA");
-        if (!isEdit) form.elements.engDate.value = new Date().toLocaleDateString("en-CA");
+        if (!isEdit && form.elements.engDate) form.elements.engDate.value = new Date().toLocaleDateString("en-CA");
 
         // The pickers need the lookups before a saved NCR can be shown in them
         const [res, ncr] = await Promise.all([getLookups(), isEdit ? loadNcr(id) : null]);
@@ -815,14 +818,17 @@ const ENGINEERING_FIELDS = [
                 items: res.data.users,
                 getLabel: formatUserName,
                 getSearchText: formatUserName
-            }),
-            engEngineerUserId: setupSearchablePicker({
+            })
+        };
+
+        if (engineeringSection) {
+            pickers.engEngineerUserId = setupSearchablePicker({
                 field: engineeringSection.querySelector('[data-picker-name="engEngineerUserId"]'),
                 items: res.data.users.filter((user) => user.groups.includes("Engineering")),
                 getLabel: formatUserName,
                 getSearchText: formatUserName
-            })
-        };
+            });
+        }
 
         if (ncr) {
             fillForm(form, ncr, pickers);
@@ -856,9 +862,11 @@ const ENGINEERING_FIELDS = [
         if (isEdit && !ncr) return;
 
         const draftKey = isEdit ? id : null;
-        const engineeringDraftKey = isEdit ? `${id}:engineering` : "new:engineering";
+        const engineeringDraftKey = `${id}:engineering`;
         autosave = setupAutosave({
             form,
+            // Watch only Quality's fields, so typing in Engineering does not save the Quality draft
+            watch: section,
             id: draftKey,
             collect: () => serializeSection("quality"),
             // Only an existing NCR can be saved on the server; a new one stays in localStorage
@@ -870,75 +878,68 @@ const ENGINEERING_FIELDS = [
         });
         document.getElementById("save-draft-btn").addEventListener("click", autosave.saveNow);
 
-        const engineeringAutosave = setupAutosave({
-            form,
-            id: draftKey,
-            storageId: engineeringDraftKey,
-            watch: engineeringSection,
-            collect: () => serializeSection("engineering"),
-            saveRemote: isEdit
-                ? (data) => saveSectionDraft(id, "engineering", data)
-                : null,
-            onStatus: (status) => {
-                const line = engineeringCard.querySelector(".stage-card__status");
-                if (status === SAVE_STATUS.DRAFT_SAVED) {
-                    showSaveStatus(line, SAVE_STATUS.DRAFT_SAVED);
-                } else {
-                    showSaveStatus(line, status);
+        // The Engineering card only exists on the edit page
+        if (isEdit && engineeringSection && engineeringCard) {
+            const engineeringAutosave = setupAutosave({
+                form,
+                id: draftKey,
+                storageId: engineeringDraftKey,
+                watch: engineeringSection,
+                collect: () => serializeSection("engineering"),
+                // The server copy is the saved one, so the local copy is dropped once it is stored
+                clearLocalOnRemote: true,
+                saveRemote: (data) => saveSectionDraft(id, "engineering", data),
+                onStatus: (status) => {
+                    showSaveStatus(engineeringCard.querySelector(".stage-card__status"), status);
                 }
-            }
-        });
+            });
 
-        document.getElementById("engineering-save-draft-btn")
-            .addEventListener("click", engineeringAutosave.saveNow);
+            document.getElementById("engineering-save-draft-btn")
+                .addEventListener("click", engineeringAutosave.saveNow);
 
+            // Handle the Engineering Complete button separately from the Quality form submit.
+            const engineeringSubmitButton = document.getElementById("engineering-submit-btn");
 
-        // Handle the Engineering Complete button separately from the Quality form submit.
-        const engineeringSubmitButton = document.getElementById("engineering-submit-btn");
+            engineeringSubmitButton.addEventListener("click", async () => {
+                // Collect only Engineering fields so Quality data is not submitted again.
+                const data = serializeSection("engineering");
 
-        engineeringSubmitButton.addEventListener("click", async () => {
-            // Collect only Engineering fields so Quality data is not submitted again.
-            const data = serializeSection("engineering");
+                // Check the required Engineering fields before sending anything to the server.
+                const errors = validateSection("engineering", data);
 
-            // Check the required Engineering fields before sending anything to the server.
-            const errors = validateSection("engineering", data);
-
-            if (Object.keys(errors).length) {
-                showErrors(form, errors);
-                showToast("Could not complete Engineering. Check the messages on the form", "error");
-                return;
-            }
-
-            // Prevent another submission while the server is processing this one.
-            engineeringSubmitButton.disabled = true;
-
-            try {
-                const res = await submitSection(id, "engineering", data);
-
-                if (res.ok) {
-                    // Remove the saved Engineering draft after successful submission.
-                    engineeringAutosave.clear();
-
-                    // Remove any previous validation messages.
-                    clearErrors(form);
-
-                    // Open the NCR Details page after Engineering is completed.
-                    window.location.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}&engineeringSubmitted=1`;
-                } else {
-                    // Keep the user's entered values and show the server's validation errors.
-                    showErrors(form, res.errors ?? {});
+                if (Object.keys(errors).length) {
+                    showErrors(form, errors);
                     showToast("Could not complete Engineering. Check the messages on the form", "error");
+                    return;
                 }
-            } catch (error) {
-                // Show a friendly message if the request itself fails.
-                showErrors(form, { network: "The Engineering submission could not be completed. Please try again." });
-                showToast("Could not complete Engineering", "error");
-            } finally {
-                // Re-enable the button if the user remains on this page.
-                engineeringSubmitButton.disabled = false;
-            }
-        });
 
+                // Disabled while the request is out so a double click cannot submit twice
+                engineeringSubmitButton.disabled = true;
+                let submitted = false;
+
+                try {
+                    const res = await submitSection(id, "engineering", data);
+
+                    if (res.ok) {
+                        submitted = true;
+                        // Remove the saved Engineering draft after successful submission.
+                        engineeringAutosave.clear();
+                        clearErrors(form);
+
+                        // Open the NCR Details page after Engineering is completed.
+                        window.location.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}&engineeringSubmitted=1`;
+                    } else {
+                        // Bad values from the server, or { network: ... } when it is off.
+                        // Nothing on the form is cleared, so what was typed is kept.
+                        showErrors(form, res.errors ?? {});
+                        showToast("Could not complete Engineering. Check the messages on the form", "error");
+                    }
+                } finally {
+                    // After a success it stays off while the details page loads
+                    if (!submitted) engineeringSubmitButton.disabled = false;
+                }
+            });
+        }
 
         // A draft older than the saved NCR was already overtaken by a later save
         const draft = readDraft(draftKey);
@@ -956,30 +957,18 @@ const ENGINEERING_FIELDS = [
         }
 
 
-        // Check whether an Engineering draft exists separately from the Quality draft.
-        // Engineering uses its own storage key so the two sections never overwrite each other.
-        const engineeringDraft = readDraft(engineeringDraftKey);
-
-        // If this is a new NCR being restored through the Continue Draft link,
-        // restore the Engineering fields without asking the user again.
-        if (
-            engineeringDraft &&
-            !isEdit &&
-            isDraftRestore(window.location.search)
-        ) {
-            fillEngineeringDraft(form, engineeringDraft.data, pickers);
-
-            // Otherwise, let the user decide whether to restore or discard the local draft.
-            // We do not compare against ncrUpdatedAt because that timestamp includes Quality changes too.
-        } else if (engineeringDraft) {
+        // Engineering has its own local draft, so the two sections never overwrite each other.
+        // It is not compared with ncrUpdatedAt, which also moves when Quality is saved.
+        const engineeringDraft = isEdit && engineeringSection ? readDraft(engineeringDraftKey) : null;
+        if (engineeringDraft) {
             showDraftNotice(
                 engineeringSection,
                 engineeringDraft,
-                () => fillEngineeringDraft(form, engineeringDraft.data, pickers),
-                engineeringDraftKey
+                () => fillEngineeringDraft(form, engineeringDraft.data, pickers, ncr?.engineering?.engineerUser),
+                engineeringDraftKey,
+                "engineering"
             );
         }
-
 
         form.addEventListener("submit", (e) => {
             e.preventDefault();
@@ -1062,6 +1051,9 @@ function fillForm(form, ncr, pickers) {
         }
     }
 
+    // The create page has no Engineering card
+    if (!pickers.engEngineerUserId) return;
+
     // Load Engineering fields from the nested engineering record
     const engineering = ncr.engineering ?? {};
 
@@ -1101,7 +1093,7 @@ function fillForm(form, ncr, pickers) {
 
 // Restore only Engineering fields from a saved local draft.
 // This keeps the existing Quality information unchanged.
-function fillEngineeringDraft(form, draft, pickers) {
+function fillEngineeringDraft(form, draft, pickers, savedEngineer = null) {
     for (const field of ENGINEERING_FIELDS) {
 
         // Restore the selected option for Engineering choice groups.
@@ -1121,10 +1113,9 @@ function fillEngineeringDraft(form, draft, pickers) {
 
             // Restore the selected Engineer in the searchable picker.
         } else if (field.type === "select") {
-            pickers[field.name].setValue(
-                draft[field.name],
-                null
-            );
+            // The saved engineer labels the pick when they are not in the list (made inactive)
+            const label = savedEngineer?.Id === draft[field.name] ? savedEngineer : null;
+            pickers[field.name].setValue(draft[field.name], label);
 
             // Restore dates using the YYYY-MM-DD format expected by date inputs.
         } else if (field.type === "date") {
