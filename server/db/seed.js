@@ -174,7 +174,6 @@ const ncrs = [
         events: [
             { age: 6, user: "sam.lee@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 5, user: "sam.lee@example.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 3, user: "priya.shah@example.com", action: "Updated", to: "Engineering" },
         ],
     },
     {
@@ -195,10 +194,26 @@ const ncrs = [
         events: [
             { age: 2, user: "sam.lee@example.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 1, user: "sam.lee@example.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 0, user: "priya.shah@example.com", action: "Updated", to: "Engineering" },
         ],
     },
 ];
+
+// == ENGINEERING SECTIONS, keyed by NCR number. Worked out from each NCR's history:
+// == "Section completed" out of Engineering (or Closed straight from it) = a finished section that passes the submit rules
+// == (steps for Repair/Rework, Updated Rev. when the drawing changes). An NCR still at Engineering only has a saved draft.
+// == 2026-008 does not need Engineering, and 2026-010 and 2026-012 are waiting at Engineering with nothing started, so those have no row. daysAgo is when the engineer signed it.
+const ENGINEER = "priya.shah@example.com";
+const engineering = {
+    "2026-001": { draft: true, disposition: "Rework", steps: "Re-drill the mounting holes to the drawing position and ream to size.", daysAgo: 18 },
+    "2026-002": { disposition: "Repair", steps: "Grind out the incomplete weld, re-weld the lower return flange and inspect with dye penetrant.", customerNotify: 0, drawingUpdate: 0, originalRev: "C", daysAgo: 16 },
+    "2026-003": { disposition: "Rework", steps: "Re-machine the keyway to the drawing width and depth, then check the fit with a gauge key.", customerNotify: 0, drawingUpdate: 1, originalRev: "B", updatedRev: "C", revisionDate: 15, daysAgo: 15 },
+    "2026-004": { disposition: "Use As Is", customerNotify: 0, drawingUpdate: 0, originalRev: "A", daysAgo: 14 },
+    "2026-005": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 0, originalRev: "D", daysAgo: 12 },
+    "2026-006": { draft: true, disposition: "Rework", steps: "Fit and weld the missing stiffener plate to the drawing.", daysAgo: 11 },
+    "2026-007": { disposition: "Repair", steps: "Press the panels flat in the fixture and re-check flatness at the mating edge.", customerNotify: 0, drawingUpdate: 1, originalRev: "B", updatedRev: "C", revisionDate: 9, daysAgo: 9 },
+    "2026-009": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 1, originalRev: "E", updatedRev: "F", revisionDate: 5, daysAgo: 5 },
+    "2026-011": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 0, originalRev: "A", daysAgo: 2 },
+};
 
 // == HELPER FUNCTIONS == //
 
@@ -322,6 +337,30 @@ export async function seedDatabase() {
                 await userId(lastEvent.user),
             ]);
             idsByNumber.set(ncr.number, ncrId);
+
+            // == Engineering section. A draft keeps only the fields the engineer had filled in, a finished one fills them all.
+            const eng = engineering[ncr.number];
+            if (eng) {
+                const done = !eng.draft;
+                const signed = dateDaysAgo(eng.daysAgo, 15, 0).slice(0, 10);
+                await run(`
+                    INSERT INTO ncr_engineering (
+                        engNCRId, engDisposition, engDispositionSteps, engCustomerNotify, engDrawingUpdate,
+                        engOriginalRev, engUpdatedRev, engRevisionDate, engEngineerUserId, engDate
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                `, [
+                    ncrId,
+                    eng.disposition ?? null,
+                    eng.steps ?? null,
+                    eng.customerNotify ?? null,
+                    eng.drawingUpdate ?? null,
+                    eng.originalRev ?? null,
+                    eng.updatedRev ?? null,
+                    eng.revisionDate != null ? dateDaysAgo(eng.revisionDate).slice(0, 10) : null,
+                    done ? await userId(ENGINEER) : null,
+                    done ? signed : null,
+                ]);
+            }
 
             for (const event of events) {
                 await run(`
