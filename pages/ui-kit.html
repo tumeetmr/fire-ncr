@@ -12,7 +12,11 @@
     <link rel="stylesheet" href="../css/print.css" media="print">
     <script type="module" src="../js/app.js"></script>
     <script type="module" src="../js/pages/ui-kit.js"></script>
+<<<<<<< HEAD
     <script type="module" src="../js/pages/report-preview.js"></script>
+=======
+    <script type="module" src="../js/pages/attachments-demo.js"></script>
+>>>>>>> origin
 </head>
 <body>
     <main id="main" class="kit">
@@ -1940,6 +1944,39 @@
                             </div>
                         </header>
                     </div>
+
+                    <h4>Notification panel states</h4>
+                    <p>The panel is anchored to the bell, lists unread notices newest first, and uses the same focus trap as the drawer. Selecting a notice marks it read before opening its NCR.</p>
+                    <div class="kit-panel kit-demo notification-panel-examples">
+                        <div>
+                            <h5>Empty</h5>
+                            <section class="notification-panel" aria-label="Empty notifications example">
+                                <header class="notification-panel__header"><h2 class="notification-panel__title">Notifications</h2><span class="chip">0 new</span></header>
+                                <div><p class="notification-panel__message">Nothing waiting for Engineering.</p></div>
+                            </section>
+                        </div>
+                        <div>
+                            <h5>Some</h5>
+                            <section class="notification-panel" aria-label="Some notifications example">
+                                <header class="notification-panel__header"><h2 class="notification-panel__title">Notifications</h2><span class="chip chip--blue">2 new</span></header>
+                                <ul class="notification-panel__list" aria-label="Unread notifications">
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=12"><span class="notification-panel__text">NCR 2026-012 is ready for Engineering</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-012</span><time class="notification-panel__time">5 minutes ago</time></span></a></li>
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=19"><span class="notification-panel__text">NCR 2026-019 is ready for Purchasing</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-019</span><time class="notification-panel__time">Yesterday</time></span></a></li>
+                                </ul>
+                            </section>
+                        </div>
+                        <div>
+                            <h5>Many</h5>
+                            <section class="notification-panel" aria-label="Many notifications example">
+                                <header class="notification-panel__header"><h2 class="notification-panel__title">Notifications</h2><span class="chip chip--blue">9+ new</span></header>
+                                <ul class="notification-panel__list" aria-label="Unread notifications">
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=31"><span class="notification-panel__text">NCR 2026-031 is ready for Engineering</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-031</span><time class="notification-panel__time">Just now</time></span></a></li>
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=30"><span class="notification-panel__text">NCR 2026-030 is ready for Purchasing</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-030</span><time class="notification-panel__time">1 hour ago</time></span></a></li>
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=29"><span class="notification-panel__text">NCR 2026-029 is ready for Engineering</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-029</span><time class="notification-panel__time">3 hours ago</time></span></a></li>
+                                </ul>
+                            </section>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-037-side-navigation-drawer" class="kit-component" aria-labelledby="c-037-side-navigation-drawer-title">
@@ -2726,7 +2763,37 @@ closeModal();</code></pre>
 
                 <section id="c-057-file-upload" class="kit-component" aria-labelledby="c-057-file-upload-title">
                     <h3 id="c-057-file-upload-title">File upload <span class="kit-id mono">C-057</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/378">UI14 #378</a> adds: progress, retry, type/size validation.</p>
+                    <p>Choose files with the visible label or drag them into the zone. Files are checked before the fake upload starts; cancel, retry and remove actions are available on each row. To preview the failed state, choose a file whose name contains <code>fail</code>.</p>
+                    <div class="kit-demo">
+                        <section class="attachments-panel" data-attachments-panel aria-labelledby="kit-attachments-title">
+                            <div class="attachments-panel__header">
+                                <h4 id="kit-attachments-title">Files and attachments</h4>
+                                <p class="attachments-panel__count" aria-live="polite"></p>
+                            </div>
+                            <div class="upload-zone">
+                                <svg class="icon icon--lg upload-zone__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-upload"></use></svg>
+                                <strong>Upload evidence or supporting files</strong>
+                                <span class="upload-zone__hint">PDF, JPG, PNG, WEBP or MP4 up to 25 MB</span>
+                                <label class="upload-zone__label" for="kit-file-input">Choose files</label>
+                                <input class="upload-zone__input" id="kit-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4" multiple>
+                                <form class="upload-zone__link-form">
+                                    <label class="sr-only" for="kit-video-link">External video link</label>
+                                    <input class="input upload-zone__link-input" id="kit-video-link" type="url" placeholder="Paste a YouTube or Vimeo link">
+                                    <button class="btn btn--secondary" type="submit">Add video link</button>
+                                </form>
+                                <p class="upload-zone__error" role="alert" hidden></p>
+                            </div>
+                            <fieldset class="attachments-panel__filters">
+                                <legend class="sr-only">Filter attachments</legend>
+                                <button class="attachments-panel__filter" type="button" data-filter="all" aria-pressed="true">All</button>
+                                <button class="attachments-panel__filter" type="button" data-filter="images" aria-pressed="false">Images</button>
+                                <button class="attachments-panel__filter" type="button" data-filter="documents" aria-pressed="false">Documents</button>
+                                <button class="attachments-panel__filter" type="button" data-filter="videos" aria-pressed="false">Videos</button>
+                            </fieldset>
+                            <p class="attachments-panel__notice" role="alert" hidden></p>
+                            <div class="attachments-panel__list" aria-live="polite"></div>
+                        </section>
+                    </div>
                 </section>
 
                 <section id="c-058-duplicate-sap-number-check" class="kit-component" aria-labelledby="c-058-duplicate-sap-number-check-title">

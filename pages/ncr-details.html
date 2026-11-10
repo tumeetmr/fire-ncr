@@ -79,7 +79,34 @@
                 </div>
 
                 <div class="tabs__panel" role="tabpanel" id="panel-files" aria-labelledby="tab-files" tabindex="0" hidden>
-                    <p class="ncr-shell__placeholder">Files and attachments come in a later version.</p>
+                    <section class="attachments-panel" data-attachments-panel aria-labelledby="attachments-title">
+                        <div class="attachments-panel__header">
+                            <h2 id="attachments-title">Files and attachments</h2>
+                            <p class="attachments-panel__count" aria-live="polite"></p>
+                        </div>
+                        <div class="upload-zone">
+                            <svg class="icon icon--lg upload-zone__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-upload"></use></svg>
+                            <strong>Upload evidence or supporting files</strong>
+                            <span class="upload-zone__hint">PDF, JPG, PNG, WEBP or MP4 up to 25 MB</span>
+                            <label class="upload-zone__label" for="ncr-file-input">Choose files</label>
+                            <input class="upload-zone__input" id="ncr-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4" multiple>
+                            <form class="upload-zone__link-form">
+                                <label class="sr-only" for="ncr-video-link">External video link</label>
+                                <input class="input upload-zone__link-input" id="ncr-video-link" type="url" placeholder="Paste a YouTube or Vimeo link">
+                                <button class="btn btn--secondary" type="submit">Add video link</button>
+                            </form>
+                            <p class="upload-zone__error" role="alert" hidden></p>
+                        </div>
+                        <fieldset class="attachments-panel__filters">
+                            <legend class="sr-only">Filter attachments</legend>
+                            <button class="attachments-panel__filter" type="button" data-filter="all" aria-pressed="true">All</button>
+                            <button class="attachments-panel__filter" type="button" data-filter="images" aria-pressed="false">Images</button>
+                            <button class="attachments-panel__filter" type="button" data-filter="documents" aria-pressed="false">Documents</button>
+                            <button class="attachments-panel__filter" type="button" data-filter="videos" aria-pressed="false">Videos</button>
+                        </fieldset>
+                        <p class="attachments-panel__notice" role="alert" hidden></p>
+                        <div class="attachments-panel__list" aria-live="polite"></div>
+                    </section>
                 </div>
 
                 <div class="tabs__panel" role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" tabindex="0" hidden>
