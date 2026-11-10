@@ -6,6 +6,7 @@ import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js
 import { setStageCardState } from "../components/stage-card.js";
 import { showRecentActivity } from "../components/rail-activity.js";
 import { initTabs } from "../components/tabs.js";
+import { initAttachmentsPanel } from "../components/attachments-panel.js";
 
 // Get the NCR ID from the URL (example: ncr-details.html?id=5)
 const params = new URLSearchParams(window.location.search);
@@ -240,4 +241,5 @@ async function loadNcr() {
 
 // Start loading the NCR when this JavaScript file runs
 initTabs();
+initAttachmentsPanel(document.querySelector("[data-attachments-panel]"));
 loadNcr();
