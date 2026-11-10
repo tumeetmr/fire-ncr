@@ -2,6 +2,7 @@ import { listNcrs, getLookups } from "../services/ncr-service.js";
 import { formatDate } from "../utils/formatters.js";
 import { initSegmented, setFilterCount } from "../components/segmented.js";
 import { initSearch } from "../components/search.js";
+import { getCurrentUser } from "../services/auth-service.js";
 import { createTableControls } from "../components/table-controls.js";
 import { buildNcrRow, stageInfo, STAGE_ORDER } from "../components/ncr-log-row.js";
 
@@ -107,7 +108,7 @@ function updateCounts(ncrs) {
 
     // Update Engineering statistic if the element exists
     const engineeringCount = ncrs.filter(QUEUES.engineering).length;
-    const stat = document.getElementById("engineeringStat");
+    const stat = document.querySelector("#engineering-stat-value");
 
     if (stat) {
         stat.textContent = engineeringCount;
@@ -248,21 +249,6 @@ let startQueue = "mine";
 const incomingSearch =
     new URLSearchParams(window.location.search)
         .get("search")?.trim() ?? "";
-
-// Get the signed-in user
-async function getCurrentUser() {
-    try {
-        const response = await fetch("/api/auth/me");
-
-        if (!response.ok) return null;
-
-        return await response.json();
-
-    } catch (error) {
-        console.error("Could not retrieve current user:", error);
-        return null;
-    }
-}
 
 // Check whether the user belongs to Engineering
 async function isEngineeringUser() {
