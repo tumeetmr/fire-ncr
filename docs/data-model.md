@@ -231,7 +231,7 @@ turnaround time). (The issue calls this `ncr_history`.)
 | Id | int | Yes | PK, auto-increment. |
 | hstNCRId | int | Yes | FK → `NCR.Id`. |
 | hstUserId | int | Yes | FK → `User.Id`. Who did it. |
-| hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Section completed`, `Sent back`, `Closed`. |
+| hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Section completed`, `Sent back`, `Closed`, `Attachment added`, `Attachment removed`. |
 | hstFromStage | enum `ncr_stage` | No | Stage before the action. Only filled when the NCR moved to another group. |
 | hstToStage | enum `ncr_stage` | No | Stage after the action. |
 | hstFromStatus | enum `ncr_status` | No | Status before the action. Only filled when the status changed. |
@@ -326,16 +326,17 @@ At most one row per NCR.
 
 ## Attachment
 
-**Built in:** Prototype 3 (UI only so far, see #378). Pictures, video links and
-documents for an NCR. Many per NCR.
+**Built in:** Prototype 3. The upload API is built (see *Attachments* in
+api-contract.md); the UI is #378. Pictures, video links and documents for an
+NCR. Many per NCR.
 
 | Column | Type | Required? | Notes |
 |---|---|---|---|
 | Id | int | Yes | PK, auto-increment. |
 | attNCRId | int | Yes | FK → `NCR.Id`. |
 | attType | enum `attachment_type` | Yes | `Picture`, `Video Link` or `Document`. |
-| attFileName | varchar(255) | No | Original file name. Empty for a video link. |
-| attLocation | varchar(500) | Yes | Where the file is stored, or the video URL. |
+| attFileName | varchar(255) | No | Original file name, for showing only. Never used as the storage path. Empty for a video link. |
+| attLocation | varchar(500) | Yes | The Vercel Blob URL (path made by the server: `ncr-<NCR Id>/<random>.<ext>`), or the video URL. |
 | attDescription | varchar(255) | No | |
 | attUploadedByUserId | int | Yes | FK → `User.Id`. |
 | attUploadedDate | datetime | Yes | Set by the server. |

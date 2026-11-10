@@ -29,6 +29,7 @@ const CAMEL_NAMES = [
 	"engNCRId", "engDisposition", "engDispositionSteps", "engCustomerNotify", "engDrawingUpdate", "engOriginalRev",
 	"engUpdatedRev", "engRevisionDate", "engEngineerUserId", "engDate",
 	"hstNCRId", "hstUserId", "hstAction", "hstFromStage", "hstToStage", "hstFromStatus", "hstToStatus", "hstTimestamp",
+	"attNCRId", "attType", "attFileName", "attLocation", "attDescription", "attUploadedByUserId", "attUploadedDate",
 	// aliases used in the repo queries
 	"ncrStage", "ncrClosedAt", "supId", "prodId", "usrId", "repId", "repNumber", "userId",
 ];
