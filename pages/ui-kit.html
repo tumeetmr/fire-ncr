@@ -1938,6 +1938,39 @@
                             </div>
                         </header>
                     </div>
+
+                    <h4>Notification panel states</h4>
+                    <p>The panel is anchored to the bell, lists unread notices newest first, and uses the same focus trap as the drawer. Selecting a notice marks it read before opening its NCR.</p>
+                    <div class="kit-panel kit-demo notification-panel-examples">
+                        <div>
+                            <h5>Empty</h5>
+                            <section class="notification-panel" aria-label="Empty notifications example">
+                                <header class="notification-panel__header"><h2 class="notification-panel__title">Notifications</h2><span class="chip">0 new</span></header>
+                                <div><p class="notification-panel__message">Nothing waiting for Engineering.</p></div>
+                            </section>
+                        </div>
+                        <div>
+                            <h5>Some</h5>
+                            <section class="notification-panel" aria-label="Some notifications example">
+                                <header class="notification-panel__header"><h2 class="notification-panel__title">Notifications</h2><span class="chip chip--blue">2 new</span></header>
+                                <ul class="notification-panel__list" aria-label="Unread notifications">
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=12"><span class="notification-panel__text">NCR 2026-012 is ready for Engineering</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-012</span><time class="notification-panel__time">5 minutes ago</time></span></a></li>
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=19"><span class="notification-panel__text">NCR 2026-019 is ready for Purchasing</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-019</span><time class="notification-panel__time">Yesterday</time></span></a></li>
+                                </ul>
+                            </section>
+                        </div>
+                        <div>
+                            <h5>Many</h5>
+                            <section class="notification-panel" aria-label="Many notifications example">
+                                <header class="notification-panel__header"><h2 class="notification-panel__title">Notifications</h2><span class="chip chip--blue">9+ new</span></header>
+                                <ul class="notification-panel__list" aria-label="Unread notifications">
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=31"><span class="notification-panel__text">NCR 2026-031 is ready for Engineering</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-031</span><time class="notification-panel__time">Just now</time></span></a></li>
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=30"><span class="notification-panel__text">NCR 2026-030 is ready for Purchasing</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-030</span><time class="notification-panel__time">1 hour ago</time></span></a></li>
+                                    <li class="notification-panel__item"><a class="notification-panel__link" href="/pages/ncr-details.html?id=29"><span class="notification-panel__text">NCR 2026-029 is ready for Engineering</span><span class="notification-panel__meta"><span class="notification-panel__ncr">2026-029</span><time class="notification-panel__time">3 hours ago</time></span></a></li>
+                                </ul>
+                            </section>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="c-037-side-navigation-drawer" class="kit-component" aria-labelledby="c-037-side-navigation-drawer-title">
