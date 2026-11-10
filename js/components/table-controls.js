@@ -21,6 +21,7 @@
    table.showState("error")  show a message instead of rows
    table.setSort(key, dir)   sort from somewhere else (the phone's "Sort by")
    table.getFiltered()       rows that match the filters, in sort order
+   table.getFilters()       the filters set so far (for messages that depend on them)
    table.getSort()           { key, dir }
 
    A sortable header is <th><button data-sort="name"> and the <th> gets
@@ -144,6 +145,7 @@ export function createTableControls({ table, pager, pageSize = 10, columns, sort
             draw();
         },
         getFiltered,
+        getFilters: () => ({ ...filters }),
         getSort: () => ({ ...current })
     };
 }

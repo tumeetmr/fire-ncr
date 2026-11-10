@@ -6,6 +6,11 @@ import { formatDate, stageLabel } from "../utils/formatters.js";
 
 export const STAGE_ORDER = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
 
+// The values of displayStatus the server sends (server/lib/workflow.js), in the order the Status column sorts
+export const DISPLAY_STATUSES = ["Draft", "With Quality", "With Engineering", "With Operations", "With Purchasing", "Awaiting Quality close-out", "Closed"];
+
+const STATUS_CHIP_COLOUR = { Draft: "amber", "Awaiting Quality close-out": "amber", Closed: "green" };
+
 function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -44,20 +49,19 @@ export function stageBar(ncr) {
     return list;
 }
 
-// "Your turn" when the NCR waits on the current user's stage, otherwise who has it
+// One chip with the displayStatus in words (never colour alone), then "Your turn" when it waits on the
+// current user's stage. A draft in the list is always the user's own (GET /api/ncrs?draft=mine).
 export function statusChips(ncr, myStage) {
-    if (ncr.ncrStatus === "Closed") return [el("span", "chip chip--green", "Closed")];
-
-    const chips = [];
-    if (ncr.ncrStage === "Quality Close-out") chips.push(el("span", "chip chip--amber", "Awaiting sign-off"));
-    if (ncr.ncrStage === myStage) chips.push(el("span", "chip chip--blue", "Your turn"));
-    else if (!chips.length) chips.push(el("span", "chip chip--grey", `With ${stageLabel(ncr.ncrStage)}`));
+    const chips = [el("span", `chip chip--${STATUS_CHIP_COLOUR[ncr.displayStatus] ?? "grey"}`, ncr.displayStatus)];
+    if (ncr.displayStatus === "Draft") chips.push(el("span", "cell-main__detail", "Your draft"));
+    else if (ncr.displayStatus !== "Closed" && ncr.ncrStage === myStage) chips.push(el("span", "chip chip--blue", "Your turn"));
     return chips;
 }
 
 export function buildNcrRow(ncr, { myStage } = {}) {
     const row = document.createElement("tr");
-    const detailsUrl = `/pages/ncr-details.html?id=${ncr.Id}`;
+    // A draft opens on the edit page, where Quality carries on filling it in
+    const detailsUrl = `/pages/${ncr.ncrIsDraft ? "ncr-edit" : "ncr-details"}.html?id=${ncr.Id}`;
 
     const idCell = el("div", "cell-id");
     const link = el("a", "link-id", ncr.ncrNumber);
@@ -72,32 +76,35 @@ export function buildNcrRow(ncr, { myStage } = {}) {
     }
     row.append(cell("NCR no.", idCell));
 
-    // supplier is null for a WIP NCR
+    // supplier is null for a WIP NCR. A draft can have no supplier, item or defect yet.
+    const noSupplier = ncr.ncrIsDraft && ncr.ncrProcessType !== "WIP (Production Order)" ? "No supplier yet" : "WIP (Production Order)";
     const main = el("div", "cell-main");
     main.append(
-        el("strong", "cell-main__title", ncr.supplier?.supName ?? "WIP (Production Order)"),
-        el("span", "cell-main__detail", `${ncr.product.prodDescription} · SAP ${ncr.product.prodSAPNumber}`)
+        el("strong", "cell-main__title", ncr.supplier?.supName ?? noSupplier),
+        el("span", "cell-main__detail", ncr.product ? `${ncr.product.prodDescription} · SAP ${ncr.product.prodSAPNumber}` : "No item yet")
     );
     row.append(cell("Supplier / item", main));
 
     const defect = el("div", "cell-text");
-    defect.append(`${ncr.ncrQuantityDefective} of ${ncr.ncrQuantityReceived}`, document.createElement("br"), ncr.ncrDefectDescription);
+    const counts = ncr.ncrQuantityDefective != null && ncr.ncrQuantityReceived != null
+        ? `${ncr.ncrQuantityDefective} of ${ncr.ncrQuantityReceived}` : null;
+    defect.append(...(counts ? [counts, document.createElement("br")] : []), ncr.ncrDefectDescription ?? "No description yet");
     row.append(cell("Defect", defect));
 
-    const stage = el("div", "cell-stage");
-    stage.append(stageBar(ncr), el("span", "cell-stage__label", stageInfo(ncr).label));
-    row.append(cell("Stage", stage));
-
+    // One Status cell: the chip, then the five-step bar (a draft has not started the workflow, so no bar)
+    const status = el("div", "cell-stage");
     const chips = el("div", "cell-chips");
     chips.append(...statusChips(ncr, myStage));
-    row.append(cell("Status", chips));
+    status.append(chips);
+    if (ncr.displayStatus !== "Draft") status.append(stageBar(ncr));
+    row.append(cell("Status", status));
 
     row.append(cell("Created", el("div", "cell-date", formatDate(ncr.ncrQualityDate))));
 
     const actions = el("div", "cell-actions");
     const open = el("a", "cell-open");
     open.href = detailsUrl;
-    open.append("Open ", el("span", null, "→"), el("span", "sr-only", ` NCR ${ncr.ncrNumber}`));
+    open.append(ncr.ncrIsDraft ? "Continue " : "Open ", el("span", null, "→"), el("span", "sr-only", ` NCR ${ncr.ncrNumber}`));
     open.children[0].setAttribute("aria-hidden", "true");
     actions.append(open);
     row.append(cell("", actions));

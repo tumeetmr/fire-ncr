@@ -26,3 +26,23 @@ export function nextStage(current, ncr) {
   }
   return next ?? null;
 }
+
+// The one label every page shows for an NCR's Status. It is worked out, never stored:
+// "Draft" is not a third status (the client rule is Active / Closed only).
+// What each Active stage is called. Operations and Procurement keep the stage name.
+export const STAGE_DISPLAY_STATUS = {
+  Quality: "With Quality",
+  Engineering: "With Engineering",
+  Operations: "With Operations",
+  Procurement: "With Purchasing",
+  "Quality Close-out": "Awaiting Quality close-out",
+};
+
+export const DISPLAY_STATUSES = ["Draft", ...Object.values(STAGE_DISPLAY_STATUS), "Closed"];
+
+// ncr needs ncrIsDraft (1 / 0), ncrStatus and ncrStage. Closed wins, then Draft, then the stage.
+export function displayStatus(ncr) {
+  if (ncr.ncrStatus === "Closed") return "Closed";
+  if (ncr.ncrIsDraft) return "Draft";
+  return STAGE_DISPLAY_STATUS[ncr.ncrStage] ?? STAGE_DISPLAY_STATUS.Quality;
+}

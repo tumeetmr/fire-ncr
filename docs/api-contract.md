@@ -92,6 +92,24 @@ column in the database**. The server works it out from the newest
 `NCRHistory` row (`hstToStage`) and adds it to every NCR it sends you. You can
 read it and filter by it, but you cannot send it.
 
+### Display status
+
+`displayStatus` is the one label to show as an NCR's **Status**. The server works
+it out (it is not a column, and you cannot send it). It is in every item of
+`GET /api/ncrs` and in `GET /api/ncrs/:id`. `ncrStatus` and `ncrStage` stay as
+they are. "Draft" is only a label, **not** a third status: the only statuses
+are still `Active` and `Closed`.
+
+| `displayStatus` | When |
+|---|---|
+| `Closed` | `ncrStatus` is `Closed`. |
+| `Draft` | `ncrIsDraft` is `1` (checked after Closed). |
+| `With Quality` | Active, stage `Quality`. |
+| `With Engineering` | Active, stage `Engineering`. |
+| `With Operations` | Active, stage `Operations`. |
+| `With Purchasing` | Active, stage `Procurement`. |
+| `Awaiting Quality close-out` | Active, stage `Quality Close-out`. |
+
 ### Sections
 
 The `:section` in the section addresses is one of these words:
@@ -116,7 +134,7 @@ it.
 | Page | File | Endpoints it calls | Owner |
 |---|---|---|---|
 | Dashboard | `index.html` | `GET /api/stats`, `GET /api/ncrs?limit=5` | |
-| NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/lookups` (for the filter dropdowns) | |
+| NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/ncrs?draft=mine` (the user's drafts, for My drafts), `GET /api/lookups` (for the filter dropdowns) | |
 | Create NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
 | NCR details | `pages/ncr-details.html` | `GET /api/ncrs/:id` | |
 | Edit NCR | `pages/ncr-edit.html` | `GET /api/ncrs/:id`, `GET /api/lookups`, `PATCH /api/ncrs/:id/sections/:section`, `POST /api/ncrs/:id/sections/:section/submit` | |
@@ -155,6 +173,7 @@ out any filter you do not need. Filters combine with AND.
 |---|---|---|
 | `status` | `?status=Closed` | `Active` or `Closed`. |
 | `stage` | `?stage=Engineering` | Only NCRs at this stage. |
+| `displayStatus` | `?displayStatus=With%20Engineering` | Only NCRs with this display status (the values are in *Display status* above). `Draft` also means `draft=mine`. |
 | `search` | `?search=acme` | Matches any part of the NCR number, supplier name, product SAP number, product description, PO / Prod. No. or Sales Order No. Upper and lower case are treated the same. |
 | `supplierId` | `?supplierId=3` | Only NCRs for this supplier (`Supplier.Id`). |
 | `processType` | `?processType=WIP%20(Production%20Order)` | `Supplier or Rec-Insp` or `WIP (Production Order)`. |
@@ -186,6 +205,7 @@ not the full NCR. An empty result is `[]`, not an error.
       "ncrNumber": "2026-012",
       "ncrStatus": "Active",
       "ncrStage": "Engineering",
+      "displayStatus": "With Engineering",
       "ncrProcessType": "Supplier or Rec-Insp",
       "supplier": { "Id": 3, "supName": "Acme Steel" },
       "product": { "Id": 7, "prodSAPNumber": "004512", "prodDescription": "Vibrating screen side plate" },
@@ -217,7 +237,7 @@ it is still active.
 
 ### Errors
 
-`400` if a filter has a bad value, for example `?status=Open` or
+`400` if a filter has a bad value, for example `?status=Open`, `?displayStatus=Done` or
 `?from=yesterday`:
 
 ```json
@@ -247,6 +267,7 @@ Nothing. Put the NCR's `Id` in the address. Example: `GET /api/ncrs/12`.
     "ncrNumber": "2026-012",
     "ncrStatus": "Active",
     "ncrStage": "Engineering",
+    "displayStatus": "With Engineering",
     "ncrProcessType": "Supplier or Rec-Insp",
     "ncrSupplierId": 3,
     "supplier": { "Id": 3, "supName": "Acme Steel" },

@@ -7,7 +7,7 @@ import { createPagination } from "../components/pagination.js";
 import { initModals, closeModal } from "../components/modal.js";
 import { showToast, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
 import { createTableControls } from "../components/table-controls.js";
-import { buildNcrRow, STAGE_ORDER } from "../components/ncr-log-row.js";
+import { buildNcrRow, STAGE_ORDER, DISPLAY_STATUSES } from "../components/ncr-log-row.js";
 import { buildCatalog, buildCatalogRow, matchesCatalog, exportCatalogCsv } from "../components/catalog-row.js";
 import { initAddProductForm } from "../components/add-product-form.js";
 import { createSapCheck } from "../components/sap-check.js";
@@ -88,6 +88,8 @@ const FAKE_SUPPLIERS = [
 ];
 const FAKE_DEFECTS = ["Thread pitch out of tolerance", "Primer viscosity out of range", "Wrong batch label on drums", "Bore undersize on received lot", "Holes drilled 3 mm off centre"];
 
+const KIT_STAGE_STATUS = { Quality: "With Quality", Engineering: "With Engineering", Operations: "With Operations", Procurement: "With Purchasing" };
+
 // 28 NCRs, newest first; every 4th is closed and the rest are spread over the stages
 const fakeLog = Array.from({ length: 28 }, (_, i) => {
     const n = 28 - i;
@@ -99,6 +101,8 @@ const fakeLog = Array.from({ length: 28 }, (_, i) => {
         ncrNumber: `2026-${String(n).padStart(3, "0")}`,
         ncrStatus: closed ? "Closed" : "Active",
         ncrStage: closed ? "Quality Close-out" : STAGE_ORDER[i % 4],
+        ncrIsDraft: 0,
+        displayStatus: closed ? "Closed" : KIT_STAGE_STATUS[STAGE_ORDER[i % 4]],
         supplier: { Id: supplier.Id, supName: supplier.supName },
         product: { prodDescription: supplier.item, prodSAPNumber: supplier.sap },
         ncrQuantityReceived: 100 + i,
@@ -122,7 +126,7 @@ const kitStage = document.getElementById("kit-log-stage");
 const kitSort = document.getElementById("kit-log-sort");
 
 kitSupplier.append(...FAKE_SUPPLIERS.map(s => new Option(s.supName, s.Id)));
-kitStage.append(...STAGE_ORDER.map(stage => new Option(stage, stage)));
+kitStage.append(...DISPLAY_STATUSES.map(status => new Option(status, status)));
 kitQueue.querySelectorAll(".segmented__btn").forEach(button => {
     setFilterCount(button, fakeLog.filter(kitQueues[button.dataset.value]).length);
 });
@@ -131,18 +135,18 @@ const kitLog = createTableControls({
     table: document.getElementById("kit-log-table"),
     pager: document.getElementById("kit-log-pager"),
     pageSize: 5,
-    columns: 7,
+    columns: 6,
     sort: { key: "created", dir: "desc" },
     sorters: {
         number: ncr => ncr.ncrNumber,
         supplier: ncr => ncr.supplier.supName,
-        stage: ncr => STAGE_ORDER.indexOf(ncr.ncrStage) + (ncr.ncrStatus === "Closed" ? STAGE_ORDER.length : 0),
+        status: ncr => DISPLAY_STATUSES.indexOf(ncr.displayStatus),
         created: ncr => `${ncr.ncrQualityDate} ${ncr.ncrCreatedAt}`
     },
-    matches(ncr, { queue, search, supplierId, stage }) {
+    matches(ncr, { queue, search, supplierId, status }) {
         if (!kitQueues[queue](ncr)) return false;
         if (supplierId && String(ncr.supplier.Id) !== supplierId) return false;
-        if (stage && ncr.ncrStage !== stage) return false;
+        if (status && ncr.displayStatus !== status) return false;
         const haystack = [ncr.ncrNumber, ncr.supplier.supName, ncr.product.prodSAPNumber, ncr.product.prodDescription].join(" ").toLowerCase();
         return !search || haystack.includes(search.toLowerCase());
     },
@@ -162,13 +166,13 @@ const kitLog = createTableControls({
     }
 });
 
-kitLog.setFilters({ queue: "mine", search: "", supplierId: "", stage: "" });
+kitLog.setFilters({ queue: "mine", search: "", supplierId: "", status: "" });
 kitLog.setRows(fakeLog);
 
 kitQueue.addEventListener("filterchange", event => kitLog.setFilters({ queue: event.detail.value }));
 kitSearch.addEventListener("input", () => kitLog.setFilters({ search: kitSearch.value.trim() }));
 kitSupplier.addEventListener("change", () => kitLog.setFilters({ supplierId: kitSupplier.value }));
-kitStage.addEventListener("change", () => kitLog.setFilters({ stage: kitStage.value }));
+kitStage.addEventListener("change", () => kitLog.setFilters({ status: kitStage.value }));
 kitSort.addEventListener("change", () => kitLog.setSort(...kitSort.value.split("-")));
 
 document.querySelectorAll("[data-kit-log-state]").forEach(button => {
