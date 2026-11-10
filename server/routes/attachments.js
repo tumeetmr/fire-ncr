@@ -26,8 +26,14 @@ const FILE_TYPES = [
   { mime: "image/gif", ext: "gif", attType: "Picture", signatures: [{ bytes: [...Buffer.from("GIF87a")] }, { bytes: [...Buffer.from("GIF89a")] }] },
   { mime: "image/webp", ext: "webp", attType: "Picture", signatures: [{ bytes: [...Buffer.from("RIFF")], also: { at: 8, bytes: [...Buffer.from("WEBP")] } }] },
   { mime: "application/pdf", ext: "pdf", attType: "Document", signatures: [{ bytes: [...Buffer.from("%PDF-")] }] },
+  // docx and xlsx are ZIP files, so "PK\x03\x04" alone is not enough: the ZIP must also hold the
+  // entry that only that kind of file has (entry names are stored uncompressed in the ZIP)
+  { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ext: "docx", attType: "Document",
+    signatures: [{ bytes: [0x50, 0x4b, 0x03, 0x04], contains: "word/document.xml" }] },
+  { mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ext: "xlsx", attType: "Document",
+    signatures: [{ bytes: [0x50, 0x4b, 0x03, 0x04], contains: "xl/workbook.xml" }] },
 ];
-const ALLOWED_LIST = "JPEG, PNG, GIF, WebP or PDF";
+const ALLOWED_LIST = "JPEG, PNG, GIF, WebP, PDF, DOCX or XLSX";
 
 function startsWith(buffer, bytes, at = 0) {
   return buffer.length >= at + bytes.length && bytes.every((byte, i) => buffer[at + i] === byte);
@@ -35,8 +41,20 @@ function startsWith(buffer, bytes, at = 0) {
 
 // The type the file really is, from its first bytes, or null
 function sniffType(buffer) {
-  return FILE_TYPES.find((type) => type.signatures.some(({ bytes, also }) =>
-    startsWith(buffer, bytes) && (!also || startsWith(buffer, also.bytes, also.at)))) ?? null;
+  return FILE_TYPES.find((type) => type.signatures.some(({ bytes, also, contains }) =>
+    startsWith(buffer, bytes)
+    && (!also || startsWith(buffer, also.bytes, also.at))
+    && (!contains || buffer.includes(contains)))) ?? null;
+}
+
+// A video link must be a real http(s) address
+function isHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 // "image/jpeg; charset=x" -> "image/jpeg"
@@ -83,12 +101,67 @@ export default async function attachmentRoutes(app) {
     return ok(await listAttachmentsForNCR(id));
   });
 
+  async function addVideoLink(request, reply, ncr) {
+    const link = String(request.body.attLocation ?? "").trim();
+    const description = String(request.body.attDescription ?? "").trim() || null;
+
+    const errors = {};
+    if (!link) errors.attLocation = "Enter a video link";
+    else if (!isHttpUrl(link)) errors.attLocation = "The link must start with http:// or https://";
+    else if (!maxLength(link, 500)) errors.attLocation = "The link must be 500 characters or fewer";
+    if (!maxLength(description, 255)) errors.attDescription = "Description must be 255 characters or fewer";
+    if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
+
+    const attachmentId = await transaction(async (run) => {
+      const newId = await insertAttachment({
+        attNCRId: ncr.Id,
+        attType: "Video Link",
+        attFileName: null,
+        attLocation: link,
+        attDescription: description,
+        attUploadedByUserId: request.currentUser.Id,
+      }, run);
+      await appendHistory({ ncrId: ncr.Id, userId: request.currentUser.Id, action: ACTIONS.attachmentAdded }, run);
+      await touchNcr(run, ncr.Id, request.currentUser.Id);
+      return newId;
+    });
+    return reply.code(201).send(ok(await getAttachment(ncr.Id, attachmentId)));
+  }
+
+  // Sends the file with a download header. Checks the NCR exists and that the file belongs to it.
+  app.get("/api/ncrs/:id/attachments/:attachmentId/download", async (request, reply) => {
+    const { id, attachmentId } = request.params;
+    const ncr = await getNcrById(id);
+    if (!ncr) return notFound(reply, id);
+    const attachment = await getAttachment(ncr.Id, attachmentId);
+    if (!attachment) return reply.code(404).send(fail({ _form: `Attachment ${attachmentId} was not found on NCR ${id}` }));
+
+    // A video link is not our file: send the user to it
+    if (attachment.attType === "Video Link") return reply.redirect(attachment.attLocation);
+
+    const upstream = await fetch(attachment.attLocation);
+    if (!upstream.ok) return reply.code(502).send(fail({ _form: "The file could not be read from storage" }));
+
+    // The saved name is only for showing; characters that could break the header are replaced
+    const saved = (attachment.attFileName ?? "").replace(/[\\/"\r\n;]/g, "_") || `attachment-${attachment.Id}`;
+    return reply
+      .header("Content-Type", upstream.headers.get("content-type") ?? "application/octet-stream")
+      .header("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(saved)}`)
+      .header("X-Content-Type-Options", "nosniff")
+      .send(Buffer.from(await upstream.arrayBuffer()));
+  });
+
   app.post("/api/ncrs/:id/attachments", async (request, reply) => {
     const { id } = request.params;
     const ncr = await getNcrById(id);
     if (!ncr) return notFound(reply, id);
     if (ncr.ncrStatus === "Closed") {
       return reply.code(400).send(fail({ _form: "This NCR is Closed, so its attachments cannot be changed" }));
+    }
+
+    // A video link is JSON ({ attLocation, attDescription }); a file is the raw body
+    if (request.body && !Buffer.isBuffer(request.body) && typeof request.body === "object") {
+      return addVideoLink(request, reply, ncr);
     }
 
     const body = request.body;

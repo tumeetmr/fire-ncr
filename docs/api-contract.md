@@ -133,7 +133,8 @@ it.
 | `PATCH` | `/api/ncrs/:id/sections/:section` | Edit a section. `quality` is checked; other sections save as drafts with no checking. |
 | `POST` | `/api/ncrs/:id/sections/:section/submit` | Finish a section. Checked; refused if fields are missing. |
 | `GET` | `/api/ncrs/:id/attachments` | Get the pictures and documents on one NCR. |
-| `POST` | `/api/ncrs/:id/attachments` | Upload one picture or document. |
+| `POST` | `/api/ncrs/:id/attachments` | Upload one picture or document, or add a video link. |
+| `GET` | `/api/ncrs/:id/attachments/:attachmentId/download` | Download one file. |
 | `DELETE` | `/api/ncrs/:id/attachments/:attachmentId` | Remove one attachment. |
 | `GET` | `/api/lookups` | Suppliers, products, users and fixed lists for dropdowns. |
 | `GET` | `/api/stats` | Numbers for the dashboard cards. |
@@ -598,8 +599,8 @@ An *attachment* object is always:
   but never build a path or URL from it.** The server stores the file under
   a name it makes up: `ncr-<NCR Id>/<random>.<ext>`.
 - `attType` is worked out by the server from the file (`Picture` or
-  `Document`); you cannot send it. `Video Link` is in the table for later,
-  but there is no endpoint for it yet.
+  `Document`) or is `Video Link` when you send a link; you cannot choose it.
+  For a video link `attLocation` is the link itself and `attFileName` is `null`.
 
 ### GET /api/ncrs/:id/attachments
 
@@ -631,10 +632,23 @@ Rules, checked **on the server** (check them in the browser too, so the user
 hears sooner, but the server does not trust the browser):
 
 - **Size:** 1 byte to **4 MB**. (Vercel refuses any request over 4.5 MB.)
-- **Type:** JPEG, PNG, GIF, WebP or PDF. The server reads the file's first
-  bytes to see what it really is; the extension does not count. The
-  `Content-Type` you send must match. SVG, HTML and Office files are refused.
+- **Type:** JPEG, PNG, GIF, WebP, PDF, DOCX or XLSX. The server reads the file's
+  contents to see what it really is; the extension does not count. The
+  `Content-Type` you send must match (`file.type` gives it). SVG, HTML, old
+  `.doc`/`.xls` and other files are refused.
 - The NCR must exist and be `Active`.
+
+**To add a video link instead**, send JSON (`Content-Type: application/json`),
+no file:
+
+```json
+{ "attLocation": "https://youtu.be/abc123", "attDescription": "Walk-round video" }
+```
+
+`attLocation` is required, must start with `http://` or `https://` and be at
+most 500 characters. `attDescription` is optional (255 characters). It returns
+`201` with the same attachment object (`attType` is `Video Link`) and adds the
+same history row. Errors use the keys `attLocation` and `attDescription`.
 
 `201`. `data` is the new attachment object. The server also adds an
 `Attachment added` history row and updates `ncrUpdatedAt` /
@@ -650,12 +664,20 @@ Errors (`400` unless noted). File problems use the key `file`:
 |---|---|
 | `file` | `Choose a file to upload` (empty body) |
 | `file` | `The file must be 4 MB or smaller` |
-| `file` | `The file must be JPEG, PNG, GIF, WebP or PDF` |
+| `file` | `The file must be JPEG, PNG, GIF, WebP, PDF, DOCX or XLSX` |
+| `attLocation` | `Enter a video link` / `The link must start with http:// or https://` (video link only) |
 | `file` | `The file is PNG, but was sent as image/jpeg` (type header does not match the file) |
 | `fileName` | `File name must be 255 characters or fewer` |
 | `attDescription` | `Description must be 255 characters or fewer` |
 | `_form` | `This NCR is Closed, so its attachments cannot be changed` |
 | `_form` | `NCR 57 was not found` (`404`) |
+
+### GET /api/ncrs/:id/attachments/:attachmentId/download
+
+Sends the file as a download (`Content-Disposition: attachment`, original name
+if there is one). For a video link it redirects (`302`) to the link. Returns a
+JSON `404` if the NCR does not exist or the attachment is not on that NCR.
+Works on `Closed` NCRs too.
 
 ### DELETE /api/ncrs/:id/attachments/:attachmentId
 
