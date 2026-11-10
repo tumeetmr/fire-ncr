@@ -803,17 +803,21 @@ file in the same pull request.
 
 ### Who is the current user
 
-**Signed in (login, issue #438):** the server reads the session cookie (see
-*Authentication* below) and uses that user for `ncrUpdatedByUserId`,
-`hstUserId` and `notCreatedByUserId`, and to check which section they may edit.
+The server finds the current user in `server/lib/current-user.js`, in this order:
 
-**Not signed in (development only):** the top bar keeps a **"Viewing as"**
-picker with one demo user per group (Quality, Engineering, Operations). The
-frontend keeps the chosen user's `Id` in `localStorage` and
-`js/services/api-client.js` sends it as the header `X-Demo-User-Id: 5`. The
-server uses it only when there is **no valid session**. With neither, it keeps
-using the fixed demo user it uses today. The picker is hidden while someone is
-signed in.
+1. **A valid login session (issue #438).** The server reads the session cookie
+   (see *Authentication* below) and uses that user for `ncrUpdatedByUserId`,
+   `hstUserId` and `notCreatedByUserId`, and to check which section they may edit.
+2. **The `X-Demo-User-Id` header (development only).** Used only when
+   `ALLOW_DEMO_USER=true` (in `.env`, never on Vercel) and there is **no valid
+   session**. The header must name an active user; otherwise it is ignored. The
+   top bar keeps a **"Viewing as"** picker with one demo user per group
+   (Quality, Engineering, Operations). The frontend keeps the chosen user's `Id`
+   in `localStorage` and `js/services/api-client.js` sends it as the header
+   `X-Demo-User-Id: 5`. The picker is hidden while someone is signed in.
+3. **The fixed demo user (development only).** Also needs `ALLOW_DEMO_USER=true`.
+   This is Sam Lee (Quality, `Id` 1). With `ALLOW_DEMO_USER` off and no session,
+   there is no current user.
 
 `GET /api/lookups` already lists each user's groups, so the picker and the
 "Name of Engineer" dropdown can be filtered by group (check the exact shape in

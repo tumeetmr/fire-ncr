@@ -108,6 +108,14 @@ Content-Type: application/json
 
 { "ncrDefectDescription": "Edited from requests.http" }
 
+### Demo user — 200, and the history row names Priya (Id 2 after `npm run seed`; needs ALLOW_DEMO_USER=true)
+### With no header the fixed demo user (Sam Lee, Quality) is used and Engineering edits are refused.
+PATCH http://localhost:3000/api/ncrs/1/sections/engineering
+Content-Type: application/json
+X-Demo-User-Id: 2
+
+{ "engDispositionSteps": "Edited as Priya from requests.http" }
+
 ### Failure case: editing the quality section is checked — a blank defect description gives a 400 and nothing is saved
 PATCH http://localhost:3000/api/ncrs/1/sections/quality
 Content-Type: application/json
