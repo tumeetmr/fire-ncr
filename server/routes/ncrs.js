@@ -6,7 +6,7 @@ import { query, transaction } from "../db/index.js";
 import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
-import { STAGES, SECTION_STAGE, nextStage } from "../lib/workflow.js";
+import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage } from "../lib/workflow.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 // The sections the server can save and submit so far
@@ -143,7 +143,7 @@ function sectionNotFound(reply, section) {
 
 export default async function ncrRoutes(app) {
   app.get("/api/ncrs", async (request, reply) => {
-    const { status, stage, processType, supplierId, search, from, to, limit, draft } = request.query;
+    const { status, stage, processType, supplierId, search, from, to, limit, draft, displayStatus } = request.query;
 
     const errors = {};
     if (status && !STATUSES.includes(status)) errors.status = "status must be Active or Closed";
@@ -152,11 +152,14 @@ export default async function ncrRoutes(app) {
     if (supplierId && !WHOLE_NUMBER.test(supplierId)) errors.supplierId = "supplierId must be a whole number above 0";
     if (from && !isDate(from)) errors.from = "from must be a date like 2026-01-31";
     if (to && !isDate(to)) errors.to = "to must be a date like 2026-12-31";
+    if (displayStatus && !DISPLAY_STATUSES.includes(displayStatus)) errors.displayStatus = `displayStatus must be one of: ${DISPLAY_STATUSES.join(", ")}`;
     if (draft && draft !== "mine") errors.draft = "draft must be mine";
     if (limit && !WHOLE_NUMBER.test(limit)) errors.limit = "limit must be a whole number above 0";
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
-    const rows = await listNcrs({ status, stage, processType, supplierId, search, from, to, limit, draft, userId: request.currentUser?.Id });
+    const rows = await listNcrs({ status, stage, processType, supplierId, search, from, to, limit, displayStatus,
+      // Drafts are only ever the current user's, so asking for Draft means ?draft=mine
+      draft: displayStatus === "Draft" ? "mine" : draft, userId: request.currentUser?.Id });
     return ok(rows);
   });
 

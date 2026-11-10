@@ -42,6 +42,12 @@
     </button>
 
     <button type="button" class="segmented__btn"
+            data-value="drafts" aria-pressed="false">
+        My drafts
+        <span class="segmented__count">0</span>
+    </button>
+
+    <button type="button" class="segmented__btn"
             data-value="active" aria-pressed="false">
         All active
         <span class="segmented__count">0</span>
@@ -75,9 +81,9 @@
                 </select>
             </div>
             <div>
-                <label class="sr-only" for="stage-select">Stage</label>
-                <select class="select" id="stage-select" name="stage">
-                    <option value="">All stages</option>
+                <label class="sr-only" for="status-select">Status</label>
+                <select class="select" id="status-select" name="status">
+                    <option value="">All statuses</option>
                 </select>
             </div>
 
@@ -90,7 +96,7 @@
                     <option value="number-asc">Sort: NCR no. low to high</option>
                     <option value="number-desc">Sort: NCR no. high to low</option>
                     <option value="supplier-asc">Sort: supplier A to Z</option>
-                    <option value="stage-asc">Sort: stage</option>
+                    <option value="status-asc">Sort: status</option>
                 </select>
             </div>
         </div>
@@ -104,8 +110,7 @@
                             <th scope="col"><button type="button" class="sort-btn" data-sort="number">NCR no.</button></th>
                             <th scope="col"><button type="button" class="sort-btn" data-sort="supplier">Supplier / item</button></th>
                             <th scope="col">Defect</th>
-                            <th scope="col"><button type="button" class="sort-btn" data-sort="stage">Stage</button></th>
-                            <th scope="col">Status</th>
+                            <th scope="col"><button type="button" class="sort-btn" data-sort="status">Status</button></th>
                             <th scope="col"><button type="button" class="sort-btn" data-sort="created">Created</button></th>
                             <th scope="col"><span class="sr-only">Open</span></th>
                         </tr>

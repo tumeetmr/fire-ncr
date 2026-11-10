@@ -1,5 +1,6 @@
 import { query } from "./index.js";
 import { listHistoryForNCR } from "./history-repo.js";
+import { displayStatus as workOutDisplayStatus, STAGE_DISPLAY_STATUS } from "../lib/workflow.js";
 
 // == Access Methods for NCR DB
 const ncr_defaults = {
@@ -38,7 +39,7 @@ export const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
 
 // == Gets All NCRS as list summaries (newest first), optionally filtered. Every filter is optional and they combine with AND
 // == Drafts are left out unless draft is "mine", which gives only the drafts the user (userId) created
-export async function listNcrs({ status, stage, processType, supplierId, search, from, to, limit, draft, userId } = {}) {
+export async function listNcrs({ status, stage, processType, supplierId, search, from, to, limit, draft, userId, displayStatus } = {}) {
     const where = [];
     const params = [];
     // Adds a value to the list and returns its placeholder ($1, $2, ...)
@@ -47,6 +48,12 @@ export async function listNcrs({ status, stage, processType, supplierId, search,
     else where.push("ncr.ncrIsDraft = 0");
     if (status) where.push(`ncr.ncrStatus = ${param(status)}`);
     if (stage) where.push(`${STAGE_SQL} = ${param(stage)}`);
+    // displayStatus: Draft is the draft flag, Closed is the status, "With ..." is an Active NCR at that stage
+    if (displayStatus === "Closed") where.push("ncr.ncrStatus = 'Closed'");
+    else if (displayStatus && displayStatus !== "Draft") {
+        const wanted = Object.keys(STAGE_DISPLAY_STATUS).find((name) => STAGE_DISPLAY_STATUS[name] === displayStatus);
+        where.push(`ncr.ncrStatus = 'Active' AND ${STAGE_SQL} = ${param(wanted)}`);
+    }
     if (processType) where.push(`ncr.ncrProcessType = ${param(processType)}`);
     if (supplierId) where.push(`ncr.ncrSupplierId = ${param(Number(supplierId))}`);
     if (from) where.push(`ncr.ncrQualityDate >= ${param(from)}`);
@@ -83,6 +90,7 @@ export async function listNcrs({ status, stage, processType, supplierId, search,
     return rows.map(({ supId, supName, prodId, prodSAPNumber, prodDescription,
                                                 usrId, usrFirstName, usrLastName, repId, repNumber, ...row }) => ({
         ...row,
+        displayStatus: workOutDisplayStatus(row),
         supplier: supId === null ? null : { Id: supId, supName },
         product: prodId === null ? null : { Id: prodId, prodSAPNumber, prodDescription },
         qualityUser: usrId === null ? null : { Id: usrId, usrFirstName, usrLastName },
@@ -136,6 +144,7 @@ export async function getNcrDetail(id) {
 
     return {
         ...ncr,
+        displayStatus: workOutDisplayStatus(ncr),
         supplier: supId == null ? null : { Id: supId, supName },
         product: prodId == null ? null : { Id: prodId, prodSAPNumber, prodDescription },
         qualityUser: usrId == null ? null : { Id: usrId, usrFirstName, usrLastName },
