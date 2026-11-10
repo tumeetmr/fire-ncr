@@ -1,4 +1,6 @@
 import { createNcr, getLookups, getNcrById, saveSectionDraft, updateSection } from "../services/ncr-service.js";
+import { stageState } from "../components/ncr-stages.js";
+import { setStageCardState } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { showToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
@@ -287,512 +289,664 @@ const QUALITY_FIELDS = [
     { name: "ncrQualityDate", label: "Date", type: "date", required: true }
 ];
 
-function stateClass(required, readonly) {
-    if (readonly) return "is-readonly";
-    return required ? "is-required" : "is-optional";
-}
-
-function helpText(id, help) {
-    const small = document.createElement("p");
-    small.id = id;
-    small.className = "hint";
-    small.textContent = help;
-    return small;
-}
-
-// <label class="label"> with the aria-hidden star. The input's own required
-// attribute is what screen readers announce, so the star is only for eyes.
-function buildLabel(text, forId, required) {
-    const lab = document.createElement("label");
-    lab.className = "label";
-    lab.htmlFor = forId;
-    lab.append(text);
-    if (required) lab.append(buildStar());
-    return lab;
-}
-
-function buildStar() {
-    const star = document.createElement("span");
-    star.className = "label__star";
-    star.setAttribute("aria-hidden", "true");
-    star.textContent = "*";
-    return star;
-}
-
-function buildField({ name, label, type = "text", required = false, readonly = false, placeholder = "", help = "" }) {
-    const wrap = document.createElement("div");
-    wrap.className = `field ${stateClass(required, readonly)}`;
-
-    let input;
-    if (type === "textarea") {
-        input = document.createElement("textarea");
-        input.className = "textarea";
-        input.rows = 4;
-    } else {
-        input = document.createElement("input");
-        input.className = "input";
-        input.type = type;
-        if (type === "number") {
-            input.min = "1";
-            input.step = "1";
-            input.inputMode = "numeric";
-        }
+const ENGINEERING_FIELDS = [
+    {
+        name: "engDisposition",
+        label: "Disposition",
+        type: "choice",
+        required: true,
+        options: [
+            { value: "Use As Is", label: "Use As Is" },
+            { value: "Repair", label: "Repair" },
+            { value: "Rework", label: "Rework" },
+            { value: "Scrap", label: "Scrap" }
+        ]
+    },
+    {
+        name: "engDispositionSteps",
+        label: "Disposition Steps",
+        type: "textarea",
+        required: false,
+        placeholder: "Describe the steps required for the disposition."
+    },
+    {
+        name: "engCustomerNotify",
+        label: "Customer Notification",
+        type: "choice",
+        required: false,
+        options: YES_NO
+    },
+    {
+        name: "engDrawingUpdate",
+        label: "Drawing Update Required",
+        type: "choice",
+        required: false,
+        options: YES_NO
+    },
+    {
+        name: "engOriginalRev",
+        label: "Original Revision",
+        required: false,
+        placeholder: "Enter original revision"
+    },
+    {
+        name: "engUpdatedRev",
+        label: "Updated Revision",
+        required: false,
+        placeholder: "Enter updated revision"
+    },
+    {
+        name: "engRevisionDate",
+        label: "Revision Date",
+        type: "date",
+        required: false
+    },
+    {
+        name: "engEngineerUserId",
+        label: "Engineer",
+        type: "select",
+        required: true,
+        placeholder: "Select an engineer"
+    },
+    {
+        name: "engDate",
+        label: "Engineering Date",
+        type: "date",
+        required: true
     }
-    input.id = `f-${name}`;
-    input.name = name;
-    input.placeholder = placeholder;
-    if (required) input.required = true;
-    if (readonly) input.readOnly = true;
+];
 
-    const lab = buildLabel(label, input.id, required);
-
-    // The calendar icon sits in the trailing slot of the input
-    let control = input;
-    if (type === "date") {
-        control = document.createElement("div");
-        control.className = "input-group";
-        control.append(input, buildIcon("calendar", "icon--md input-group__icon"));
+    function stateClass(required, readonly) {
+        if (readonly) return "is-readonly";
+        return required ? "is-required" : "is-optional";
     }
 
-    wrap.append(lab, control);
-    if (help) {
-        const helpId = `${input.id}-help`;
-        input.setAttribute("aria-describedby", helpId);
-        wrap.append(helpText(helpId, help));
+    function helpText(id, help) {
+        const small = document.createElement("p");
+        small.id = id;
+        small.className = "hint";
+        small.textContent = help;
+        return small;
     }
-    return wrap;
-}
 
-function buildIcon(name, classes) {
-    const NS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", `icon ${classes}`);
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    const use = document.createElementNS(NS, "use");
-    use.setAttribute("href", `/assets/icons/sprite.svg#icon-${name}`);
-    svg.append(use);
-    return svg;
-}
-
-function buildChoicePair({ name, label, required = false, options, value = "", help = "" }) {
-    const wrap = document.createElement("div");
-    wrap.className = `choice-group ${stateClass(required, false)}`;
-    wrap.dataset.name = name;
-    wrap.setAttribute("role", "radiogroup");
-    wrap.dataset.choiceGroup = "";
-
-    const title = document.createElement("span");
-    title.id = `f-${name}-label`;
-    title.className = "label";
-    title.append(label);
-    if (required) title.append(buildStar());
-    wrap.setAttribute("aria-labelledby", title.id);
-
-    const row = document.createElement("div");
-    row.className = "choice-group__options";
-
-    for (const option of options) {
+    // <label class="label"> with the aria-hidden star. The input's own required
+    // attribute is what screen readers announce, so the star is only for eyes.
+    function buildLabel(text, forId, required) {
         const lab = document.createElement("label");
-        lab.className = "choice choice--card";
-
-        const box = document.createElement("input");
-        box.className = "choice__input";
-        box.type = "radio";
-        box.name = name;
-        box.value = option.value;
-        box.checked = option.value === value;
-
-        lab.append(box, option.label);
-        row.append(lab);
+        lab.className = "label";
+        lab.htmlFor = forId;
+        lab.append(text);
+        if (required) lab.append(buildStar());
+        return lab;
     }
 
-    wrap.append(title, row);
-    if (help) wrap.append(helpText(`f-${name}-help`, help));
-    return wrap;
-}
-
-function syncSupplier(form, supplierPicker) {
-    const field = form.querySelector('[data-picker-name="ncrSupplierId"]');
-    const isWip = form.querySelector('[name="ncrProcessType"][value="WIP (Production Order)"]').checked;
-
-    supplierPicker.setDisabled(isWip);
-    field.classList.toggle("is-required", !isWip);
-    field.classList.toggle("is-readonly", isWip);
-    const star = field.querySelector(".label__star");
-    if (star) star.hidden = isWip;
-}
-
-/* Text box that filters a list as you type (ARIA combobox pattern).
-   The chosen Id goes in a hidden input with the field's name so the
-   form submits it the same way a <select> would. */
-function buildSearchablePicker({ name, label, required = false, placeholder = "", help = "" }) {
-    const wrap = document.createElement("div");
-    wrap.className = `field ${stateClass(required, false)}`;
-    wrap.dataset.pickerName = name;
-
-    const search = document.createElement("input");
-    search.className = "input";
-    search.type = "text";
-    search.id = `f-${name}`;
-    search.autocomplete = "off";
-    search.placeholder = placeholder;
-    search.setAttribute("role", "combobox");
-    search.setAttribute("aria-expanded", "false");
-    search.setAttribute("aria-autocomplete", "list");
-    search.setAttribute("aria-controls", `f-${name}-list`);
-    if (required) search.setAttribute("aria-required", "true");
-
-    // Browsers skip validation on hidden inputs, so the save code has to
-    // check hidden.required itself.
-    const hidden = document.createElement("input");
-    hidden.type = "hidden";
-    hidden.name = name;
-    hidden.required = required;
-
-    const list = document.createElement("ul");
-    list.id = `f-${name}-list`;
-    list.className = "searchable-picker-list";
-    list.setAttribute("role", "listbox");
-    list.hidden = true;
-
-    const lab = buildLabel(label, search.id, required);
-
-    // The list is positioned against this box, so it opens right under the
-    // input and not below the help text.
-    const box = document.createElement("div");
-    box.className = "searchable-picker";
-    box.append(search, hidden, list);
-
-    wrap.append(lab, box);
-    if (help) {
-        const helpId = `${search.id}-help`;
-        search.setAttribute("aria-describedby", helpId);
-        wrap.append(helpText(helpId, help));
+    function buildStar() {
+        const star = document.createElement("span");
+        star.className = "label__star";
+        star.setAttribute("aria-hidden", "true");
+        star.textContent = "*";
+        return star;
     }
-    return wrap;
-}
 
-/* Wires up one picker. Used for both suppliers and products: the list
-   and how to label and search each item are passed in. */
-function setupSearchablePicker({ field, items, getLabel, getSearchText }) {
-    const search = field.querySelector('[role="combobox"]');
-    const hidden = field.querySelector('input[type="hidden"]');
-    const list = field.querySelector('[role="listbox"]');
-    const required = hidden.required;
+    function buildField({ name, label, type = "text", required = false, readonly = false, placeholder = "", help = "" }) {
+        const wrap = document.createElement("div");
+        wrap.className = `field ${stateClass(required, readonly)}`;
 
-    let filtered = [];
-    let activeIndex = -1;
+        let input;
+        if (type === "textarea") {
+            input = document.createElement("textarea");
+            input.className = "textarea";
+            input.rows = 4;
+        } else {
+            input = document.createElement("input");
+            input.className = "input";
+            input.type = type;
+            if (type === "number") {
+                input.min = "1";
+                input.step = "1";
+                input.inputMode = "numeric";
+            }
+        }
+        input.id = `f-${name}`;
+        input.name = name;
+        input.placeholder = placeholder;
+        if (required) input.required = true;
+        if (readonly) input.readOnly = true;
 
-    function closeList() {
-        list.hidden = true;
+        const lab = buildLabel(label, input.id, required);
+
+        // The calendar icon sits in the trailing slot of the input
+        let control = input;
+        if (type === "date") {
+            control = document.createElement("div");
+            control.className = "input-group";
+            control.append(input, buildIcon("calendar", "icon--md input-group__icon"));
+        }
+
+        wrap.append(lab, control);
+        if (help) {
+            const helpId = `${input.id}-help`;
+            input.setAttribute("aria-describedby", helpId);
+            wrap.append(helpText(helpId, help));
+        }
+        return wrap;
+    }
+
+    function buildIcon(name, classes) {
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("class", `icon ${classes}`);
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        const use = document.createElementNS(NS, "use");
+        use.setAttribute("href", `/assets/icons/sprite.svg#icon-${name}`);
+        svg.append(use);
+        return svg;
+    }
+
+    function buildChoicePair({ name, label, required = false, options, value = "", help = "" }) {
+        const wrap = document.createElement("div");
+        wrap.className = `choice-group ${stateClass(required, false)}`;
+        wrap.dataset.name = name;
+        wrap.setAttribute("role", "radiogroup");
+        wrap.dataset.choiceGroup = "";
+
+        const title = document.createElement("span");
+        title.id = `f-${name}-label`;
+        title.className = "label";
+        title.append(label);
+        if (required) title.append(buildStar());
+        wrap.setAttribute("aria-labelledby", title.id);
+
+        const row = document.createElement("div");
+        row.className = "choice-group__options";
+
+        for (const option of options) {
+            const lab = document.createElement("label");
+            lab.className = "choice choice--card";
+
+            const box = document.createElement("input");
+            box.className = "choice__input";
+            box.type = "radio";
+            box.name = name;
+            box.value = option.value;
+            box.checked = option.value === value;
+
+            lab.append(box, option.label);
+            row.append(lab);
+        }
+
+        wrap.append(title, row);
+        if (help) wrap.append(helpText(`f-${name}-help`, help));
+        return wrap;
+    }
+
+    function syncSupplier(form, supplierPicker) {
+        const field = form.querySelector('[data-picker-name="ncrSupplierId"]');
+        const isWip = form.querySelector('[name="ncrProcessType"][value="WIP (Production Order)"]').checked;
+
+        supplierPicker.setDisabled(isWip);
+        field.classList.toggle("is-required", !isWip);
+        field.classList.toggle("is-readonly", isWip);
+        const star = field.querySelector(".label__star");
+        if (star) star.hidden = isWip;
+    }
+
+    /* Text box that filters a list as you type (ARIA combobox pattern).
+       The chosen Id goes in a hidden input with the field's name so the
+       form submits it the same way a <select> would. */
+    function buildSearchablePicker({ name, label, required = false, placeholder = "", help = "" }) {
+        const wrap = document.createElement("div");
+        wrap.className = `field ${stateClass(required, false)}`;
+        wrap.dataset.pickerName = name;
+
+        const search = document.createElement("input");
+        search.className = "input";
+        search.type = "text";
+        search.id = `f-${name}`;
+        search.autocomplete = "off";
+        search.placeholder = placeholder;
+        search.setAttribute("role", "combobox");
         search.setAttribute("aria-expanded", "false");
-        search.removeAttribute("aria-activedescendant");
-        activeIndex = -1;
+        search.setAttribute("aria-autocomplete", "list");
+        search.setAttribute("aria-controls", `f-${name}-list`);
+        if (required) search.setAttribute("aria-required", "true");
+
+        // Browsers skip validation on hidden inputs, so the save code has to
+        // check hidden.required itself.
+        const hidden = document.createElement("input");
+        hidden.type = "hidden";
+        hidden.name = name;
+        hidden.required = required;
+
+        const list = document.createElement("ul");
+        list.id = `f-${name}-list`;
+        list.className = "searchable-picker-list";
+        list.setAttribute("role", "listbox");
+        list.hidden = true;
+
+        const lab = buildLabel(label, search.id, required);
+
+        // The list is positioned against this box, so it opens right under the
+        // input and not below the help text.
+        const box = document.createElement("div");
+        box.className = "searchable-picker";
+        box.append(search, hidden, list);
+
+        wrap.append(lab, box);
+        if (help) {
+            const helpId = `${search.id}-help`;
+            search.setAttribute("aria-describedby", helpId);
+            wrap.append(helpText(helpId, help));
+        }
+        return wrap;
     }
 
-    function choose(item) {
-        search.value = getLabel(item);
-        hidden.value = item.Id;
-        // A hidden input fires nothing itself; the form listens for this
-        hidden.dispatchEvent(new Event("change", { bubbles: true }));
-        closeList();
-    }
+    /* Wires up one picker. Used for both suppliers and products: the list
+       and how to label and search each item are passed in. */
+    function setupSearchablePicker({ field, items, getLabel, getSearchText }) {
+        const search = field.querySelector('[role="combobox"]');
+        const hidden = field.querySelector('input[type="hidden"]');
+        const list = field.querySelector('[role="listbox"]');
+        const required = hidden.required;
 
-    function render() {
-        const query = search.value.trim().toLowerCase();
-        filtered = items.filter((item) => getSearchText(item).toLowerCase().includes(query));
+        let filtered = [];
+        let activeIndex = -1;
 
-        list.replaceChildren();
-        activeIndex = -1;
-        search.removeAttribute("aria-activedescendant");
-
-        if (filtered.length === 0) {
-            const empty = document.createElement("li");
-            empty.className = "searchable-picker-empty";
-            empty.setAttribute("role", "presentation");
-            empty.textContent = "No matches";
-            list.append(empty);
+        function closeList() {
+            list.hidden = true;
+            search.setAttribute("aria-expanded", "false");
+            search.removeAttribute("aria-activedescendant");
+            activeIndex = -1;
         }
 
-        filtered.forEach((item, index) => {
-            const option = document.createElement("li");
-            option.id = `${list.id}-option-${index}`;
-            option.className = "searchable-picker-option";
-            option.setAttribute("role", "option");
-            option.setAttribute("aria-selected", "false");
-            option.textContent = getLabel(item);
-
-            // mousedown + preventDefault keeps focus in the box, so
-            // focusout does not close the list before the pick lands.
-            option.addEventListener("mousedown", (e) => {
-                e.preventDefault();
-                choose(item);
-            });
-            list.append(option);
-        });
-
-        list.hidden = false;
-        search.setAttribute("aria-expanded", "true");
-    }
-
-    function moveActive(step) {
-        if (list.hidden) render();
-        if (filtered.length === 0) return;
-
-        // Wrap around at either end
-        activeIndex += step;
-        if (activeIndex < 0) activeIndex = filtered.length - 1;
-        if (activeIndex >= filtered.length) activeIndex = 0;
-
-        list.querySelectorAll('[role="option"]').forEach((option, index) => {
-            const active = index === activeIndex;
-            option.setAttribute("aria-selected", String(active));
-            if (active) {
-                search.setAttribute("aria-activedescendant", option.id);
-                option.scrollIntoView({ block: "nearest" });
-            }
-        });
-    }
-
-    // Typing means the old pick no longer matches the text
-    search.addEventListener("input", () => {
-        hidden.value = "";
-        render();
-    });
-
-    search.addEventListener("focus", render);
-
-    search.addEventListener("keydown", (e) => {
-        switch (e.key) {
-            case "ArrowDown":
-                e.preventDefault();
-                moveActive(1);
-                break;
-            case "ArrowUp":
-                e.preventDefault();
-                moveActive(-1);
-                break;
-            case "Enter":
-                if (list.hidden) break;
-                e.preventDefault();
-                if (activeIndex >= 0) choose(filtered[activeIndex]);
-                break;
-            case "Escape":
-                if (list.hidden) break;
-                e.preventDefault();
-                closeList();
-                break;
-            case "Tab":
-                closeList();
-                break;
-        }
-    });
-
-    field.addEventListener("focusout", (e) => {
-        if (!field.contains(e.relatedTarget)) closeList();
-    });
-
-    return {
-        // fallback labels a saved pick that is not in the list, e.g. a
-        // user who has since been made inactive
-        setValue(id, fallback = null) {
-            const item = items.find((i) => i.Id === id) ?? fallback;
-            if (id == null || !item) {
-                this.clear();
-                return;
-            }
+        function choose(item) {
             search.value = getLabel(item);
             hidden.value = item.Id;
-        },
-        clear() {
-            search.value = "";
-            hidden.value = "";
+            // A hidden input fires nothing itself; the form listens for this
+            hidden.dispatchEvent(new Event("change", { bubbles: true }));
             closeList();
-        },
-        setDisabled(disabled) {
-            search.disabled = disabled;
-            hidden.required = required && !disabled;
-            if (hidden.required) search.setAttribute("aria-required", "true");
-            else search.removeAttribute("aria-required");
-            if (disabled) this.clear();
         }
-    };
-}
 
-// The stepper under the header card and the workflow routing rail card
-function showProgress(ncr) {
-    renderStepper(document.querySelector("#stage-tracker"), ncr);
-    renderRouting(document.querySelector("#rail-routing"), ncr);
-}
+        function render() {
+            const query = search.value.trim().toLowerCase();
+            filtered = items.filter((item) => getSearchText(item).toLowerCase().includes(query));
 
-async function init() {
-    const form = document.getElementById("ncr-form");
-    const section = form?.querySelector('[data-section="quality"] .field-grid');
-    if (!section) return;
+            list.replaceChildren();
+            activeIndex = -1;
+            search.removeAttribute("aria-activedescendant");
 
-    section.append(...QUALITY_FIELDS.map((f) => {
-        if (f.type === "choice") return buildChoicePair(f);
-        if (f.type === "select") return buildSearchablePicker(f);
-        return buildField(f);
-    }));
-    initChoiceGroups(section);
+            if (filtered.length === 0) {
+                const empty = document.createElement("li");
+                empty.className = "searchable-picker-empty";
+                empty.setAttribute("role", "presentation");
+                empty.textContent = "No matches";
+                list.append(empty);
+            }
 
-    // A new NCR starts at Quality; the edit page redraws these from the saved NCR
-    showProgress({ ncrStage: "Quality", ncrEngineeringRequired: 1 });
+            filtered.forEach((item, index) => {
+                const option = document.createElement("li");
+                option.id = `${list.id}-option-${index}`;
+                option.className = "searchable-picker-option";
+                option.setAttribute("role", "option");
+                option.setAttribute("aria-selected", "false");
+                option.textContent = getLabel(item);
 
-    // Off until the lists (and on the edit page the saved NCR) are in the
-    // form, so a half-loaded form is never sent
-    const button = document.getElementById("submit-btn");
-    button.disabled = true;
+                // mousedown + preventDefault keeps focus in the box, so
+                // focusout does not close the list before the pick lands.
+                option.addEventListener("mousedown", (e) => {
+                    e.preventDefault();
+                    choose(item);
+                });
+                list.append(option);
+            });
 
-    // Default to today on a new NCR. en-CA gives YYYY-MM-DD in local time
-    // (toISOString would be tomorrow's date after 8 pm in Ontario).
-    if (!isEdit) form.elements.ncrQualityDate.value = new Date().toLocaleDateString("en-CA");
+            list.hidden = false;
+            search.setAttribute("aria-expanded", "true");
+        }
 
-    // The pickers need the lookups before a saved NCR can be shown in them
-    const [res, ncr] = await Promise.all([getLookups(), isEdit ? loadNcr(id) : null]);
-    if (!res.ok) {
-        showError("The supplier, product and user lists could not be loaded.");
-        return;
+        function moveActive(step) {
+            if (list.hidden) render();
+            if (filtered.length === 0) return;
+
+            // Wrap around at either end
+            activeIndex += step;
+            if (activeIndex < 0) activeIndex = filtered.length - 1;
+            if (activeIndex >= filtered.length) activeIndex = 0;
+
+            list.querySelectorAll('[role="option"]').forEach((option, index) => {
+                const active = index === activeIndex;
+                option.setAttribute("aria-selected", String(active));
+                if (active) {
+                    search.setAttribute("aria-activedescendant", option.id);
+                    option.scrollIntoView({ block: "nearest" });
+                }
+            });
+        }
+
+        // Typing means the old pick no longer matches the text
+        search.addEventListener("input", () => {
+            hidden.value = "";
+            render();
+        });
+
+        search.addEventListener("focus", render);
+
+        search.addEventListener("keydown", (e) => {
+            switch (e.key) {
+                case "ArrowDown":
+                    e.preventDefault();
+                    moveActive(1);
+                    break;
+                case "ArrowUp":
+                    e.preventDefault();
+                    moveActive(-1);
+                    break;
+                case "Enter":
+                    if (list.hidden) break;
+                    e.preventDefault();
+                    if (activeIndex >= 0) choose(filtered[activeIndex]);
+                    break;
+                case "Escape":
+                    if (list.hidden) break;
+                    e.preventDefault();
+                    closeList();
+                    break;
+                case "Tab":
+                    closeList();
+                    break;
+            }
+        });
+
+        field.addEventListener("focusout", (e) => {
+            if (!field.contains(e.relatedTarget)) closeList();
+        });
+
+        return {
+            // fallback labels a saved pick that is not in the list, e.g. a
+            // user who has since been made inactive
+            setValue(id, fallback = null) {
+                const item = items.find((i) => i.Id === id) ?? fallback;
+                if (id == null || !item) {
+                    this.clear();
+                    return;
+                }
+                search.value = getLabel(item);
+                hidden.value = item.Id;
+            },
+            clear() {
+                search.value = "";
+                hidden.value = "";
+                closeList();
+            },
+            setDisabled(disabled) {
+                search.disabled = disabled;
+                hidden.required = required && !disabled;
+                if (hidden.required) search.setAttribute("aria-required", "true");
+                else search.removeAttribute("aria-required");
+                if (disabled) this.clear();
+            }
+        };
     }
 
-    const pickers = {
-        ncrSupplierId: setupSearchablePicker({
-            field: section.querySelector('[data-picker-name="ncrSupplierId"]'),
-            items: res.data.suppliers,
-            getLabel: (s) => s.supName,
-            getSearchText: (s) => s.supName
-        }),
-        ncrProductId: setupSearchablePicker({
-            field: section.querySelector('[data-picker-name="ncrProductId"]'),
-            items: res.data.products,
-            getLabel: (p) => `${p.prodSAPNumber} — ${p.prodDescription}`,
-            getSearchText: (p) => `${p.prodSAPNumber} ${p.prodDescription}`
-        }),
-        ncrQualityUserId: setupSearchablePicker({
-            field: section.querySelector('[data-picker-name="ncrQualityUserId"]'),
-            items: res.data.users,
-            getLabel: formatUserName,
-            getSearchText: formatUserName
-        })
-    };
-
-    if (ncr) {
-        fillForm(form, ncr, pickers);
-        renderHeaderChips(ncr);
-        renderHeaderMeta(ncr);
-        showProgress(ncr);
-        showRecentActivity(Array.isArray(ncr.history) ? ncr.history : []);
-        document.querySelector("#cancel-link").href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
-        // Breadcrumb links back to this NCR's details page
-        if (breadcrumbElement) {
-            breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
-            breadcrumbElement.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
-            document.getElementById("edit-heading").textContent = `Edit NCR ${ncr.ncrNumber}`;
-
-            document.title = `Edit NCR ${ncr.ncrNumber} | Fire-NCR`;
-        }
-        updateLastSavedLine(ncr.ncrUpdatedAt);
+    // The stepper under the header card and the workflow routing rail card
+    function showProgress(ncr) {
+        renderStepper(document.querySelector("#stage-tracker"), ncr);
+        renderRouting(document.querySelector("#rail-routing"), ncr);
     }
+    
+    function setFieldVisibility(form, fieldName, visible) {
+        const field = form.querySelector(`[name="${fieldName}"]`);
 
-    // Runs after fillForm so a saved WIP NCR starts with the supplier disabled
-    const supplierPicker = pickers.ncrSupplierId;
-    form.querySelector('[data-name="ncrProcessType"]').addEventListener("change", () => syncSupplier(form, supplierPicker));
-    syncSupplier(form, supplierPicker);
+        if (!field) return;
 
-    // An edit page whose NCR did not load keeps its button off
-    if (isEdit && !ncr) return;
+        field.closest(".field").hidden = !visible;
+    }
+    
+    async function init() {
+        const form = document.getElementById("ncr-form");
+        const section = form?.querySelector('[data-section="quality"] .field-grid');
+        const engineeringSection = form?.querySelector('[data-section="engineering"] .field-grid');
+        const qualityCard = form?.querySelector('[data-section="quality"]')?.closest(".stage-card");
+        const engineeringCard = form?.querySelector('[data-section="engineering"]')?.closest(".stage-card");
+        function updateStageCard(card, workflowState) {
+            if (!card) return;
 
-    const draftKey = isEdit ? id : null;
-    autosave = setupAutosave({
-        form,
-        id: draftKey,
-        collect: () => serializeSection("quality"),
-        // Only an existing NCR can be saved on the server; a new one stays in localStorage
-        saveRemote: isEdit ? (data) => saveSectionDraft(id, "quality", data) : null,
-        onStatus: (status, iso, keptLocally) => {
-            if (status === SAVE_STATUS.DRAFT_SAVED) updateLastSavedLine(iso);
-            else showSaveStatus(document.getElementById("last-saved"), status, keptLocally ? "(kept on this device)" : "");
+            const cardState = workflowState === "upcoming"
+                ? "locked"
+                : workflowState;
+
+            setStageCardState(card, cardState);
+
+            const readOnly = workflowState !== "current";
+
+            card.querySelectorAll("input, select, textarea, button").forEach((control) => {
+                control.disabled = readOnly;
+            });
         }
-    });
-    document.getElementById("save-draft-btn").addEventListener("click", autosave.saveNow);
 
-    // A draft older than the saved NCR was already overtaken by a later save
-    const draft = readDraft(draftKey);
-    if (draft && ncr && new Date(draft.savedAt) <= new Date(ncr.ncrUpdatedAt)) {
-        clearDraft(draftKey);
-    } else if (draft && !isEdit && isDraftRestore(window.location.search)) {
-        // Came from the "Continue draft" button, so fill it in without asking again
-        fillForm(form, draft.data, pickers);
+        if (!section) return;
+
+        section.append(...QUALITY_FIELDS.map((f) => {
+            if (f.type === "choice") return buildChoicePair(f);
+            if (f.type === "select") return buildSearchablePicker(f);
+            return buildField(f);
+        }));
+
+        engineeringSection.append(...ENGINEERING_FIELDS.map((f) => {
+            if (f.type === "choice") return buildChoicePair(f);
+            if (f.type === "select") return buildSearchablePicker(f);
+            return buildField(f);
+        }));
+
+        initChoiceGroups(section);
+        initChoiceGroups(engineeringSection);
+
+        // Hide conditional Engineering fields until their conditions are met.
+        setFieldVisibility(form, "engDispositionSteps", false);
+        setFieldVisibility(form, "engOriginalRev", false);
+        setFieldVisibility(form, "engUpdatedRev", false);
+        setFieldVisibility(form, "engRevisionDate", false);
+
+        // Show disposition steps only for Repair or Rework.
+        engineeringSection.querySelectorAll('[data-name="engDisposition"] input[type="radio"]')
+            .forEach((radio) => {
+                radio.addEventListener("change", () => {
+                    const disposition = engineeringSection.querySelector(
+                        '[data-name="engDisposition"] input[type="radio"]:checked'
+                    )?.value;
+
+                    const showSteps = disposition === "Repair" || disposition === "Rework";
+
+                    setFieldVisibility(form, "engDispositionSteps", showSteps);
+                });
+            });
+
+        // Show revision fields only when Drawing Update Required is Yes.
+        engineeringSection.querySelectorAll('[data-name="engDrawingUpdate"] input[type="radio"]')
+            .forEach((radio) => {
+                radio.addEventListener("change", () => {
+                    const drawingUpdate = engineeringSection.querySelector(
+                        '[data-name="engDrawingUpdate"] input[type="radio"]:checked'
+                    )?.value;
+
+                    const showRevisionFields = drawingUpdate === "true";
+
+                    setFieldVisibility(form, "engOriginalRev", showRevisionFields);
+                    setFieldVisibility(form, "engUpdatedRev", showRevisionFields);
+                    setFieldVisibility(form, "engRevisionDate", showRevisionFields);
+                });
+            });
+
+        // Off until the lists (and on the edit page the saved NCR) are in the
+        // form, so a half-loaded form is never sent
+        const button = document.getElementById("submit-btn");
+        button.disabled = true;
+
+        // Default to today on a new NCR. en-CA gives YYYY-MM-DD in local time
+        // (toISOString would be tomorrow's date after 8 pm in Ontario).
+        if (!isEdit) form.elements.ncrQualityDate.value = new Date().toLocaleDateString("en-CA");
+        if (!isEdit) form.elements.engDate.value = new Date().toLocaleDateString("en-CA");
+
+        // The pickers need the lookups before a saved NCR can be shown in them
+        const [res, ncr] = await Promise.all([getLookups(), isEdit ? loadNcr(id) : null]);
+        if (!res.ok) {
+            showError("The supplier, product and user lists could not be loaded.");
+            return;
+        }
+
+        const pickers = {
+            ncrSupplierId: setupSearchablePicker({
+                field: section.querySelector('[data-picker-name="ncrSupplierId"]'),
+                items: res.data.suppliers,
+                getLabel: (s) => s.supName,
+                getSearchText: (s) => s.supName
+            }),
+            ncrProductId: setupSearchablePicker({
+                field: section.querySelector('[data-picker-name="ncrProductId"]'),
+                items: res.data.products,
+                getLabel: (p) => `${p.prodSAPNumber} — ${p.prodDescription}`,
+                getSearchText: (p) => `${p.prodSAPNumber} ${p.prodDescription}`
+            }),
+            ncrQualityUserId: setupSearchablePicker({
+                field: section.querySelector('[data-picker-name="ncrQualityUserId"]'),
+                items: res.data.users,
+                getLabel: formatUserName,
+                getSearchText: formatUserName
+            }),
+            engEngineerUserId: setupSearchablePicker({
+                field: engineeringSection.querySelector('[data-picker-name="engEngineerUserId"]'),
+                items: res.data.users.filter((user) => user.groups.includes("Engineering")),
+                getLabel: formatUserName,
+                getSearchText: formatUserName
+            })
+        };
+
+        if (ncr) {
+            fillForm(form, ncr, pickers);
+
+            // Set card states and enable or disable fields based on the workflow.
+            updateStageCard(qualityCard, stageState(ncr, 0));
+            updateStageCard(engineeringCard, stageState(ncr, 1));
+            renderHeaderChips(ncr);
+            renderHeaderMeta(ncr);
+            showProgress(ncr);
+            showRecentActivity(Array.isArray(ncr.history) ? ncr.history : []);
+            document.querySelector("#cancel-link").href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
+
+            // Breadcrumb links back to this NCR's details page
+            if (breadcrumbElement) {
+                breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
+                breadcrumbElement.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
+                document.getElementById("edit-heading").textContent = `Edit NCR ${ncr.ncrNumber}`;
+
+                document.title = `Edit NCR ${ncr.ncrNumber} | Fire-NCR`;
+            }
+            updateLastSavedLine(ncr.ncrUpdatedAt);
+        }
+
+        // Runs after fillForm so a saved WIP NCR starts with the supplier disabled
+        const supplierPicker = pickers.ncrSupplierId;
+        form.querySelector('[data-name="ncrProcessType"]').addEventListener("change", () => syncSupplier(form, supplierPicker));
         syncSupplier(form, supplierPicker);
-    } else if (draft) {
-        showDraftNotice(form, draft, () => {
-            fillForm(form, { ...ncr, ...draft.data }, pickers);
+
+        // An edit page whose NCR did not load keeps its button off
+        if (isEdit && !ncr) return;
+
+        const draftKey = isEdit ? id : null;
+        autosave = setupAutosave({
+            form,
+            id: draftKey,
+            collect: () => serializeSection("quality"),
+            // Only an existing NCR can be saved on the server; a new one stays in localStorage
+            saveRemote: isEdit ? (data) => saveSectionDraft(id, "quality", data) : null,
+            onStatus: (status, iso, keptLocally) => {
+                if (status === SAVE_STATUS.DRAFT_SAVED) updateLastSavedLine(iso);
+                else showSaveStatus(document.getElementById("last-saved"), status, keptLocally ? "(kept on this device)" : "");
+            }
+        });
+        document.getElementById("save-draft-btn").addEventListener("click", autosave.saveNow);
+
+        // A draft older than the saved NCR was already overtaken by a later save
+        const draft = readDraft(draftKey);
+        if (draft && ncr && new Date(draft.savedAt) <= new Date(ncr.ncrUpdatedAt)) {
+            clearDraft(draftKey);
+        } else if (draft && !isEdit && isDraftRestore(window.location.search)) {
+            // Came from the "Continue draft" button, so fill it in without asking again
+            fillForm(form, draft.data, pickers);
             syncSupplier(form, supplierPicker);
+        } else if (draft) {
+            showDraftNotice(form, draft, () => {
+                fillForm(form, { ...ncr, ...draft.data }, pickers);
+                syncSupplier(form, supplierPicker);
+            });
+        }
+
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            if (isEdit) saveChanges(form, button);
+            else createNewNcr(form, button);
+        });
+        button.disabled = false;
+
+        // Back from the details page, the browser can restore this page as it
+        // was left, with the button still off
+        window.addEventListener("pageshow", (e) => {
+            if (e.persisted) button.disabled = false;
         });
     }
 
-    form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        if (isEdit) saveChanges(form, button);
-        else createNewNcr(form, button);
-    });
-    button.disabled = false;
+    // The NCR also carries the linked records, used to label pickers whose
+    // saved pick is no longer in the lookup lists
+    const PICKER_RECORDS = {
+        ncrSupplierId: "supplier",
+        ncrProductId: "product",
+        ncrQualityUserId: "qualityUser",
+        engEngineerUserId: "engineeringUser"
+    };
 
-    // Back from the details page, the browser can restore this page as it
-    // was left, with the button still off
-    window.addEventListener("pageshow", (e) => {
-        if (e.persisted) button.disabled = false;
-    });
-}
+    const SECTION_FIELDS = { quality: QUALITY_FIELDS };
 
-// The NCR also carries the linked records, used to label pickers whose
-// saved pick is no longer in the lookup lists
-const PICKER_RECORDS = { ncrSupplierId: "supplier", ncrProductId: "product", ncrQualityUserId: "qualityUser" };
+    /* Turns one section of the form into the object the server expects:
+       keys are the column names, values have the column's type. */
+    function serializeSection(sectionKey) {
+        const section = document.querySelector(`[data-section="${sectionKey}"]`);
+        const data = {};
+        if (!section) return data;
 
-const SECTION_FIELDS = { quality: QUALITY_FIELDS };
+        for (const field of SECTION_FIELDS[sectionKey] ?? []) {
+            // The server assigns the NCR number
+            if (field.name === "ncrNumber") continue;
 
-/* Turns one section of the form into the object the server expects:
-   keys are the column names, values have the column's type. */
-function serializeSection(sectionKey) {
-    const section = document.querySelector(`[data-section="${sectionKey}"]`);
-    const data = {};
-    if (!section) return data;
-
-    for (const field of SECTION_FIELDS[sectionKey] ?? []) {
-        // The server assigns the NCR number
-        if (field.name === "ncrNumber") continue;
-
-        if (field.type === "choice") {
-            // Radios, so read the value of the chosen one, not .checked
-            const ticked = section.querySelector(`[data-name="${field.name}"] input[type="radio"]:checked`);
-            if (!ticked) data[field.name] = null;
-            else if (field.options === YES_NO) data[field.name] = ticked.value === "true";
-            else data[field.name] = ticked.value;
-        } else if (field.type === "select") {
-            // A disabled picker (supplier on a WIP NCR) still sends null
-            const picker = section.querySelector(`[data-picker-name="${field.name}"]`);
-            const disabled = picker.querySelector('[role="combobox"]').disabled;
-            const value = picker.querySelector(`input[name="${field.name}"]`).value;
-            data[field.name] = disabled || value === "" ? null : Number(value);
-        } else {
-            const value = section.querySelector(`[name="${field.name}"]`).value.trim();
-            if (field.type === "number") data[field.name] = value === "" ? null : Number(value);
-            else if (field.type === "date") data[field.name] = value || null;
-            else data[field.name] = value;
+            if (field.type === "choice") {
+                // Radios, so read the value of the chosen one, not .checked
+                const ticked = section.querySelector(`[data-name="${field.name}"] input[type="radio"]:checked`);
+                if (!ticked) data[field.name] = null;
+                else if (field.options === YES_NO) data[field.name] = ticked.value === "true";
+                else data[field.name] = ticked.value;
+            } else if (field.type === "select") {
+                // A disabled picker (supplier on a WIP NCR) still sends null
+                const picker = section.querySelector(`[data-picker-name="${field.name}"]`);
+                const disabled = picker.querySelector('[role="combobox"]').disabled;
+                const value = picker.querySelector(`input[name="${field.name}"]`).value;
+                data[field.name] = disabled || value === "" ? null : Number(value);
+            } else {
+                const value = section.querySelector(`[name="${field.name}"]`).value.trim();
+                if (field.type === "number") data[field.name] = value === "" ? null : Number(value);
+                else if (field.type === "date") data[field.name] = value || null;
+                else data[field.name] = value;
+            }
         }
+        return data;
     }
-    return data;
-}
 
 function fillForm(form, ncr, pickers) {
+    // Load Quality fields
     for (const field of QUALITY_FIELDS) {
         if (field.type === "choice") {
-            // A draft can hold null for a choice the user has not made yet
             const value = ncr[field.name] == null ? ""
                 : field.name === "ncrProcessType" ? ncr.ncrProcessType
-                : String(Boolean(ncr[field.name]));
+                    : String(Boolean(ncr[field.name]));
 
             form.querySelectorAll(`[data-name="${field.name}"] input[type="radio"]`)
                 .forEach((el) => { el.checked = el.value === value; });
@@ -805,6 +959,42 @@ function fillForm(form, ncr, pickers) {
             form.elements[field.name].value = ncr[field.name] ?? "";
         }
     }
+
+    // Load Engineering fields from the nested engineering record
+    const engineering = ncr.engineering ?? {};
+
+    for (const field of ENGINEERING_FIELDS) {
+        if (field.type === "choice") {
+            const value = engineering[field.name] == null ? ""
+                : field.name === "engDisposition" ? engineering[field.name]
+                    : String(Boolean(engineering[field.name]));
+
+            form.querySelectorAll(`[data-name="${field.name}"] input[type="radio"]`)
+                .forEach((el) => { el.checked = el.value === value; });
+            refreshChoiceGroup(form.querySelector(`[data-name="${field.name}"]`));
+        } else if (field.type === "select") {
+            pickers[field.name].setValue(
+                engineering[field.name],
+                engineering.engineerUser
+            );
+        } else if (field.type === "date") {
+            form.elements[field.name].value = engineering[field.name]?.slice(0, 10) ?? "";
+        } else {
+            form.elements[field.name].value = engineering[field.name] ?? "";
+        }
+    }
+
+    // Update conditional field visibility after loading saved Engineering values.
+    const disposition = engineering.engDisposition;
+    const showSteps = disposition === "Repair" || disposition === "Rework";
+
+    setFieldVisibility(form, "engDispositionSteps", showSteps);
+
+    const showRevisionFields = Boolean(engineering.engDrawingUpdate);
+
+    setFieldVisibility(form, "engOriginalRev", showRevisionFields);
+    setFieldVisibility(form, "engUpdatedRev", showRevisionFields);
+    setFieldVisibility(form, "engRevisionDate", showRevisionFields);
 }
 
-init();
+    init();
