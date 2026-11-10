@@ -6,6 +6,7 @@ import { isPublicPage, rolesForPage, hasRole, redirectToLogin, watchRoleVisibili
 // Page guard. Rules live in js/services/access.js. Protected pages start hidden
 // (<html class="auth-pending">) so a signed-out visitor never sees them flash by.
 const path = window.location.pathname;
+
 const user = await getCurrentUser();
 
 if (!isPublicPage(path) && !user) {

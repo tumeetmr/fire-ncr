@@ -5,7 +5,8 @@
 const STATES = {
     current: { label: "Current", chip: "chip--blue" },
     done: { label: "Done", chip: "chip--green" },
-    locked: { label: "Locked", chip: "chip--grey" }
+    locked: { label: "Locked", chip: "chip--grey" },
+    skipped: { label: "Skipped", chip: "chip--grey" }
 };
 
 export function setStageCardState(card, state) {
