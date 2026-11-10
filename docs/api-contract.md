@@ -129,7 +129,8 @@ it.
 |---|---|---|
 | `GET` | `/api/ncrs` | Get the list of NCRs, optionally filtered. |
 | `GET` | `/api/ncrs/:id` | Get one NCR with its engineering section and history. |
-| `POST` | `/api/ncrs` | Create a new NCR from the quality section. |
+| `POST` | `/api/ncrs` | Create a new NCR from the quality section, or save it as a draft (`"draft": true`). |
+| `DELETE` | `/api/ncrs/:id` | Delete a draft. Only its creator can, and only while it is a draft. |
 | `PATCH` | `/api/ncrs/:id/sections/:section` | Edit a section. `quality` is checked; other sections save as drafts with no checking. |
 | `POST` | `/api/ncrs/:id/sections/:section/submit` | Finish a section. Checked; refused if fields are missing. |
 | `GET` | `/api/ncrs/:id/attachments` | Get the pictures and documents on one NCR. |
@@ -159,9 +160,14 @@ out any filter you do not need. Filters combine with AND.
 | `processType` | `?processType=WIP%20(Production%20Order)` | `Supplier or Rec-Insp` or `WIP (Production Order)`. |
 | `from` | `?from=2026-01-01` | `ncrQualityDate` on or after this date. |
 | `to` | `?to=2026-12-31` | `ncrQualityDate` on or before this date. |
+| `draft` | `?draft=mine` | Only `mine` is allowed. Gives the current user's drafts. Without it, drafts are **not** in the list. |
 | `limit` | `?limit=5` | Return at most this many. Leave it out to get all of them. |
 
 Example: `GET /api/ncrs?status=Active&search=acme`
+
+A draft item has `ncrIsDraft: 1`. Its unfilled fields are `null`, so `product`
+and `qualityUser` can be `null` too (a draft may have no product or Quality
+Representative yet).
 
 Remember to encode what the user typed:
 `"/api/ncrs?search=" + encodeURIComponent(text)`.
@@ -401,6 +407,32 @@ Use `data.Id` to go to the details page.
 }
 ```
 
+### Saving as a draft
+
+Send `"draft": true` with whatever the user has filled in so far. A draft is
+**not checked for missing fields**: every quality field is optional, and blank
+(`null` or `""`) fields are left empty. Fields that **are** filled in are still
+checked, because the database cannot store a wrong value (a quantity that is
+not a whole number, a product that does not exist, `Quantity Defective` above
+`Quantity Received` when both are sent, and so on). Those give `400`.
+
+```json
+{ "draft": true, "ncrDefectDescription": "Holes drilled off centre" }
+```
+
+What the server does for a draft:
+
+- Reserves the NCR number now (`ncrNumber` is set at the first save).
+- Saves the row as `ncrStatus: "Active"`, stage `Quality`, with
+  `ncrIsDraft: 1`. There is no `Draft` status (see data-model.md, rule 2).
+- Adds one `Draft saved` row to the history. Saving the draft again with
+  `PATCH ...?draft=true` adds **no** history row while the NCR is still a draft.
+- Leaves it out of `GET /api/ncrs` (and the dashboard numbers). The creator
+  finds it with `GET /api/ncrs?draft=mine`.
+
+To finish it, use the normal `POST /api/ncrs/:id/sections/quality/submit`. That
+runs every check, moves the NCR to the next stage and sets `ncrIsDraft` to `0`.
+
 ### Errors
 
 `400` with one entry per wrong field. Nothing is saved.
@@ -413,6 +445,34 @@ Use `data.Id` to go to the details page.
     "ncrQuantityDefective": "Quantity Defective cannot be more than Quantity Received"
   }
 }
+```
+
+`draft` that is not `true` or `false` gives `400` (`"draft": "Must be true or false"`).
+
+---
+
+## DELETE /api/ncrs/:id
+
+Delete an NCR that is still a draft, with its history, engineering row and
+attachments. Only the person who created the draft can do it.
+
+### What you send
+
+Nothing in the body.
+
+### What comes back
+
+`200`. `data` is `{ "Id": 14, "ncrNumber": "2026-014" }` (the NCR that was deleted).
+
+### Errors
+
+- `400` with `_form` if the NCR is not a draft (`ncrIsDraft` is `0`). A real NCR
+  is never deleted.
+- `403` with `_form` if the NCR is a draft made by someone else.
+- `404` if the NCR does not exist.
+
+```json
+{ "ok": false, "errors": { "_form": "Only a draft can be deleted" } }
 ```
 
 ---
@@ -457,7 +517,9 @@ The first time you save `engineering`, the server creates the
 `200`. `data` is the **whole NCR**, the same shape as `GET /api/ncrs/:id`.
 Use it to refresh the page.
 
-The server also adds an `Updated` row to the history.
+The server also adds an `Updated` row to the history, except while the NCR is
+still a draft (`ncrIsDraft` is `1`): the `Draft saved` row from the first save
+is enough.
 
 ### Errors
 
@@ -527,7 +589,8 @@ What the server checks for `engineering`:
 | `engUpdatedRev` | Required when `engDrawingUpdate` is `true`. |
 | `engCustomerNotify`, `engDrawingUpdate`, `engOriginalRev`, `engRevisionDate` | Optional. Must be the right type if sent. |
 
-For `quality`, the checks are the table under `POST /api/ncrs`.
+For `quality`, the checks are the table under `POST /api/ncrs`. Submitting
+`quality` on a draft also sets `ncrIsDraft` to `0`.
 
 What moves where:
 

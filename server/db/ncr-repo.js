@@ -18,6 +18,7 @@ const ncr_defaults = {
     ncrQualityUserId: 1,
     ncrQualityDate: "2026-01-01",
     ncrStatus: "Active",
+    ncrIsDraft: 0,
     ncrCreatedAt: "2026-01-01T00:00:00Z",
     ncrCreatedByUserId: 1,
     ncrUpdatedAt: "2026-01-01T00:00:00Z",
@@ -36,11 +37,14 @@ export const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
                     ORDER BY hstTimestamp DESC, Id DESC LIMIT 1)`;
 
 // == Gets All NCRS as list summaries (newest first), optionally filtered. Every filter is optional and they combine with AND
-export async function listNcrs({ status, stage, processType, supplierId, search, from, to, limit } = {}) {
+// == Drafts are left out unless draft is "mine", which gives only the drafts the user (userId) created
+export async function listNcrs({ status, stage, processType, supplierId, search, from, to, limit, draft, userId } = {}) {
     const where = [];
     const params = [];
     // Adds a value to the list and returns its placeholder ($1, $2, ...)
     const param = (value) => { params.push(value); return `$${params.length}`; };
+    if (draft === "mine") where.push(`ncr.ncrIsDraft = 1 AND ncr.ncrCreatedByUserId = ${param(Number(userId))}`);
+    else where.push("ncr.ncrIsDraft = 0");
     if (status) where.push(`ncr.ncrStatus = ${param(status)}`);
     if (stage) where.push(`${STAGE_SQL} = ${param(stage)}`);
     if (processType) where.push(`ncr.ncrProcessType = ${param(processType)}`);
@@ -54,7 +58,7 @@ export async function listNcrs({ status, stage, processType, supplierId, search,
                      OR product.prodDescription ILIKE ${q} OR ncr.ncrPOProductionNo ILIKE ${q} OR ncr.ncrSalesOrderNo ILIKE ${q})`);
     }
 
-    const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,
+    const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ncr.ncrIsDraft, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,
                         supplier.Id AS supId, supplier.supName,
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
                         ncr.ncrPOProductionNo, ncr.ncrSalesOrderNo, ncr.ncrQuantityReceived, ncr.ncrQuantityDefective,
@@ -67,8 +71,8 @@ export async function listNcrs({ status, stage, processType, supplierId, search,
                          ORDER BY hstTimestamp DESC, Id DESC LIMIT 1) AS ncrClosedAt
                  FROM ncr
                  LEFT JOIN supplier ON supplier.Id = ncr.ncrSupplierId
-                 JOIN product ON product.Id = ncr.ncrProductId
-                 JOIN app_user AS qualityUser ON qualityUser.Id = ncr.ncrQualityUserId
+                 LEFT JOIN product ON product.Id = ncr.ncrProductId
+                 LEFT JOIN app_user AS qualityUser ON qualityUser.Id = ncr.ncrQualityUserId
                  LEFT JOIN ncr AS replacement ON replacement.Id = ncr.ncrReplacementId
                  ${where.length ? "WHERE " + where.join(" AND ") : ""}
                  ORDER BY ncr.ncrCreatedAt DESC, ncr.Id DESC
@@ -80,8 +84,8 @@ export async function listNcrs({ status, stage, processType, supplierId, search,
                                                 usrId, usrFirstName, usrLastName, repId, repNumber, ...row }) => ({
         ...row,
         supplier: supId === null ? null : { Id: supId, supName },
-        product: { Id: prodId, prodSAPNumber, prodDescription },
-        qualityUser: { Id: usrId, usrFirstName, usrLastName },
+        product: prodId === null ? null : { Id: prodId, prodSAPNumber, prodDescription },
+        qualityUser: usrId === null ? null : { Id: usrId, usrFirstName, usrLastName },
         replacement: repId === null ? null : { Id: repId, ncrNumber: repNumber },
     }));
 }
@@ -167,7 +171,7 @@ export async function getNextNcrNumber(run = query) {
 // == Inserts an NCR using schema-matched values and returns its row id. Pass run (from transaction) to join a transaction
 export async function InsertNcr(ncrData = {}, run = query) {
     const columns = Object.keys(ncr_defaults);
-    const data = Object.keys(ncrData).length === 0 ? ncr_defaults : ncrData;
+    const data = Object.keys(ncrData).length === 0 ? ncr_defaults : { ncrIsDraft: 0, ...ncrData };
 
     // == ADD VALIDATION FOR NON EXISTSTANT TABLES
 
@@ -178,8 +182,8 @@ export async function InsertNcr(ncrData = {}, run = query) {
     return rows[0].Id;
 }
 
-// == Audit columns the server sets itself, never taken from ncrData
-const ncr_audit_keys = ["ncrCreatedAt", "ncrCreatedByUserId", "ncrUpdatedAt", "ncrUpdatedByUserId"];
+// == Columns the server sets itself (audit ones and the draft flag), never taken from ncrData
+const ncr_audit_keys = ["ncrIsDraft", "ncrCreatedAt", "ncrCreatedByUserId", "ncrUpdatedAt", "ncrUpdatedByUserId"];
 
 // == Updates an existing NCR and returns the number of changed rows (0 when there is nothing to update)
 export async function UpdateNcr(id, ncrData = {}, userId, run = query) {
@@ -245,4 +249,20 @@ export async function GetLastNumberForYear(year, run = query) {
     const sql = "SELECT ncrNumber FROM ncr WHERE ncrNumber LIKE $1 ORDER BY ncrNumber DESC LIMIT 1";
     const rows = await run(sql, [`${year}-%`]);
     return rows.length ? rows[0].ncrNumber : null;
+}
+
+// == Clears the draft flag (used when Quality is submitted)
+export async function ClearNcrDraft(id, run = query) {
+    await run("UPDATE ncr SET ncrIsDraft = 0 WHERE Id = $1", [Number(id)]);
+}
+
+// == Deletes a whole NCR with what hangs off it (engineering row, history, attachments). Only for drafts: the caller checks.
+// == Returns the attachment rows that were removed, so the caller can delete their files.
+export async function DeleteNcr(id, run = query) {
+    const n = Number(id);
+    const attachments = await run("DELETE FROM ncr_attachment WHERE attNCRId = $1 RETURNING attType, attLocation", [n]);
+    await run("DELETE FROM ncr_engineering WHERE engNCRId = $1", [n]);
+    await run("DELETE FROM ncr_history WHERE hstNCRId = $1", [n]);
+    await run("DELETE FROM ncr WHERE Id = $1", [n]);
+    return attachments;
 }
