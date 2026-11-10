@@ -895,8 +895,16 @@ const ENGINEERING_FIELDS = [
             form,
             id: draftKey,
             collect: () => serializeSection("quality"),
-            // Only an existing NCR can be saved on the server; a new one stays in localStorage
-            saveRemote: isEdit ? (data) => saveSectionDraft(id, "quality", data) : null,
+            // An existing NCR is patched. A new one is created on the server as a draft
+            // by its first save, which then moves to the edit page so later saves patch it.
+            saveRemote: isEdit ? (data) => saveSectionDraft(id, "quality", data) : async (data) => {
+                const res = await createNcr({ ...data, draft: true });
+                if (res.ok) {
+                    clearDraft(null);
+                    window.location.replace(`/pages/ncr-edit.html?id=${res.data.Id}`);
+                }
+                return res;
+            },
             onStatus: (status, iso, keptLocally) => {
                 if (status === SAVE_STATUS.DRAFT_SAVED) updateLastSavedLine(iso);
                 else showSaveStatus(document.getElementById("last-saved"), status, keptLocally ? "(kept on this device)" : "");
