@@ -921,6 +921,9 @@ const ENGINEERING_FIELDS = [
             const engineeringSubmitButton = document.getElementById("engineering-submit-btn");
             const statusLine = engineeringCard.querySelector(".stage-card__status");
 
+            // Autosave stays quiet. Only the Save draft button also shows a toast.
+            let toastNext = false;
+
             const engineeringAutosave = setupAutosave({
                 form,
                 id,
@@ -931,9 +934,17 @@ const ENGINEERING_FIELDS = [
                 clearLocalOnRemote: true,
                 onStatus: (status, iso, keptLocally) => {
                     showSaveStatus(statusLine, status, keptLocally ? "(kept on this device)" : "");
+                    if (!toastNext) return;
+                    toastNext = false;
+                    if (status === SAVE_STATUS.DRAFT_SAVED) showToast("Engineering draft saved", "success");
+                    else showToast(keptLocally ? "Could not reach the server. Draft kept on this device" : "Could not save the Engineering draft", "error");
                 }
             });
-            engineeringSaveButton.addEventListener("click", engineeringAutosave.saveNow);
+            engineeringSaveButton.addEventListener("click", async () => {
+                toastNext = true;
+                await engineeringAutosave.saveNow();
+                toastNext = false;
+            });
 
             engineeringSubmitButton.addEventListener("click", async () => {
                 const data = serializeSection("engineering");
