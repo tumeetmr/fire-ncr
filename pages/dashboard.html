@@ -25,12 +25,41 @@
             </button>
         </header>
 
+        <div class="dashboard-page__stats">
+            <div class="stat-card stat-card--engineering">
+                <h2 class="stat-card__label"><a href="/pages/dashboard.html?view=engineering">Awaiting Engineering</a></h2>
+                <p class="stat-card__value" id="engineering-stat-value">0</p>
+            </div>
+        </div>
+
         <div class="dashboard-page__toolbar" role="group" aria-label="Filter the NCR log">
             <div class="segmented" id="queue-filter" role="group" aria-label="Show NCRs" data-segmented>
-                <button type="button" class="segmented__btn" data-value="mine" aria-pressed="true">My queue <span class="segmented__count">0</span></button>
-                <button type="button" class="segmented__btn" data-value="active" aria-pressed="false">All active <span class="segmented__count">0</span></button>
-                <button type="button" class="segmented__btn" data-value="closed" aria-pressed="false">Closed <span class="segmented__count">0</span></button>
-            </div>
+
+    <button type="button" class="segmented__btn"
+            data-value="mine" aria-pressed="true">
+        My queue
+        <span class="segmented__count">0</span>
+    </button>
+
+    <button type="button" class="segmented__btn"
+            data-value="active" aria-pressed="false">
+        All active
+        <span class="segmented__count">0</span>
+    </button>
+
+    <button type="button" class="segmented__btn"
+            data-value="engineering" aria-pressed="false">
+        Awaiting Engineering
+        <span class="segmented__count">0</span>
+    </button>
+
+    <button type="button" class="segmented__btn"
+            data-value="complete" aria-pressed="false">
+        Complete
+        <span class="segmented__count">0</span>
+    </button>
+
+</div>
 
             <form class="search search--toolbar" role="search" data-search id="log-search">
                 <label class="sr-only" for="log-search-input">Filter by NCR, supplier or SAP number</label>
