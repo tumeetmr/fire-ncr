@@ -569,6 +569,8 @@ const ENGINEERING_FIELDS = [
         }
 
         function render() {
+            // A read-only picker (a finished stage) shows its value but never opens
+            if (search.readOnly) return;
             const query = search.value.trim().toLowerCase();
             filtered = items.filter((item) => getSearchText(item).toLowerCase().includes(query));
 
@@ -702,6 +704,62 @@ const ENGINEERING_FIELDS = [
 
         field.closest(".field").hidden = !visible;
     }
+
+    // Turns the star and the required state of one plain field on or off
+    function setFieldRequired(form, fieldName, required) {
+        const input = form.querySelector(`[name="${fieldName}"]`);
+        const wrap = input?.closest(".field");
+        if (!wrap) return;
+
+        wrap.classList.toggle("is-required", required);
+        wrap.classList.toggle("is-optional", !required);
+        input.required = required;
+
+        const star = wrap.querySelector(".label__star");
+        if (required && !star) wrap.querySelector(".label").append(buildStar());
+        if (!required && star) star.remove();
+    }
+
+    /* The Engineering rules that depend on other answers:
+       - Disposition steps: shown and required only for Repair or Rework
+       - Updated revision: shown and required only when the drawing is updated
+       - Revision date: shown only when the drawing is updated (optional, as on the server)
+       Original revision is always shown. Hidden fields leave the tab order. */
+    function syncEngineeringConditions(form) {
+        const root = form.querySelector('[data-section="engineering"]');
+        if (!root) return;
+
+        const disposition = root.querySelector('[data-name="engDisposition"] input[type="radio"]:checked')?.value;
+        const needsSteps = disposition === "Repair" || disposition === "Rework";
+        setFieldVisibility(form, "engDispositionSteps", needsSteps);
+        setFieldRequired(form, "engDispositionSteps", needsSteps);
+
+        const drawingUpdate = root.querySelector('[data-name="engDrawingUpdate"] input[type="radio"]:checked')?.value === "true";
+        setFieldVisibility(form, "engUpdatedRev", drawingUpdate);
+        setFieldRequired(form, "engUpdatedRev", drawingUpdate);
+        setFieldVisibility(form, "engRevisionDate", drawingUpdate);
+    }
+
+    /* A finished stage is read-only, not disabled: its values stay focusable and
+       readable by a screen reader (css/atoms/input.css styles [readonly]).
+       Radios have no readonly, so clicks on a marked group are cancelled. */
+    function setCardReadOnly(card) {
+        card.querySelectorAll('input:not([type="radio"]):not([type="hidden"]), textarea').forEach((el) => {
+            el.readOnly = true;
+            el.setAttribute("aria-readonly", "true");
+        });
+        card.querySelectorAll(".choice-group").forEach((group) => {
+            group.dataset.readonly = "";
+            group.setAttribute("aria-readonly", "true");
+        });
+        card.querySelectorAll(".field, .choice-group").forEach((el) => el.classList.add("is-readonly"));
+        card.querySelectorAll("button").forEach((el) => { el.disabled = true; });
+    }
+
+    // A locked or skipped stage is not for this person yet: nothing is usable
+    function setCardDisabled(card) {
+        card.querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = true; });
+    }
     
     async function init() {
         const form = document.getElementById("ncr-form");
@@ -712,17 +770,11 @@ const ENGINEERING_FIELDS = [
         function updateStageCard(card, workflowState) {
             if (!card) return;
 
-            const cardState = workflowState === "upcoming"
-                ? "locked"
-                : workflowState;
+            setStageCardState(card, workflowState === "upcoming" ? "locked" : workflowState);
 
-            setStageCardState(card, cardState);
-
-            const readOnly = workflowState !== "current";
-
-            card.querySelectorAll("input, select, textarea, button").forEach((control) => {
-                control.disabled = readOnly;
-            });
+            // Current is editable; done is read-only; locked and skipped are off
+            if (workflowState === "done") setCardReadOnly(card);
+            else if (workflowState !== "current") setCardDisabled(card);
         }
 
         if (!section) return;
@@ -733,60 +785,39 @@ const ENGINEERING_FIELDS = [
             return buildField(f);
         }));
 
-        engineeringSection.append(...ENGINEERING_FIELDS.map((f) => {
-            if (f.type === "choice") return buildChoicePair(f);
-            if (f.type === "select") return buildSearchablePicker(f);
-            return buildField(f);
-        }));
-
         initChoiceGroups(section);
-        initChoiceGroups(engineeringSection);
 
-        // Hide conditional Engineering fields until their conditions are met.
-        setFieldVisibility(form, "engDispositionSteps", false);
-        setFieldVisibility(form, "engOriginalRev", false);
-        setFieldVisibility(form, "engUpdatedRev", false);
-        setFieldVisibility(form, "engRevisionDate", false);
+        // The create page has no Engineering card, so everything Engineering is optional here
+        if (engineeringSection) {
+            engineeringSection.append(...ENGINEERING_FIELDS.map((f) => {
+                if (f.type === "choice") return buildChoicePair(f);
+                if (f.type === "select") return buildSearchablePicker(f);
+                return buildField(f);
+            }));
+            initChoiceGroups(engineeringSection);
 
-        // Show disposition steps only for Repair or Rework.
-        engineeringSection.querySelectorAll('[data-name="engDisposition"] input[type="radio"]')
-            .forEach((radio) => {
-                radio.addEventListener("change", () => {
-                    const disposition = engineeringSection.querySelector(
-                        '[data-name="engDisposition"] input[type="radio"]:checked'
-                    )?.value;
+            // Show, hide and require the conditional fields as the answers change
+            syncEngineeringConditions(form);
+            engineeringSection.addEventListener("change", () => syncEngineeringConditions(form));
+        }
 
-                    const showSteps = disposition === "Repair" || disposition === "Rework";
-
-                    setFieldVisibility(form, "engDispositionSteps", showSteps);
-                });
-            });
-
-        // Show revision fields only when Drawing Update Required is Yes.
-        engineeringSection.querySelectorAll('[data-name="engDrawingUpdate"] input[type="radio"]')
-            .forEach((radio) => {
-                radio.addEventListener("change", () => {
-                    const drawingUpdate = engineeringSection.querySelector(
-                        '[data-name="engDrawingUpdate"] input[type="radio"]:checked'
-                    )?.value;
-
-                    const showRevisionFields = drawingUpdate === "true";
-
-                    setFieldVisibility(form, "engOriginalRev", showRevisionFields);
-                    setFieldVisibility(form, "engUpdatedRev", showRevisionFields);
-                    setFieldVisibility(form, "engRevisionDate", showRevisionFields);
-                });
-            });
+        // Radios cannot be readonly, so a finished stage's choice groups swallow clicks
+        // (arrow keys and Space also arrive as clicks)
+        form.addEventListener("click", (e) => {
+            if (e.target.closest("[data-readonly]")) e.preventDefault();
+        }, true);
 
         // Off until the lists (and on the edit page the saved NCR) are in the
         // form, so a half-loaded form is never sent
         const button = document.getElementById("submit-btn");
         button.disabled = true;
 
-        // Default to today on a new NCR. en-CA gives YYYY-MM-DD in local time
+        // Default to today. en-CA gives YYYY-MM-DD in local time
         // (toISOString would be tomorrow's date after 8 pm in Ontario).
-        if (!isEdit) form.elements.ncrQualityDate.value = new Date().toLocaleDateString("en-CA");
-        if (!isEdit) form.elements.engDate.value = new Date().toLocaleDateString("en-CA");
+        const today = new Date().toLocaleDateString("en-CA");
+        if (!isEdit) form.elements.ncrQualityDate.value = today;
+        // Quality's save button stays off once Quality is finished
+        let qualityLocked = false;
 
         // The pickers need the lookups before a saved NCR can be shown in them
         const [res, ncr] = await Promise.all([getLookups(), isEdit ? loadNcr(id) : null]);
@@ -814,18 +845,24 @@ const ENGINEERING_FIELDS = [
                 getLabel: formatUserName,
                 getSearchText: formatUserName
             }),
-            engEngineerUserId: setupSearchablePicker({
-                field: engineeringSection.querySelector('[data-picker-name="engEngineerUserId"]'),
-                items: res.data.users.filter((user) => user.groups.includes("Engineering")),
-                getLabel: formatUserName,
-                getSearchText: formatUserName
+            ...(engineeringSection && {
+                engEngineerUserId: setupSearchablePicker({
+                    field: engineeringSection.querySelector('[data-picker-name="engEngineerUserId"]'),
+                    items: res.data.users.filter((user) => user.groups.includes("Engineering")),
+                    getLabel: formatUserName,
+                    getSearchText: formatUserName
+                })
             })
         };
 
         if (ncr) {
             fillForm(form, ncr, pickers);
 
-            // Set card states and enable or disable fields based on the workflow.
+            // Engineering date defaults to today until one is saved
+            if (form.elements.engDate && !form.elements.engDate.value) form.elements.engDate.value = today;
+
+            // Set card states and make fields editable, read-only or off based on the workflow.
+            qualityLocked = stageState(ncr, 0) !== "current";
             updateStageCard(qualityCard, stageState(ncr, 0));
             updateStageCard(engineeringCard, stageState(ncr, 1));
             renderHeaderChips(ncr);
@@ -887,12 +924,12 @@ const ENGINEERING_FIELDS = [
             if (isEdit) saveChanges(form, button);
             else createNewNcr(form, button);
         });
-        button.disabled = false;
+        button.disabled = qualityLocked;
 
         // Back from the details page, the browser can restore this page as it
         // was left, with the button still off
         window.addEventListener("pageshow", (e) => {
-            if (e.persisted) button.disabled = false;
+            if (e.persisted) button.disabled = qualityLocked;
         });
     }
 
@@ -905,7 +942,7 @@ const ENGINEERING_FIELDS = [
         engEngineerUserId: "engineeringUser"
     };
 
-    const SECTION_FIELDS = { quality: QUALITY_FIELDS };
+    const SECTION_FIELDS = { quality: QUALITY_FIELDS, engineering: ENGINEERING_FIELDS };
 
     /* Turns one section of the form into the object the server expects:
        keys are the column names, values have the column's type. */
@@ -960,6 +997,9 @@ function fillForm(form, ncr, pickers) {
         }
     }
 
+    // The create page has no Engineering card
+    if (!form.querySelector('[data-section="engineering"]')) return;
+
     // Load Engineering fields from the nested engineering record
     const engineering = ncr.engineering ?? {};
 
@@ -984,17 +1024,8 @@ function fillForm(form, ncr, pickers) {
         }
     }
 
-    // Update conditional field visibility after loading saved Engineering values.
-    const disposition = engineering.engDisposition;
-    const showSteps = disposition === "Repair" || disposition === "Rework";
-
-    setFieldVisibility(form, "engDispositionSteps", showSteps);
-
-    const showRevisionFields = Boolean(engineering.engDrawingUpdate);
-
-    setFieldVisibility(form, "engOriginalRev", showRevisionFields);
-    setFieldVisibility(form, "engUpdatedRev", showRevisionFields);
-    setFieldVisibility(form, "engRevisionDate", showRevisionFields);
+    // Show, hide and require the conditional fields for the loaded values
+    syncEngineeringConditions(form);
 }
 
     init();
