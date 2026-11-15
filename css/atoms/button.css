@@ -90,6 +90,13 @@
     --btn-border: transparent;
 }
 
+/* Small: for buttons inside a row or card. Still well above the 24px minimum
+   target size (WCAG 2.5.8); use the default size everywhere else. */
+.btn--sm {
+    min-height: 36px;
+    padding: var(--space-2) var(--space-3);
+}
+
 /* Full width, for phones and stacked footers */
 .btn--block {
     display: flex;

@@ -1,0 +1,100 @@
+/* Draft row (molecule). One saved draft in the draft list. Built by
+   js/components/draft-row.js, reuses .btn (.btn--sm) and .notice.
+
+   <article class="draft-row">
+       <div class="draft-row__details">
+           <h3 class="draft-row__number">NCR 2026-014</h3>
+           <p class="draft-row__description">Supplier · Product</p>
+           <p class="draft-row__saved">Last saved Nov 7, 2026</p>
+       </div>
+       <div class="draft-row__actions">...buttons...</div>
+       <div class="draft-row__message"></div>
+   </article>
+
+   State: .is-confirming shows "Delete draft?" with Cancel and Yes, delete in
+   place of the normal buttons. */
+.draft-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.draft-row.is-confirming {
+    border-color: var(--error);
+}
+
+.draft-row__details {
+    min-width: 0;
+}
+
+.draft-row__number {
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+}
+
+.draft-row__description,
+.draft-row__saved {
+    margin: var(--space-1) 0 0;
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+.draft-row__saved {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+}
+
+.draft-row__actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1);
+}
+
+.draft-row__confirm {
+    flex-basis: 100%;
+    margin: 0;
+    font-weight: var(--font-weight-semibold);
+    text-align: right;
+}
+
+.draft-row__message {
+    flex-basis: 100%;
+}
+
+.draft-row__message:empty {
+    display: none;
+}
+
+.draft-row__message .notice {
+    margin-bottom: 0;
+}
+
+@media (max-width: 480px) {
+    .draft-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .draft-row__actions {
+        width: 100%;
+    }
+
+    .draft-row__actions > .btn {
+        flex: 1 1 0;
+    }
+
+    .draft-row__confirm {
+        text-align: left;
+    }
+}
