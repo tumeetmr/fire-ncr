@@ -2,7 +2,7 @@
 // <main id="main"> and, if the page has one, its <aside id="rail">.
 import { initSearch } from "./search.js";
 import { trapFocus } from "./focus-trap.js";
-import { readDraft } from "./draft-autosave.js";
+import { readDraft, DRAFTS_CHANGED } from "./draft-autosave.js";
 import { iconHtml as icon } from "../utils/icons.js";
 import { NCR_CREATE_PATH } from "../utils/paths.js";
 import { getCurrentUser, logout, LOGIN_PATH } from "../services/auth-service.js";
@@ -28,8 +28,31 @@ function current(item, path) {
     return item.href === path ? ' aria-current="page"' : "";
 }
 
-// A half-written new NCR waits in localStorage; the New NCR links say so
+// An old half-written NCR can still wait in localStorage until it is moved to
+// the server; the New NCR links say so. Server drafts arrive later through
+// DRAFTS_CHANGED (see setDraftIndicator).
 const hasNewDraft = () => Boolean(readDraft(null));
+
+const DRAFT_DOT = '<span class="tab-bar__badge tab-bar__badge--dot" aria-hidden="true"></span>';
+const DRAFT_CHIP = '<span class="chip chip--amber side-nav__draft">Draft</span>';
+
+// Show or hide the "draft saved" cue on both New NCR links (drawer and tab bar)
+function setDraftIndicator(shell, hasDraft) {
+    const cta = shell.querySelector(".side-nav__cta");
+    const tab = shell.querySelector(`.tab-bar__tab[href="${NEW_NCR.href}"]`);
+
+    cta?.querySelector(".side-nav__draft")?.remove();
+    if (hasDraft) cta?.insertAdjacentHTML("beforeend", DRAFT_CHIP);
+
+    if (!tab) return;
+    tab.querySelector(".tab-bar__badge")?.remove();
+    if (hasDraft) {
+        tab.setAttribute("aria-label", `${NEW_NCR.label}, draft saved`);
+        tab.insertAdjacentHTML("beforeend", DRAFT_DOT);
+    } else {
+        tab.removeAttribute("aria-label");
+    }
+}
 
 function sideLink(item, path) {
     return `<a class="side-nav__link" href="${item.href}"${current(item, path)}>${icon(item.icon)}${item.label}</a>`;
@@ -38,7 +61,7 @@ function sideLink(item, path) {
 function tabLink(item, path) {
     const draft = item === NEW_NCR && hasNewDraft();
     const label = draft ? ` aria-label="${item.label}, draft saved"` : "";
-    return `<a class="tab-bar__tab"${item === NEW_NCR ? ' data-roles="any"' : ""} href="${item.href}"${label}${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span>${draft ? '<span class="tab-bar__badge tab-bar__badge--dot" aria-hidden="true"></span>' : ""}</a>`;
+    return `<a class="tab-bar__tab"${item === NEW_NCR ? ' data-roles="any"' : ""} href="${item.href}"${label}${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span>${draft ? DRAFT_DOT : ""}</a>`;
 }
 
 function headerHtml() {
@@ -88,7 +111,7 @@ function sideNavHtml(path) {
                 <span class="side-nav__title">Menu</span>
                 <button type="button" class="icon-btn" data-drawer-close aria-label="Close menu">${icon("close")}</button>
             </div>
-            <a class="side-nav__cta" data-roles="any" href="${NEW_NCR.href}"${current(NEW_NCR, path)}>${icon(NEW_NCR.icon)}${NEW_NCR.label}${hasNewDraft() ? '<span class="chip chip--amber side-nav__draft">Draft</span>' : ""}</a>
+            <a class="side-nav__cta" data-roles="any" href="${NEW_NCR.href}"${current(NEW_NCR, path)}>${icon(NEW_NCR.icon)}${NEW_NCR.label}${hasNewDraft() ? DRAFT_CHIP : ""}</a>
             ${NAV_ITEMS.map(item => sideLink(item, path)).join("")}
             <p class="side-nav__label">Support</p>
             ${sideLink(HELP, path)}
@@ -219,6 +242,10 @@ export function renderNavigation() {
 
     initDrawer(shell);
     initHeaderSearch(shell);
+    // The server draft count wins; a local draft that could not be moved still counts
+    document.addEventListener(DRAFTS_CHANGED, event => {
+        setDraftIndicator(shell, event.detail.count > 0 || hasNewDraft());
+    });
     getCurrentUser().then(user => {
         renderAccount(shell, user);
         initNotificationBell(shell, user);

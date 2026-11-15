@@ -15,7 +15,7 @@ if (!isPublicPage(path) && !user) {
     window.location.replace(HOME_PATH);
 } else {
     renderNavigation();
-    initDraftPrompt();
+    initDraftPrompt(user);
     watchRoleVisibility(user);
     document.documentElement.classList.remove("auth-pending");
 }
