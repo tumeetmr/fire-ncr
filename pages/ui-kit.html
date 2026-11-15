@@ -672,6 +672,13 @@
                         <a class="btn btn--secondary" href="#c-005-button">Link as secondary</a>
                     </div>
 
+                    <h4>Small: <code>.btn--sm</code></h4>
+                    <p>For buttons inside a row or card, such as the draft row. 36px tall instead of 44px.</p>
+                    <div class="kit-row kit-demo">
+                        <button type="button" class="btn btn--primary btn--sm">Continue</button>
+                        <button type="button" class="btn btn--danger btn--sm">Delete</button>
+                    </div>
+
                     <h4>Full width: <code>.btn--block</code></h4>
                     <p>For phones and stacked footers.</p>
                     <div class="stack kit-demo">
@@ -2752,9 +2759,15 @@ closeModal();</code></pre>
                     <h4>Continue or start new</h4>
                     <p><code>openDraftPrompt()</code> in <code>js/components/draft-prompt.js</code> displays the user's server-saved drafts. In the app, clicking a New NCR link loads <code>GET /api/ncrs?draft=mine</code>; each draft can be continued or deleted, or the user can start a new NCR. The one legacy browser draft is migrated to the server on first load.</p>
                     <div class="kit-row">
-                        <button type="button" class="btn btn--primary" id="kit-draft-prompt-open">New NCR (with a draft)</button>
+                        <button type="button" class="btn btn--primary" id="kit-draft-prompt-open">New NCR (with two drafts)</button>
+                        <button type="button" class="btn btn--secondary" id="kit-draft-prompt-empty">No drafts left</button>
                     </div>
                     <p class="hint" id="kit-draft-prompt-result" aria-live="polite"></p>
+
+                    <h4>Draft row</h4>
+                    <p><code>.draft-row</code> in <code>css/molecules/draft-row.css</code>, built by <code>buildDraftRow()</code> in <code>js/components/draft-row.js</code>. It reuses the button and notice. Delete asks &ldquo;Delete draft?&rdquo; inside the row (<code>.is-confirming</code>), so the dialog stays the only modal. The first row deletes; the second shows what a failed delete looks like.</p>
+                    <div class="draft-list" id="kit-draft-rows"></div>
+                    <p class="hint" id="kit-draft-row-result" aria-live="polite"></p>
                 </section>
 
                 <section id="c-057-file-upload" class="kit-component" aria-labelledby="c-057-file-upload-title">

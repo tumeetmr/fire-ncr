@@ -1,8 +1,8 @@
 // Server-backed list shown when someone chooses New NCR while they have drafts.
 // The one legacy localStorage draft is migrated to the server before the list loads.
-import { openModal } from "./modal.js";
-import { readDraft, clearDraft } from "./draft-autosave.js";
-import { formatDateTime } from "../utils/formatters.js";
+import { openModal, closeModal } from "./modal.js";
+import { readDraft, clearDraft, DRAFTS_CHANGED } from "./draft-autosave.js";
+import { buildDraftRow } from "./draft-row.js";
 import { iconHtml } from "../utils/icons.js";
 import { createNcr, deleteNcr, listNcrs } from "../services/ncr-service.js";
 import { NCR_CREATE_PATH } from "../utils/paths.js";
@@ -16,7 +16,9 @@ function errorText(response) {
 
 // Move the pre-B19, single local draft to the server once. Keep the local copy
 // if the server rejects it or cannot be reached, so the user's work is safe.
-async function migrateLegacyDraft() {
+// The lock makes two open tabs take turns: the second one finds the local
+// draft already cleared, so the server never gets a duplicate.
+async function moveLegacyDraft() {
     const legacy = readDraft(null);
     if (!legacy) return { ok: true, migrated: false };
 
@@ -29,6 +31,15 @@ async function migrateLegacyDraft() {
     return { ok: true, migrated: true };
 }
 
+function announceDraftCount(count) {
+    document.dispatchEvent(new CustomEvent(DRAFTS_CHANGED, { detail: { count } }));
+}
+
+function migrateLegacyDraft() {
+    if (navigator.locks?.request) return navigator.locks.request("fire-ncr-draft-migration", moveLegacyDraft);
+    return moveLegacyDraft();
+}
+
 async function getMyDrafts() {
     migrationPromise ??= migrateLegacyDraft();
     const migration = await migrationPromise;
@@ -36,7 +47,9 @@ async function getMyDrafts() {
 
     const response = await listNcrs({ draft: "mine" });
     if (!response.ok) return { ok: false, message: `Your drafts could not be loaded. ${errorText(response)}` };
-    return { ok: true, drafts: Array.isArray(response.data) ? response.data : [] };
+    const drafts = Array.isArray(response.data) ? response.data : [];
+    announceDraftCount(drafts.length);
+    return { ok: true, drafts };
 }
 
 function makeButton(label, className, onClick) {
@@ -48,77 +61,49 @@ function makeButton(label, className, onClick) {
     return button;
 }
 
-function draftDescription(draft) {
-    const supplier = draft.supplier?.supName;
-    const product = draft.product?.prodDescription;
-    if (supplier && product) return `${supplier} · ${product}`;
-    return supplier || product || draft.ncrDefectDescription || "Details not entered yet";
-}
+const INTRO_WITH_DRAFTS = "Choose a draft to continue, or start a new NCR.";
+const INTRO_NO_DRAFTS = "You have no saved drafts. You can start a new NCR.";
 
-function renderDraftRows(list, drafts, onEmpty, onContinue) {
+// Fill the list with one draft-row per draft. After a delete the row is
+// removed and focus moves on, so keyboard users are not dropped on the page.
+function renderDraftRows(list, drafts, options) {
+    const { onContinue, onChange, focusAfterEmpty, onDelete = deleteNcr } = options;
     list.replaceChildren();
     if (!drafts.length) {
         const empty = document.createElement("p");
         empty.className = "draft-list__empty";
         empty.textContent = "You do not have any saved drafts.";
         list.append(empty);
-        onEmpty?.();
         return;
     }
 
     for (const draft of drafts) {
-        const row = document.createElement("article");
-        row.className = "draft-list__item";
+        list.append(buildDraftRow(draft, {
+            onContinue: onContinue ?? (item => { window.location.href = `${EDIT_PATH}?id=${encodeURIComponent(item.Id)}`; }),
+            onDelete: async item => {
+                const response = await onDelete(item.Id);
+                if (!response.ok) return { ok: false, message: errorText(response) };
 
-        const details = document.createElement("div");
-        details.className = "draft-list__details";
-
-        const number = document.createElement("h3");
-        number.className = "draft-list__number";
-        number.textContent = `NCR ${draft.ncrNumber ?? draft.Id}`;
-
-        const description = document.createElement("p");
-        description.className = "draft-list__description";
-        description.textContent = draftDescription(draft);
-
-        const saved = document.createElement("p");
-        saved.className = "draft-list__saved";
-        saved.textContent = `Last saved ${formatDateTime(draft.ncrUpdatedAt ?? draft.ncrCreatedAt)}`;
-        details.append(number, description, saved);
-
-        const actions = document.createElement("div");
-        actions.className = "draft-list__actions";
-        actions.append(
-            makeButton("Continue", "btn btn--primary", () => {
-                if (onContinue) onContinue(draft);
-                else window.location.href = `${EDIT_PATH}?id=${encodeURIComponent(draft.Id)}`;
-            }),
-            makeButton("Delete", "btn btn--danger", async (event) => {
-                // The button is disabled while the server confirms the deletion.
-                const button = event.currentTarget;
-                if (!window.confirm(`Delete draft NCR ${draft.ncrNumber ?? draft.Id}? This cannot be undone.`)) return;
-                button.disabled = true;
-                const response = await deleteNcr(draft.Id);
-                if (!response.ok) {
-                    button.disabled = false;
-                    window.alert(`The draft could not be deleted. ${errorText(response)}`);
-                    return;
+                const index = drafts.findIndex(d => d.Id === item.Id);
+                drafts.splice(index, 1);
+                renderDraftRows(list, drafts, options);
+                onChange(drafts.length);
+                if (drafts.length) {
+                    const next = list.children[Math.min(index, drafts.length - 1)];
+                    next.querySelector("button")?.focus();
+                } else {
+                    focusAfterEmpty();
                 }
-                drafts = drafts.filter(item => item.Id !== draft.Id);
-                renderDraftRows(list, drafts, onEmpty, onContinue);
-            })
-        );
-
-        row.append(details, actions);
-        list.append(row);
+                return { ok: true };
+            }
+        }));
     }
 }
 
-function buildDialog({ drafts = [], message = "", opener, onStartNew, onContinue, onRetry, allowStartNew = true }) {
+function buildDialog({ drafts = [], message = "", opener, onStartNew, onContinue, onDelete, onRetry, allowStartNew = true }) {
     const dialog = document.createElement("dialog");
     dialog.className = "modal";
     dialog.setAttribute("aria-labelledby", "draft-prompt-title");
-    dialog.setAttribute("aria-modal", "true");
 
     const panel = document.createElement("div");
     panel.className = "modal__panel";
@@ -140,21 +125,32 @@ function buildDialog({ drafts = [], message = "", opener, onStartNew, onContinue
     const body = document.createElement("div");
     body.className = "modal__body";
     const intro = document.createElement("p");
-    intro.textContent = message || (drafts.length
-        ? "Choose a draft to continue, or start a new NCR."
-        : "You have no saved drafts. You can start a new NCR.");
+    intro.textContent = message || (drafts.length ? INTRO_WITH_DRAFTS : INTRO_NO_DRAFTS);
     body.append(intro);
 
     const list = document.createElement("div");
     list.className = "draft-list";
-    if (!message) renderDraftRows(list, drafts, null, onContinue);
     body.append(list);
 
     const footer = document.createElement("footer");
     footer.className = "modal__foot";
     footer.append(makeButton("Cancel", "btn btn--secondary", () => dialog.close()));
     if (message && onRetry) footer.append(makeButton("Try again", "btn btn--secondary", onRetry));
-    if (allowStartNew) footer.append(makeButton("Start new NCR", "btn btn--primary", onStartNew));
+    const startNewButton = allowStartNew ? makeButton("Start new NCR", "btn btn--primary", onStartNew) : null;
+    if (startNewButton) footer.append(startNewButton);
+
+    if (!message) {
+        renderDraftRows(list, drafts, {
+            onContinue,
+            onDelete,
+            onChange: count => {
+                intro.textContent = count ? INTRO_WITH_DRAFTS : INTRO_NO_DRAFTS;
+                // A demo (fake onDelete) must not change the real navigation
+                if (!onDelete) announceDraftCount(count);
+            },
+            focusAfterEmpty: () => (startNewButton ?? close).focus()
+        });
+    }
 
     panel.append(header, body, footer);
     dialog.append(panel);
@@ -164,21 +160,31 @@ function buildDialog({ drafts = [], message = "", opener, onStartNew, onContinue
     return dialog;
 }
 
-export function openDraftPrompt(drafts, { opener, onStartNew, onContinue }) {
-    return buildDialog({ drafts, opener, onStartNew, onContinue });
+// onDelete(id) defaults to the server delete; the UI kit passes a fake one.
+export function openDraftPrompt(drafts, { opener, onStartNew, onContinue, onDelete }) {
+    return buildDialog({ drafts, opener, onStartNew, onContinue, onDelete });
 }
 
 function openDraftError(message, { opener, onStartNew, onRetry, allowStartNew }) {
     return buildDialog({ message, opener, onStartNew, onRetry, allowStartNew });
 }
 
-export function initDraftPrompt() {
+// user is the signed-in user (null on public pages, where there are no drafts).
+export function initDraftPrompt(user) {
     let opening = false;
 
-    // Start migration on the first authenticated app page. The create page
-    // still owns its in-progress local form, so leave that page to its autosave.
-    if (window.location.pathname !== NCR_CREATE_PATH) {
-        migrationPromise ??= migrateLegacyDraft();
+    if (user) {
+        if (window.location.pathname !== NCR_CREATE_PATH) {
+            // Move the old local draft to the server on the first app page,
+            // then tell the navigation how many drafts there are.
+            getMyDrafts();
+        } else {
+            // The create page still owns its in-progress local form, so leave
+            // that to its autosave and only read the count.
+            listNcrs({ draft: "mine" }).then(response => {
+                if (response.ok && Array.isArray(response.data)) announceDraftCount(response.data.length);
+            });
+        }
     }
 
     document.addEventListener("click", async event => {
@@ -204,8 +210,7 @@ export function initDraftPrompt() {
                     onRetry: async () => {
                         // Retry the list request; a failed migration is retried too.
                         migrationPromise = null;
-                        const dialog = document.querySelector("dialog.modal");
-                        dialog?.close();
+                        closeModal();
                         opening = false;
                         await show();
                     }

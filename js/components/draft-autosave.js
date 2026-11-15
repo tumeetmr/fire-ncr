@@ -11,6 +11,11 @@
 import { SAVE_STATUS } from "./notifications.js";
 
 const DELAY_MS = 1500;
+
+// Fired on document with detail { count } when the number of server drafts the
+// signed-in user has becomes known or changes. The navigation shows its
+// "draft saved" cue from it.
+export const DRAFTS_CHANGED = "drafts-changed";
 const keyFor = (id) => `fire-ncr:draft:${id ?? "new"}`;
 
 // Returns { savedAt, data } or null. Storage can be blocked or hold bad JSON.
