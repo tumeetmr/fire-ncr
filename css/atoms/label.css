@@ -60,3 +60,24 @@
     .field-error > .icon {
         margin-top: 0.15em;
     }
+
+
+.field-marker {
+    display: inline-block;
+    margin-left: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.field-marker--required {
+    color: var(--red);
+}
+
+.field-marker--optional {
+    color: var(--muted);
+}
+
+.field-marker--readonly {
+    color: var(--blue);
+}
+
