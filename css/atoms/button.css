@@ -103,8 +103,8 @@
     width: 100%;
 }
 
-/* Disabled: faded, no hover change. Comes after :hover and :active so it wins. */
-/* Disabled: visibly unavailable, with no hover change. */
+/* Disabled: muted, dashed and (via a lock icon added by the script) not colour-only,
+   with no hover change. Comes after :hover and :active so it wins. */
 .btn:disabled,
 .btn[aria-disabled="true"] {
     background: var(--soft);

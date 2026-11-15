@@ -814,6 +814,21 @@ const ENGINEERING_FIELDS = [
     function setCardDisabled(card) {
         card.querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = true; });
     }
+
+    // A disabled button must not look merely faded: add a lock icon (so it does not
+    // rely on colour alone) and a short reason. Native disabled keeps it out of the tab order.
+    function markButtonUnavailable(button, reason) {
+        button.title = reason;
+        if (button.querySelector(".btn__lock")) return;
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("class", "icon icon--md btn__lock");
+        icon.setAttribute("aria-hidden", "true");
+        icon.setAttribute("focusable", "false");
+        const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", "/assets/icons/sprite.svg#icon-lock");
+        icon.append(use);
+        button.prepend(icon);
+    }
     
     async function init() {
         const form = document.getElementById("ncr-form");
@@ -822,11 +837,7 @@ const ENGINEERING_FIELDS = [
         const qualityCard = form?.querySelector('[data-section="quality"]')?.closest(".stage-card");
         const engineeringCard = form?.querySelector('[data-section="engineering"]')?.closest(".stage-card");
 
-        // Keep Engineering hidden until the workflow reaches that stage
-        if (engineeringCard) {
-            engineeringCard.hidden = true;
-        }
-        function updateStageCard(card, workflowState) {
+        function updateStageCard(card, workflowState, unavailableReason) {
             if (!card) return;
 
             setStageCardState(card, workflowState === "upcoming" ? "locked" : workflowState);
@@ -834,6 +845,11 @@ const ENGINEERING_FIELDS = [
             // Current is editable; done is read-only; locked and skipped are off
             if (workflowState === "done") setCardReadOnly(card);
             else if (workflowState !== "current") setCardDisabled(card);
+            if (workflowState === "current") return;
+
+            // A card that is not current has no live buttons and no live Cancel link
+            card.querySelectorAll("button").forEach((button) => markButtonUnavailable(button, unavailableReason));
+            card.querySelectorAll("a.btn").forEach((link) => { link.hidden = true; });
         }
 
         if (!section) return;
@@ -922,18 +938,9 @@ const ENGINEERING_FIELDS = [
 
             // Set card states and make fields editable, read-only or off based on the workflow.
             qualityLocked = stageState(ncr, 0) !== "current";
-            updateStageCard(qualityCard, stageState(ncr, 0));
-            updateStageCard(engineeringCard, stageState(ncr, 1));
-
-            // Only show Engineering when it is the current workflow stage
-            engineeringCard.hidden = stageState(ncr, 1) !== "current";
-
-            // Keep Quality buttons visible but disabled once Quality is finished
-            document.getElementById("save-draft-btn").disabled = qualityLocked;
-            document.getElementById("submit-btn").disabled = qualityLocked;
-
-            // Remove the Quality Cancel link once Quality is finished
-            document.getElementById("cancel-link").hidden = qualityLocked;
+            updateStageCard(qualityCard, stageState(ncr, 0), "Quality is finished");
+            updateStageCard(engineeringCard, stageState(ncr, 1),
+                stageState(ncr, 1) === "done" ? "Engineering is finished" : "Quality must be submitted first");
 
             renderHeaderChips(ncr);
             renderHeaderMeta(ncr);
@@ -951,6 +958,9 @@ const ENGINEERING_FIELDS = [
                 document.title = `Edit NCR ${ncr.ncrNumber} | Fire-NCR`;
             }
             updateLastSavedLine(ncr.ncrUpdatedAt);
+
+            // A finished Quality card has nothing left to save
+            if (qualityLocked) document.getElementById("last-saved").hidden = true;
         }
 
         // Runs after fillForm so a saved WIP NCR starts with the supplier disabled

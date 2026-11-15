@@ -40,6 +40,14 @@ const engineeringBody = document.querySelector("#engineering-card-body");
 const editLink = document.querySelector("#edit-link");
 const trackerElement = document.querySelector("#stage-tracker");
 
+// Chip colour for each Engineering status
+const ENGINEERING_STATUS_CHIPS = {
+    "Not Started": "chip--grey",
+    "Draft": "chip--amber",
+    "Complete": "chip--green",
+    "Not Required": "chip--grey"
+};
+
 // Get the HTML elements used to display the NCR history
 const historyDurationElement = document.querySelector("#history-duration");
 const historyEmptyElement = document.querySelector("#history-empty");
@@ -234,64 +242,44 @@ async function loadNcr() {
         addField(qualityElement, "ISO document", ncr.isoDocument?.isoDocumentNo);
 
 
-        // Work out the Engineering status
+        // Engineering fields shown on this page: [label, value]
+        const engineering = ncr.engineering;
+        const engineeringFields = engineering ? [
+            ["Disposition", engineering.engDisposition],
+            ["Disposition steps", engineering.engDispositionSteps],
+            ["Customer notification", yesNo(engineering.engCustomerNotify)],
+            ["Drawing update", yesNo(engineering.engDrawingUpdate)],
+            ["Original revision", engineering.engOriginalRev],
+            ["Updated revision", engineering.engUpdatedRev],
+            ["Revision date", engineering.engRevisionDate && formatDate(engineering.engRevisionDate)],
+            ["Engineer", engineering.engineerUser && formatUserName(engineering.engineerUser)],
+            ["Engineering date", engineering.engDate && formatDate(engineering.engDate)]
+        ] : [];
+        const hasEngineeringInformation = engineeringFields.some(([, value]) => value !== null && value !== undefined && value !== "");
+
+        // Engineering status: Not Required, Not Started, Draft (still at Engineering) or Complete
         let engineeringStatus;
-        if (!ncr.ncrEngineeringRequired) {
-            engineeringStatus = "Not Required";
-        } else if (ncr.ncrStage !== "Quality" && ncr.ncrStage !== "Engineering") {
-            engineeringStatus = "Complete";
-        } else if (ncr.engineering) {
-            engineeringStatus = "Draft";
-        } else {
-            engineeringStatus = "Not Started";
-        }
+        if (!ncr.ncrEngineeringRequired) engineeringStatus = "Not Required";
+        else if (ncr.ncrStage === "Engineering") engineeringStatus = engineering ? "Draft" : "Not Started";
+        else if (ncr.ncrStage === "Quality" || !engineering) engineeringStatus = "Not Started";
+        else engineeringStatus = "Complete";
 
-        // Display the Engineering status
         engineeringStatusElement.textContent = engineeringStatus;
+        engineeringStatusElement.className = `chip ${ENGINEERING_STATUS_CHIPS[engineeringStatus]}`;
 
-        // Check whether the Engineering record contains actual information
-        const hasEngineeringInformation = Boolean(
-            ncr.engineering && [
-                ncr.engineering.engDisposition,
-                ncr.engineering.engDispositionSteps,
-                ncr.engineering.engCustomerNotify,
-                ncr.engineering.engDrawingUpdate,
-                ncr.engineering.engOriginalRev,
-                ncr.engineering.engUpdatedRev,
-                ncr.engineering.engRevisionDate,
-                ncr.engineering.engineerUser,
-                ncr.engineering.engDate
-            ].some(value => value !== null && value !== undefined && value !== "")
-        );
-
-        // Only allow expanding when Engineering is required and information is available
-        const canExpandEngineering =
-            engineeringStatus !== "Not Required" &&
-            (engineeringStatus !== "Complete" || hasEngineeringInformation);
+        // Only a Draft, or a Complete section that has information, has anything to show
+        const canExpandEngineering = engineeringStatus === "Draft" || (engineeringStatus === "Complete" && hasEngineeringInformation);
 
         // Drafts open automatically; all other statuses start collapsed
         const engineeringExpanded = engineeringStatus === "Draft";
-
         engineeringToggle.setAttribute("aria-expanded", String(engineeringExpanded));
         engineeringBody.hidden = !engineeringExpanded;
 
         // Disable the toggle and hide its arrow when expansion is unavailable
         engineeringToggle.disabled = !canExpandEngineering;
-        engineeringToggle.querySelector(".stage-card__toggle-icon").hidden =
-            !canExpandEngineering;
+        engineeringToggle.querySelector(".stage-card__toggle-icon").hidden = !canExpandEngineering;
 
-        // Display the Engineering information
-        if (ncr.engineering) {
-            addField(engineeringElement, "Disposition", ncr.engineering.engDisposition);
-            addField(engineeringElement, "Disposition steps", ncr.engineering.engDispositionSteps);
-            addField(engineeringElement, "Customer notification", yesNo(ncr.engineering.engCustomerNotify));
-            addField(engineeringElement, "Drawing update", yesNo(ncr.engineering.engDrawingUpdate));
-            addField(engineeringElement, "Original revision", ncr.engineering.engOriginalRev);
-            addField(engineeringElement, "Updated revision", ncr.engineering.engUpdatedRev);
-            addField(engineeringElement, "Revision date", formatDate(ncr.engineering.engRevisionDate));
-            addField(engineeringElement, "Engineer", formatUserName(ncr.engineering.engineerUser));
-            addField(engineeringElement, "Engineering date", formatDate(ncr.engineering.engDate));
-        }
+        for (const [label, value] of engineeringFields) addField(engineeringElement, label, value);
 
         // Edit opens the edit form for this NCR; a Closed NCR can't be edited
         if (ncr.ncrStatus !== "Closed") {
@@ -299,21 +287,17 @@ async function loadNcr() {
             editLink.hidden = false;
         }
 
-        // Show Engineering button only to Engineers and Administrators
-        const user = await getCurrentUser();
-        const canAccessEngineering = hasRole(user, ["Engineering", "Administrator"]);
+        // Show the Engineering button only to Engineers and Administrators.
+        // A failed sign-in lookup just leaves the button hidden.
+        const user = await getCurrentUser().catch(() => null);
         if (
-            canAccessEngineering &&
+            hasRole(user, ["Engineering", "Administrator"]) &&
             ncr.ncrEngineeringRequired &&
             ncr.ncrStage === "Engineering" &&
             ncr.ncrStatus !== "Closed"
         ) {
             engineeringEditLink.href = `/pages/ncr-edit.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
-
-            engineeringEditLink.textContent = ncr.engineering
-                ? "Continue Engineering"
-                : "Start Engineering";
-
+            engineeringEditLink.textContent = engineering ? "Continue Engineering" : "Start Engineering";
             engineeringActions.hidden = false;
         }
 
