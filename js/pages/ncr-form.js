@@ -285,7 +285,7 @@ const QUALITY_FIELDS = [
     { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "e.g. 4", help: "Not applicable to production orders. WIP parts are made in-house."},
     { name: "ncrDefectDescription", label: "Description of Defect", type: "textarea", required: true, placeholder: "e.g. Holes drilled 3 mm off centre on four plates." },
     { name: "ncrItemMarked", label: "Item marked Nonconforming", type: "choice", required: true, options: YES_NO },
-    { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", required: true, options: YES_NO, value: "true" },
+    { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", options: YES_NO, value: "true" },
     { name: "ncrQualityUserId", label: "Quality Representative's Name", type: "select", required: true, placeholder: "e.g. Select a person" },
     { name: "ncrQualityDate", label: "Date", type: "date", required: true }
 ];
@@ -370,34 +370,57 @@ const ENGINEERING_FIELDS = [
         return small;
     }
 
-    // <label class="label"> with the aria-hidden star. The input's own required
-    // attribute is what screen readers announce, so the star is only for eyes.
-
-function buildLabel(text, forId, required, readonly = false) {
-    const lab = document.createElement("label");
-    lab.className = "label";
-    lab.htmlFor = forId;
-    lab.append(text);
-
-    if (required && !readonly) {
-        lab.append(buildStar());
+    // "required", "optional" or "readonly": the one state a field is in
+    function fieldState(required, readonly) {
+        if (readonly) return "readonly";
+        return required ? "required" : "optional";
     }
 
-    const marker = document.createElement("span");
-    marker.className = `field-marker field-marker--${
-        readonly ? "readonly" : required ? "required" : "optional"
-    }`;
+    const MARKER_TEXT = { required: "Required", optional: "Optional", readonly: "Read-only" };
 
-    marker.textContent = readonly
-        ? "Read-only"
-        : required
-            ? "Required"
-            : "Optional";
+    // The text marker next to the label, so the state never depends on colour.
+    // A required input already announces "required" itself, so that one marker
+    // is hidden from screen readers to avoid reading it twice.
+    function buildMarker(state) {
+        const marker = document.createElement("span");
+        marker.className = "field-marker";
+        applyMarker(marker, state);
+        return marker;
+    }
 
-    lab.append(marker);
+    function applyMarker(marker, state) {
+        marker.className = `field-marker field-marker--${state}`;
+        marker.textContent = MARKER_TEXT[state];
+        if (state === "required") marker.setAttribute("aria-hidden", "true");
+        else marker.removeAttribute("aria-hidden");
+    }
 
-    return lab;
-}
+    // Keeps the star and the text marker in step when a field changes state
+    function setLabelState(wrap, state) {
+        const lab = wrap.querySelector(".label");
+        if (!lab) return;
+
+        const star = lab.querySelector(".label__star");
+        if (state === "required" && !star) lab.insertBefore(buildStar(), lab.querySelector(".field-marker"));
+        if (state !== "required" && star) star.remove();
+
+        const marker = lab.querySelector(".field-marker");
+        if (marker) applyMarker(marker, state);
+        else lab.append(buildMarker(state));
+    }
+
+    // <label class="label"> with the aria-hidden star and the text marker. The
+    // input's own required attribute is what screen readers announce, so the
+    // star is only for eyes.
+    function buildLabel(text, forId, required, readonly = false) {
+        const lab = document.createElement("label");
+        lab.className = "label";
+        lab.htmlFor = forId;
+        lab.append(text);
+        if (required && !readonly) lab.append(buildStar());
+        lab.append(buildMarker(fieldState(required, readonly)));
+        return lab;
+    }
 
     function buildStar() {
         const star = document.createElement("span");
@@ -406,51 +429,50 @@ function buildLabel(text, forId, required, readonly = false) {
         star.textContent = "*";
         return star;
     }
-    
-function buildField({ name, label, type = "text", required = false, readonly = false, placeholder = "", help = "" }) {
-    const wrap = document.createElement("div");
-    wrap.className = `field ${stateClass(required, readonly)}`;
 
-    let input;
-    if (type === "textarea") {
-        input = document.createElement("textarea");
-        input.className = "textarea";
-        input.rows = 4;
-    } else {
-        input = document.createElement("input");
-        input.className = "input";
-        input.type = type;
-        if (type === "number") {
-            input.min = "1";
-            input.step = "1";
-            input.inputMode = "numeric";
+    function buildField({ name, label, type = "text", required = false, readonly = false, placeholder = "", help = "" }) {
+        const wrap = document.createElement("div");
+        wrap.className = `field ${stateClass(required, readonly)}`;
+
+        let input;
+        if (type === "textarea") {
+            input = document.createElement("textarea");
+            input.className = "textarea";
+            input.rows = 4;
+        } else {
+            input = document.createElement("input");
+            input.className = "input";
+            input.type = type;
+            if (type === "number") {
+                input.min = "1";
+                input.step = "1";
+                input.inputMode = "numeric";
+            }
         }
+        input.id = `f-${name}`;
+        input.name = name;
+        input.placeholder = placeholder;
+        if (required && !readonly) input.required = true;
+        if (readonly) input.readOnly = true;
+
+        const lab = buildLabel(label, input.id, required, readonly);
+
+        // The calendar icon sits in the trailing slot of the input
+        let control = input;
+        if (type === "date") {
+            control = document.createElement("div");
+            control.className = "input-group";
+            control.append(input, buildIcon("calendar", "icon--md input-group__icon"));
+        }
+
+        wrap.append(lab, control);
+        if (help) {
+            const helpId = `${input.id}-help`;
+            input.setAttribute("aria-describedby", helpId);
+            wrap.append(helpText(helpId, help));
+        }
+        return wrap;
     }
-    input.id = `f-${name}`;
-    input.name = name;
-    input.placeholder = placeholder;
-
-    if (required && !readonly) input.required = true;
-    if (readonly) input.readOnly = true;
-
-    const lab = buildLabel(label, input.id, required, readonly);
-
-    // The calendar icon sits in the trailing slot of the input
-    let control = input;
-    if (type === "date") {
-        control = document.createElement("div");
-        control.className = "input-group";
-        control.append(input, buildIcon("calendar", "icon--md input-group__icon"));
-    }
-
-    wrap.append(lab, control);
-    if (help) {
-        const helpId = `${input.id}-help`;
-        input.setAttribute("aria-describedby", helpId);
-        wrap.append(helpText(helpId, help));
-    }
-    return wrap;
-}
 
     function buildIcon(name, classes) {
         const NS = "http://www.w3.org/2000/svg";
@@ -464,61 +486,52 @@ function buildField({ name, label, type = "text", required = false, readonly = f
         return svg;
     }
 
-    
-function buildChoicePair({ name, label, required = false, options, value = "", help = "" }) {
-    const wrap = document.createElement("div");
-    wrap.className = `choice-group ${stateClass(required, false)}`;
-    wrap.dataset.name = name;
-    wrap.setAttribute("role", "radiogroup");
-    wrap.dataset.choiceGroup = "";
+    function buildChoicePair({ name, label, required = false, options, value = "", help = "" }) {
+        const wrap = document.createElement("div");
+        wrap.className = `choice-group ${stateClass(required, false)}`;
+        wrap.dataset.name = name;
+        wrap.setAttribute("role", "radiogroup");
+        wrap.dataset.choiceGroup = "";
 
-    const title = document.createElement("span");
-    title.id = `f-${name}-label`;
-    title.className = "label";
-    title.append(label);
+        const title = document.createElement("span");
+        title.id = `f-${name}-label`;
+        title.className = "label";
+        title.append(label);
+        if (required) {
+            title.append(buildStar());
+            wrap.setAttribute("aria-required", "true");
+        }
 
-    if (required) {
-        title.append(buildStar());
-        wrap.setAttribute("aria-required", "true");
+        title.append(buildMarker(fieldState(required, false)));
+        wrap.setAttribute("aria-labelledby", title.id);
+
+        const row = document.createElement("div");
+        row.className = "choice-group__options";
+
+        for (const option of options) {
+            const lab = document.createElement("label");
+            lab.className = "choice choice--card";
+
+            const box = document.createElement("input");
+            box.className = "choice__input";
+            box.type = "radio";
+            box.name = name;
+            box.value = option.value;
+            box.checked = option.value === value;
+
+            lab.append(box, option.label);
+            row.append(lab);
+        }
+
+        wrap.append(title, row);
+        if (help) {
+            const helpId = `f-${name}-help`;
+            wrap.setAttribute("aria-describedby", helpId);
+            wrap.append(helpText(helpId, help));
+        }
+
+        return wrap;
     }
-
-    // Add Required or Optional text marker
-    const marker = document.createElement("span");
-    marker.className = `field-marker field-marker--${required ? "required" : "optional"}`;
-    marker.textContent = required ? "Required" : "Optional";
-    title.append(marker);
-
-    wrap.setAttribute("aria-labelledby", title.id);
-
-    const row = document.createElement("div");
-    row.className = "choice-group__options";
-
-    for (const option of options) {
-        const lab = document.createElement("label");
-        lab.className = "choice choice--card";
-
-        const box = document.createElement("input");
-        box.className = "choice__input";
-        box.type = "radio";
-        box.name = name;
-        box.value = option.value;
-        box.checked = option.value === value;
-
-        lab.append(box, option.label);
-        row.append(lab);
-    }
-
-    wrap.append(title, row);
-
-    if (help) {
-        const helpId = `f-${name}-help`;
-        wrap.setAttribute("aria-describedby", helpId);
-        wrap.append(helpText(helpId, help));
-    }
-
-    return wrap;
-}
-
 
     function syncSupplier(form, supplierPicker) {
         const field = form.querySelector('[data-picker-name="ncrSupplierId"]');
@@ -527,8 +540,7 @@ function buildChoicePair({ name, label, required = false, options, value = "", h
         supplierPicker.setDisabled(isWip);
         field.classList.toggle("is-required", !isWip);
         field.classList.toggle("is-readonly", isWip);
-        const star = field.querySelector(".label__star");
-        if (star) star.hidden = isWip;
+        setLabelState(field, isWip ? "readonly" : "required");
     }
 
     /* Text box that filters a list as you type (ARIA combobox pattern).
@@ -754,9 +766,7 @@ function buildChoicePair({ name, label, required = false, options, value = "", h
         wrap.classList.toggle("is-optional", !required);
         input.required = required;
 
-        const star = wrap.querySelector(".label__star");
-        if (required && !star) wrap.querySelector(".label").append(buildStar());
-        if (!required && star) star.remove();
+        setLabelState(wrap, fieldState(required, false));
     }
 
     /* The Engineering rules that depend on other answers:
@@ -791,7 +801,12 @@ function buildChoicePair({ name, label, required = false, options, value = "", h
             group.dataset.readonly = "";
             group.setAttribute("aria-readonly", "true");
         });
-        card.querySelectorAll(".field, .choice-group").forEach((el) => el.classList.add("is-readonly"));
+        card.querySelectorAll(".field, .choice-group").forEach((el) => {
+            el.classList.remove("is-required", "is-optional");
+            el.classList.add("is-readonly");
+            el.removeAttribute("aria-required");
+            setLabelState(el, "readonly");
+        });
         card.querySelectorAll("button").forEach((el) => { el.disabled = true; });
     }
 
