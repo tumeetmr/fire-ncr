@@ -297,9 +297,16 @@ document.getElementById("kit-autosave-save").addEventListener("click", kitAutosa
 clearDraft(AUTOSAVE_DEMO_ID);
 
 document.getElementById("kit-draft-prompt-open").addEventListener("click", event => {
-    openDraftPrompt({ savedAt: new Date().toISOString() }, {
+    openDraftPrompt([{
+        Id: 999,
+        ncrNumber: "2026-999",
+        supplier: { supName: "Example Supplier" },
+        product: { prodDescription: "Example product" },
+        ncrCreatedAt: new Date().toISOString(),
+        ncrUpdatedAt: new Date().toISOString()
+    }], {
         opener: event.currentTarget,
         onContinue: () => { closeModal(); showResult("kit-draft-prompt-result", "Continue draft (demo only, nothing opened)"); },
-        onStartNew: () => { closeModal(); showResult("kit-draft-prompt-result", "Start new (demo only, nothing deleted)"); }
+        onStartNew: () => { closeModal(); showResult("kit-draft-prompt-result", "Start new (demo only, nothing opened)"); }
     });
 });

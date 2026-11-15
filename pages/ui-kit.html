@@ -2750,7 +2750,7 @@ closeModal();</code></pre>
                     </div>
 
                     <h4>Continue or start new</h4>
-                    <p><code>openDraftPrompt()</code> in <code>js/components/draft-prompt.js</code>. In the app, clicking any link to the create page while a draft exists opens this dialog (<code>initDraftPrompt()</code> in <code>js/app.js</code>). Continue opens the form with the draft filled in; Start new deletes the draft.</p>
+                    <p><code>openDraftPrompt()</code> in <code>js/components/draft-prompt.js</code> displays the user's server-saved drafts. In the app, clicking a New NCR link loads <code>GET /api/ncrs?draft=mine</code>; each draft can be continued or deleted, or the user can start a new NCR. The one legacy browser draft is migrated to the server on first load.</p>
                     <div class="kit-row">
                         <button type="button" class="btn btn--primary" id="kit-draft-prompt-open">New NCR (with a draft)</button>
                     </div>

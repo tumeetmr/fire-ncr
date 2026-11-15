@@ -1,4 +1,4 @@
-import { get, post, patch } from "./api-client.js";
+import { get, post, patch, del } from "./api-client.js";
 
 export const listNcrs = (filters = {}) =>
   get("/api/ncrs?" + new URLSearchParams(filters));
@@ -6,6 +6,8 @@ export const listNcrs = (filters = {}) =>
 export const getNcrById = (id) => get(`/api/ncrs/${id}`);
 
 export const createNcr = (quality) => post("/api/ncrs", quality);
+
+export const deleteNcr = (id) => del(`/api/ncrs/${encodeURIComponent(id)}`);
 
 export const updateSection = (id, section, data) =>
   patch(`/api/ncrs/${id}/sections/${section}`, data);
