@@ -1,4 +1,6 @@
 import { getNcrById } from "../services/ncr-service.js";
+import { getCurrentUser } from "../services/auth-service.js";
+import { hasRole } from "../services/access.js";
 import { showToast } from "../components/notifications.js";
 import { formatDate, formatUserName, formatDateTime, formatDuration, daysBetween } from "../utils/formatters.js";
 import { stageState, renderStepper, renderRouting } from "../components/ncr-stages.js";
@@ -26,6 +28,15 @@ const stageCard = document.querySelector("#stage-card");
 const loadingElement = document.querySelector("#loading-message");
 const errorElement = document.querySelector("#error-message");
 const qualityElement = document.querySelector("#quality-data");
+const engineeringElement = document.querySelector("#engineering-data");
+const engineeringCard = document.querySelector("#engineering-stage-card");
+const engineeringStatusElement = document.querySelector("#engineering-status");
+const engineeringActions = document.querySelector("#engineering-actions");
+const engineeringEditLink = document.querySelector("#engineering-edit-link");
+const qualityToggle = document.querySelector("#quality-card-toggle");
+const qualityBody = document.querySelector("#quality-card-body");
+const engineeringToggle = document.querySelector("#engineering-card-toggle");
+const engineeringBody = document.querySelector("#engineering-card-body");
 const editLink = document.querySelector("#edit-link");
 const trackerElement = document.querySelector("#stage-tracker");
 
@@ -222,10 +233,88 @@ async function loadNcr() {
         addField(qualityElement, "Date", formatDate(ncr.ncrQualityDate));
         addField(qualityElement, "ISO document", ncr.isoDocument?.isoDocumentNo);
 
+
+        // Work out the Engineering status
+        let engineeringStatus;
+        if (!ncr.ncrEngineeringRequired) {
+            engineeringStatus = "Not Required";
+        } else if (ncr.ncrStage !== "Quality" && ncr.ncrStage !== "Engineering") {
+            engineeringStatus = "Complete";
+        } else if (ncr.engineering) {
+            engineeringStatus = "Draft";
+        } else {
+            engineeringStatus = "Not Started";
+        }
+
+        // Display the Engineering status
+        engineeringStatusElement.textContent = engineeringStatus;
+
+        // Check whether the Engineering record contains actual information
+        const hasEngineeringInformation = Boolean(
+            ncr.engineering && [
+                ncr.engineering.engDisposition,
+                ncr.engineering.engDispositionSteps,
+                ncr.engineering.engCustomerNotify,
+                ncr.engineering.engDrawingUpdate,
+                ncr.engineering.engOriginalRev,
+                ncr.engineering.engUpdatedRev,
+                ncr.engineering.engRevisionDate,
+                ncr.engineering.engineerUser,
+                ncr.engineering.engDate
+            ].some(value => value !== null && value !== undefined && value !== "")
+        );
+
+        // Only allow expanding when Engineering is required and information is available
+        const canExpandEngineering =
+            engineeringStatus !== "Not Required" &&
+            (engineeringStatus !== "Complete" || hasEngineeringInformation);
+
+        // Drafts open automatically; all other statuses start collapsed
+        const engineeringExpanded = engineeringStatus === "Draft";
+
+        engineeringToggle.setAttribute("aria-expanded", String(engineeringExpanded));
+        engineeringBody.hidden = !engineeringExpanded;
+
+        // Disable the toggle and hide its arrow when expansion is unavailable
+        engineeringToggle.disabled = !canExpandEngineering;
+        engineeringToggle.querySelector(".stage-card__toggle-icon").hidden =
+            !canExpandEngineering;
+
+        // Display the Engineering information
+        if (ncr.engineering) {
+            addField(engineeringElement, "Disposition", ncr.engineering.engDisposition);
+            addField(engineeringElement, "Disposition steps", ncr.engineering.engDispositionSteps);
+            addField(engineeringElement, "Customer notification", yesNo(ncr.engineering.engCustomerNotify));
+            addField(engineeringElement, "Drawing update", yesNo(ncr.engineering.engDrawingUpdate));
+            addField(engineeringElement, "Original revision", ncr.engineering.engOriginalRev);
+            addField(engineeringElement, "Updated revision", ncr.engineering.engUpdatedRev);
+            addField(engineeringElement, "Revision date", formatDate(ncr.engineering.engRevisionDate));
+            addField(engineeringElement, "Engineer", formatUserName(ncr.engineering.engineerUser));
+            addField(engineeringElement, "Engineering date", formatDate(ncr.engineering.engDate));
+        }
+
         // Edit opens the edit form for this NCR; a Closed NCR can't be edited
         if (ncr.ncrStatus !== "Closed") {
             editLink.href = `/pages/ncr-edit.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
             editLink.hidden = false;
+        }
+
+        // Show Engineering button only to Engineers and Administrators
+        const user = await getCurrentUser();
+        const canAccessEngineering = hasRole(user, ["Engineering", "Administrator"]);
+        if (
+            canAccessEngineering &&
+            ncr.ncrEngineeringRequired &&
+            ncr.ncrStage === "Engineering" &&
+            ncr.ncrStatus !== "Closed"
+        ) {
+            engineeringEditLink.href = `/pages/ncr-edit.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
+
+            engineeringEditLink.textContent = ncr.engineering
+                ? "Continue Engineering"
+                : "Start Engineering";
+
+            engineeringActions.hidden = false;
         }
 
         // Hide the loading message after the NCR has been displayed
@@ -251,6 +340,21 @@ async function loadNcr() {
         showError("An unexpected error occurred while loading the NCR.");
     }
 }
+// Allow the Quality section to expand and collapse
+qualityToggle.addEventListener("click", () => {
+    const isExpanded = qualityToggle.getAttribute("aria-expanded") === "true";
+
+    qualityToggle.setAttribute("aria-expanded", String(!isExpanded));
+    qualityBody.hidden = isExpanded;
+});
+
+// Allow the Engineering section to expand and collapse
+engineeringToggle.addEventListener("click", () => {
+    const isExpanded = engineeringToggle.getAttribute("aria-expanded") === "true";
+
+    engineeringToggle.setAttribute("aria-expanded", String(!isExpanded));
+    engineeringBody.hidden = isExpanded;
+});
 
 // Start loading the NCR when this JavaScript file runs
 initTabs();

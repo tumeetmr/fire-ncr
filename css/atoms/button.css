@@ -97,10 +97,14 @@
 }
 
 /* Disabled: faded, no hover change. Comes after :hover and :active so it wins. */
+/* Disabled: visibly unavailable, with no hover change. */
 .btn:disabled,
 .btn[aria-disabled="true"] {
-    background: var(--btn-bg);
-    opacity: 0.5;
+    background: var(--soft);
+    color: var(--navy);
+    border-color: var(--line-strong);
+    border-style: dashed;
+    opacity: 0.65;
     cursor: not-allowed;
 }
 

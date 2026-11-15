@@ -66,15 +66,53 @@
                     <div class="ncr-shell__form">
                         <section class="stage-card" id="stage-card" data-state="current" aria-labelledby="stage-card-title">
                             <header class="stage-card__header">
-                                <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
-                                <h2 class="stage-card__title" id="stage-card-title">Quality Representative</h2>
+                                <button type="button" class="stage-card__toggle"
+                                        aria-expanded="true" aria-controls="quality-card-body"
+                                        id="quality-card-toggle">
+                                    <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
+                                    <span class="stage-card__title" id="stage-card-title">Quality Representative</span>
+                                    <span class="stage-card__toggle-icon" aria-hidden="true">⌄</span>
+                                </button>
                                 <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
                                 <span class="chip chip--blue" data-stage-status>Current</span>
                             </header>
-                            <div class="stage-card__body">
+
+                            <div class="stage-card__body" id="quality-card-body">
                                 <dl id="quality-data" class="kv kv--stacked"></dl>
                             </div>
                         </section>
+
+                        <!-- ENGINEERING SECTION -->
+                        <section class="stage-card" id="engineering-stage-card"
+                                 data-state="current"
+                                 aria-labelledby="engineering-stage-title">
+                            <header class="stage-card__header">
+                                <button type="button" class="stage-card__toggle"
+                                        aria-expanded="false" aria-controls="engineering-card-body"
+                                        id="engineering-card-toggle">
+                                    <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
+                                    <span class="stage-card__title" id="engineering-stage-title">
+                                        Engineering
+                                    </span>
+                                    <span class="stage-card__toggle-icon" aria-hidden="true">⌄</span>
+                                </button>
+                                <span class="chip chip--grey" id="engineering-status">
+                                    Not Started
+                                </span>
+                            </header>
+                            <div id="engineering-card-body" hidden>
+                                <div class="stage-card__body">
+                                    <dl id="engineering-data" class="kv kv--stacked"></dl>
+                                </div>
+
+                                <div class="stage-card__footer action-bar" id="engineering-actions" hidden>
+                                    <a class="btn btn--primary" id="engineering-edit-link" href="#">
+                                        Start Engineering
+                                    </a>
+                                </div>
+                            </div>
+                        </section>
+                        <!-- END ENGINEERING SECTION -->
                     </div>
                 </div>
 

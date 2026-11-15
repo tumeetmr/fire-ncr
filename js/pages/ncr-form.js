@@ -768,6 +768,11 @@ const ENGINEERING_FIELDS = [
         const engineeringSection = form?.querySelector('[data-section="engineering"] .field-grid');
         const qualityCard = form?.querySelector('[data-section="quality"]')?.closest(".stage-card");
         const engineeringCard = form?.querySelector('[data-section="engineering"]')?.closest(".stage-card");
+
+        // Keep Engineering hidden until the workflow reaches that stage
+        if (engineeringCard) {
+            engineeringCard.hidden = true;
+        }
         function updateStageCard(card, workflowState) {
             if (!card) return;
 
@@ -866,11 +871,23 @@ const ENGINEERING_FIELDS = [
             qualityLocked = stageState(ncr, 0) !== "current";
             updateStageCard(qualityCard, stageState(ncr, 0));
             updateStageCard(engineeringCard, stageState(ncr, 1));
+
+            // Only show Engineering when it is the current workflow stage
+            engineeringCard.hidden = stageState(ncr, 1) !== "current";
+
+            // Keep Quality buttons visible but disabled once Quality is finished
+            document.getElementById("save-draft-btn").disabled = qualityLocked;
+            document.getElementById("submit-btn").disabled = qualityLocked;
+
+            // Remove the Quality Cancel link once Quality is finished
+            document.getElementById("cancel-link").hidden = qualityLocked;
+
             renderHeaderChips(ncr);
             renderHeaderMeta(ncr);
             showProgress(ncr);
             showRecentActivity(Array.isArray(ncr.history) ? ncr.history : []);
             document.querySelector("#cancel-link").href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
+            document.querySelector("#engineering-cancel-link").href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
 
             // Breadcrumb links back to this NCR's details page
             if (breadcrumbElement) {
