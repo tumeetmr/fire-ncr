@@ -1137,7 +1137,23 @@
 
                 <section id="c-015-label-and-hint" class="kit-component" aria-labelledby="c-015-label-and-hint-title">
                     <h3 id="c-015-label-and-hint-title">Label and hint <span class="kit-id mono">C-015</span></h3>
-                    <p>Three small text parts in <code>css/atoms/label.css</code>: <code>.label</code> (with <code>.label__star</code> and <code>.label__note</code>), <code>.hint</code> and <code>.field-error</code>.</p>
+                    <p>Three small text parts in <code>css/atoms/label.css</code>: <code>.label</code> (with <code>.label__star</code>, <code>.label__note</code> and <code>.field-marker</code>), <code>.hint</code> and <code>.field-error</code>.</p>
+                    <p>The text marker (<code>.field-marker--required</code>, <code>--optional</code>, <code>--readonly</code>) says the field state in words, so it never depends on colour. The required marker is <code>aria-hidden</code> because the input&rsquo;s <code>required</code> attribute is already announced; the other two are read. <code>buildLabel()</code> in <code>js/pages/ncr-form.js</code> adds it to every form field.</p>
+
+                    <div class="kit-fields">
+                        <div class="form-field">
+                            <label class="label" for="kit-marker-required">Required marker <span class="label__star" aria-hidden="true">*</span><span class="field-marker field-marker--required" aria-hidden="true">Required</span></label>
+                            <input class="input is-required" id="kit-marker-required" name="kit-marker-required" type="text" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="label" for="kit-marker-optional">Optional marker<span class="field-marker field-marker--optional">Optional</span></label>
+                            <input class="input is-optional" id="kit-marker-optional" name="kit-marker-optional" type="text">
+                        </div>
+                        <div class="form-field">
+                            <label class="label" for="kit-marker-readonly">Read-only marker<span class="field-marker field-marker--readonly">Read-only</span></label>
+                            <input class="input is-readonly" id="kit-marker-readonly" name="kit-marker-readonly" type="text" value="Assigned when saved" readonly>
+                        </div>
+                    </div>
 
                     <div class="kit-fields">
                         <div class="form-field">
@@ -2239,9 +2255,9 @@
                                 <h4 class="rail-card__title" id="kit-rail-legend-title">Field legend</h4>
                                 <div class="rail-card__body">
                                     <ul class="rail-legend">
-                                        <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span>Required</li>
-                                        <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span>Optional</li>
-                                        <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span>Read-only</li>
+                                        <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required">Required <span aria-hidden="true">*</span></span> Must be filled in</span></li>
+                                        <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span><span><span class="field-marker field-marker--optional">Optional</span> Can be left empty</span></li>
+                                        <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span><span><span class="field-marker field-marker--readonly">Read-only</span> Filled in by the system</span></li>
                                     </ul>
                                 </div>
                             </section>
