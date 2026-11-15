@@ -103,11 +103,15 @@
     width: 100%;
 }
 
-/* Disabled: faded, no hover change. Comes after :hover and :active so it wins. */
+/* Disabled: muted, dashed and (via a lock icon added by the script) not colour-only,
+   with no hover change. Comes after :hover and :active so it wins. */
 .btn:disabled,
 .btn[aria-disabled="true"] {
-    background: var(--btn-bg);
-    opacity: 0.5;
+    background: var(--soft);
+    color: var(--navy);
+    border-color: var(--line-strong);
+    border-style: dashed;
+    opacity: 0.65;
     cursor: not-allowed;
 }
 

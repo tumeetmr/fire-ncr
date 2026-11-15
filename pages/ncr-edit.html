@@ -64,7 +64,7 @@
                             <p id="last-saved" class="save-status action-bar__note" hidden></p>
                             <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
                             <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
-                            <button type="submit" class="btn btn--primary" id="submit-btn">Save Changes</button>
+                            <button type="submit" class="btn btn--primary" id="submit-btn">Save to Engineering</button>
                         </div>
                     </div>
                     <!-- END QUALITY SECTION -->
@@ -79,13 +79,16 @@
                             <!-- Displays the Engineering draft save status separately from the workflow status. -->
                             <p class="stage-card__status save-status" aria-live="polite"></p>
                         </header>
+
                         <div class="stage-card__body" data-section="engineering">
                             <p class="helper-text">Fields marked * are required.</p>
                             <div class="field-grid"></div>
                         </div>
+
                         <div class="stage-card__footer action-bar">
+                            <a class="btn btn--secondary" href="/pages/dashboard.html" id="engineering-cancel-link">Cancel</a>
                             <button type="button" class="btn btn--secondary" id="engineering-save-draft-btn" data-roles="Engineering,Administrator">Save draft</button>
-                            <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Submit Engineering</button>
+                            <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Submit to Operations</button>
                         </div>
                     </div>
                     <!-- END ENGINEERING SECTION -->
