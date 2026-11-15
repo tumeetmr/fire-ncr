@@ -22,3 +22,5 @@ export const post = (path, data) =>
   request(path, { method: "POST", body: JSON.stringify(data) });
 export const patch = (path, data) =>
   request(path, { method: "PATCH", body: JSON.stringify(data) });
+export const del = (path) =>
+  request(path, { method: "DELETE" });
