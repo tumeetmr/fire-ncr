@@ -3,7 +3,7 @@
 import { ok, fail } from "../lib/respond.js";
 import { del } from "@vercel/blob";
 import { query, transaction } from "../db/index.js";
-import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr, closeNcr } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
 import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage } from "../lib/workflow.js";
@@ -356,5 +356,26 @@ export default async function ncrRoutes(app) {
     });
 
     return ok({ ...(await getNcrById(id)), ncrStage: await getNcrStage(id) });
+  });
+
+  // Close: Active NCRs only. With replace: true a new NCR is started from this one's Quality fields
+  app.post("/api/ncrs/:id/close", async (request, reply) => {
+    const { id } = request.params;
+    const body = request.body ?? {};
+    const ncr = await getNcrById(id);
+    if (!ncr) return notFound(reply, id);
+    if (ncr.ncrStatus === "Closed") {
+      return reply.code(400).send(fail({ _form: "This NCR is already Closed" }));
+    }
+
+    const errors = {};
+    if (body.replace != null && typeof body.replace !== "boolean") errors.replace = "Must be true or false";
+    if (body.reason != null && typeof body.reason !== "string") errors.reason = "Must be text";
+    if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
+
+    const reason = body.reason?.trim() || undefined;
+    const { newId } = await closeNcr(id, { replace: body.replace === true, reason, userId: request.currentUser.Id });
+
+    return ok({ closed: await getNcrDetail(id), replacement: newId ? await getNcrDetail(newId) : null });
   });
 }

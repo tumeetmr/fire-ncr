@@ -197,3 +197,27 @@ DELETE http://localhost:3000/api/ncrs/13
 
 ### Failure case: deleting an NCR that is not a draft gives a 400
 DELETE http://localhost:3000/api/ncrs/1
+
+### Close an NCR without a replacement — 200, status Closed, replacement is null (change 5 to an Active NCR)
+POST http://localhost:3000/api/ncrs/5/close
+Content-Type: application/json
+
+{ "reason": "Supplier credited the order" }
+
+### Close an NCR and start a replacement — 200, replacement is a new Active NCR at Quality (change 6)
+POST http://localhost:3000/api/ncrs/6/close
+Content-Type: application/json
+
+{ "replace": true, "reason": "Re-inspection failed" }
+
+### Failure case: closing an NCR that is already Closed gives a 400
+POST http://localhost:3000/api/ncrs/1/close
+Content-Type: application/json
+
+{}
+
+### Failure case: closing an NCR that does not exist gives a 404
+POST http://localhost:3000/api/ncrs/9999/close
+Content-Type: application/json
+
+{}

@@ -1,4 +1,5 @@
-import { query } from "./index.js";
+import { query, transaction } from "./index.js";
+import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { listHistoryForNCR } from "./history-repo.js";
 import { displayStatus as workOutDisplayStatus, STAGE_DISPLAY_STATUS } from "../lib/workflow.js";
 
@@ -274,4 +275,61 @@ export async function DeleteNcr(id, run = query) {
     await run("DELETE FROM ncr_history WHERE hstNCRId = $1", [n]);
     await run("DELETE FROM ncr WHERE Id = $1", [n]);
     return attachments;
+}
+
+// == Closes an Active NCR and, when replace is true, starts a copy of its Quality fields at the Quality stage.
+// == Everything is saved in one transaction. Returns the old and new ids (newId is null without replace).
+export async function closeNcr(id, { replace = false, reason, userId } = {}) {
+    const oldId = Number(id);
+    return transaction(async (run) => {
+        const now = new Date().toISOString();
+        let newId = null;
+
+        if (replace) {
+            // Only one request at a time can pick a number (the lock is released when the transaction ends)
+            await run("SELECT pg_advisory_xact_lock(451)");
+            const old = (await run("SELECT * FROM ncr WHERE Id = $1", [oldId]))[0];
+            newId = await InsertNcr({
+                ncrNumber: await getNextNcrNumber(run),
+                ncrIsoDocumentId: old.ncrIsoDocumentId,
+                ncrProcessType: old.ncrProcessType,
+                ncrSupplierId: old.ncrSupplierId,
+                ncrProductId: old.ncrProductId,
+                ncrPOProductionNo: old.ncrPOProductionNo,
+                ncrSalesOrderNo: old.ncrSalesOrderNo,
+                ncrQuantityReceived: old.ncrQuantityReceived,
+                ncrQuantityDefective: old.ncrQuantityDefective,
+                ncrDefectDescription: old.ncrDefectDescription,
+                ncrItemMarked: old.ncrItemMarked,
+                ncrEngineeringRequired: old.ncrEngineeringRequired,
+                ncrQualityUserId: old.ncrQualityUserId,
+                ncrQualityDate: old.ncrQualityDate,
+                ncrStatus: "Active",
+                ncrIsDraft: 0,
+                ncrCreatedAt: now,
+                ncrCreatedByUserId: userId,
+                ncrUpdatedAt: now,
+                ncrUpdatedByUserId: userId,
+            }, run);
+        }
+
+        await run(
+            `UPDATE ncr SET ncrStatus = 'Closed', ncrReplacementId = $1, ncrUpdatedAt = $2, ncrUpdatedByUserId = $3
+             WHERE Id = $4`,
+            [newId, now, userId, oldId]);
+
+        await appendHistory({
+            ncrId: oldId,
+            userId,
+            action: reason ? `${ACTIONS.closed}: ${reason}` : ACTIONS.closed,
+            fromStatus: "Active",
+            toStatus: "Closed",
+        }, run);
+
+        if (newId) {
+            await appendHistory({ ncrId: newId, userId, action: ACTIONS.created, toStage: "Quality", toStatus: "Active" }, run);
+        }
+
+        return { oldId, newId };
+    });
 }
