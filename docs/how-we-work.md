@@ -55,19 +55,21 @@ are in the README under "Database setup".
 
 ### Signing in during development
 
-After `npm run seed`, three seeded users can sign in at `/pages/login.html`
-with the development password `Ncr-Dev-2026!` (development database only):
+After `npm run seed`, every seeded user can sign in at `/pages/login.html`
+with the development password `admin123` (development database only):
 
 | Email | Group |
 |---|---|
-| `sam.lee@example.com` | Quality |
-| `priya.shah@example.com` | Engineering |
-| `Tummee.E@FireNCR.com` | Administrator |
+| `quality@firencr.com` | Quality |
+| `engineering@firencr.com` | Engineering |
+| `operations@firencr.com` | Operations |
+| `procurement@firencr.com` | Procurement |
+| `tumee@firencr.com`, `kayden@firencr.com`, `nathan@firencr.com`, `nomuun@firencr.com`, `jack@firencr.com` | Administrator |
 
 Anyone can also register a new account; it has no group, so it is read-only.
 Without signing in, the API answers `401`. For local testing with `requests.http`,
 set `ALLOW_DEMO_USER=true` in `.env`: the server then treats unsigned requests as
-Sam Lee (or the user in the `X-Demo-User-Id` header). Never set it on Vercel.
+Sam Lee, the Quality user (or the user in the `X-Demo-User-Id` header). Never set it on Vercel.
 
 **Access rules (who can see or call what)**
 - Pages: `js/services/access.js`. New pages need a login by default; add a page to
