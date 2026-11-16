@@ -816,7 +816,11 @@ const ENGINEERING_FIELDS = [
         // Off until the lists (and on the edit page the saved NCR) are in the
         // form, so a half-loaded form is never sent
         const button = document.getElementById("submit-btn");
+        const unlockCheckbox = document.getElementById("quality-submit-unlock");
+        const unlockLabel = unlockCheckbox.closest("label");
+
         button.disabled = true;
+        unlockLabel.hidden = true;
 
         // Default to today. en-CA gives YYYY-MM-DD in local time
         // (toISOString would be tomorrow's date after 8 pm in Ontario).
@@ -824,6 +828,27 @@ const ENGINEERING_FIELDS = [
         if (!isEdit) form.elements.ncrQualityDate.value = today;
         // Quality's save button stays off once Quality is finished
         let qualityLocked = false;
+
+        function updateQualitySubmitButton() {
+            button.disabled = qualityLocked || !unlockCheckbox.checked;
+        }
+        unlockCheckbox.addEventListener("change", updateQualitySubmitButton);
+
+        // Update the button wording based on whether Engineering is required
+        function updateQualitySubmitLabel() {
+            const engineeringRequired = form.querySelector(
+                '[name="ncrEngineeringRequired"]:checked'
+            )?.value === "true";
+
+            button.textContent = engineeringRequired
+                ? "Save to Engineering"
+                : "Save to Purchasing";
+        }
+
+        form.querySelector('[data-name="ncrEngineeringRequired"]')
+            .addEventListener("change", updateQualitySubmitLabel);
+
+        updateQualitySubmitLabel();
 
         // The pickers need the lookups before a saved NCR can be shown in them
         const [res, ncr] = await Promise.all([getLookups(), isEdit ? loadNcr(id) : null]);
@@ -860,10 +885,15 @@ const ENGINEERING_FIELDS = [
                 })
             })
         };
+        if (!isEdit) {
+            unlockLabel.hidden = false;
+        }
 
         if (ncr) {
             fillForm(form, ncr, pickers);
+            updateQualitySubmitLabel();
 
+            // Engineering date defaults to today until one is saved
             // Engineering date defaults to today until one is saved
             if (form.elements.engDate && !form.elements.engDate.value) form.elements.engDate.value = today;
 
@@ -871,13 +901,28 @@ const ENGINEERING_FIELDS = [
             qualityLocked = stageState(ncr, 0) !== "current";
             updateStageCard(qualityCard, stageState(ncr, 0));
             updateStageCard(engineeringCard, stageState(ncr, 1));
+            // Only show the Engineering confirmation when the stage is editable
+            const engineeringUnlockLabel = document.getElementById("engineering-submit-unlock-label");
 
-            // Only show Engineering when it is the current workflow stage
-            engineeringCard.hidden = stageState(ncr, 1) !== "current";
+            if (engineeringUnlockLabel) {
+                engineeringUnlockLabel.hidden = stageState(ncr, 1) !== "current";
+            }
+            const engineeringCancelLink = document.getElementById("engineering-cancel-link");
+
+            if (engineeringCancelLink) {
+                engineeringCancelLink.hidden = stageState(ncr, 1) !== "current";
+            }
+
+            // Show Engineering when it is current or has already been completed
+            engineeringCard.hidden = !["current", "done"].includes(stageState(ncr, 1));
 
             // Keep Quality buttons visible but disabled once Quality is finished
-            document.getElementById("save-draft-btn").disabled = qualityLocked;
-            document.getElementById("submit-btn").disabled = qualityLocked;
+            const qualitySaveDraftButton = document.getElementById("save-draft-btn");
+            qualitySaveDraftButton.disabled = qualityLocked;
+
+            document.getElementById("quality-draft-note").hidden = qualityLocked;
+            unlockLabel.hidden = qualityLocked;
+            updateQualitySubmitButton();
 
             // Remove the Quality Cancel link once Quality is finished
             document.getElementById("cancel-link").hidden = qualityLocked;
@@ -936,11 +981,31 @@ const ENGINEERING_FIELDS = [
             const engineeringDraftKey = `${id}:engineering`;
             const engineeringSaveButton = document.getElementById("engineering-save-draft-btn");
             const engineeringSubmitButton = document.getElementById("engineering-submit-btn");
+            const engineeringDraftNote = document.getElementById("engineering-draft-note");
+            const engineeringUnlockCheckbox = document.getElementById("engineering-submit-unlock");
             const statusLine = engineeringCard.querySelector(".stage-card__status");
 
+            // Draft saving is only available while Engineering is the current stage
+            const engineeringLocked = stageState(ncr, 1) !== "current";
+
+            engineeringSaveButton.disabled = engineeringLocked;
+            engineeringDraftNote.hidden = engineeringLocked;
+            engineeringSubmitButton.disabled = true;
+            function updateEngineeringSubmitButton() {
+                engineeringSubmitButton.disabled = !engineeringUnlockCheckbox.checked;
+            }
+
+            engineeringUnlockCheckbox.addEventListener("change", updateEngineeringSubmitButton);
+
+            // Reset the Engineering checkbox when returning with the browser Back button
+            window.addEventListener("pageshow", (e) => {
+                if (e.persisted) {
+                    engineeringUnlockCheckbox.checked = false;
+                    updateEngineeringSubmitButton();
+                }
+            });
             // Autosave stays quiet. Only the Save draft button also shows a toast.
             let toastNext = false;
-
             const engineeringAutosave = setupAutosave({
                 form,
                 id,
@@ -969,6 +1034,9 @@ const ENGINEERING_FIELDS = [
                 if (Object.keys(errors).length) {
                     showErrors(form, errors);
                     showToast("Could not submit Engineering. Check the messages on the form", "error");
+
+                    engineeringUnlockCheckbox.checked = false;
+                    updateEngineeringSubmitButton();
                     return;
                 }
 
@@ -988,7 +1056,8 @@ const ENGINEERING_FIELDS = [
                     showErrors(form, { network: "Engineering could not be submitted. Please try again." });
                     showToast("Could not submit Engineering", "error");
                 }
-                engineeringSubmitButton.disabled = false;
+                engineeringUnlockCheckbox.checked = false;
+                updateEngineeringSubmitButton();
             });
 
             // A local Engineering draft is offered unless Engineering is already finished
@@ -1025,12 +1094,15 @@ const ENGINEERING_FIELDS = [
             if (isEdit) saveChanges(form, button);
             else createNewNcr(form, button);
         });
-        button.disabled = qualityLocked;
+        updateQualitySubmitButton();
 
         // Back from the details page, the browser can restore this page as it
         // was left, with the button still off
         window.addEventListener("pageshow", (e) => {
-            if (e.persisted) button.disabled = qualityLocked;
+            if (e.persisted) {
+                unlockCheckbox.checked = false;
+                updateQualitySubmitButton();
+            }
         });
     }
 
