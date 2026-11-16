@@ -31,6 +31,7 @@
                         <span id="ncr-status" class="chip chip--blue">Loading...</span>
                         <span id="ncr-stage" class="chip" hidden></span>
                     </div>
+                    <p class="ncr-header__link" id="ncr-replacement" hidden></p>
                 <dl class="ncr-header__meta" id="ncr-meta" hidden>
                     <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
                     <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
@@ -38,12 +39,16 @@
                 </dl>
                 </div>
                 <div class="ncr-header__actions">
-                    <!-- The script sets the href and shows it once the NCR loads (stays hidden for Closed NCRs) -->
+                    <!-- Edit is hidden once the NCR is closed -->
                     <a id="edit-link" class="btn btn--secondary" href="/pages/ncr-edit.html" hidden>Edit</a>
-                    <!-- Placeholder: closing an NCR is Prototype 3 (close-out). aria-disabled
-                         (not disabled) keeps it focusable so the note below is read out. -->
-                    <button type="button" class="btn btn--primary" aria-disabled="true" aria-describedby="close-help">Close NCR</button>
-                    <p id="close-help" class="helper-text">Closing an NCR comes in a later version.</p>
+                    <!-- Close the current NCR -->
+                    <button type="button" class="btn btn--secondary" id="close-ncr-btn" hidden>
+                        Close NCR
+                    </button>
+                    <!-- Close the current NCR and create a replacement -->
+                    <button type="button" class="btn btn--primary" id="close-replace-ncr-btn" hidden>
+                        Close and start a new NCR
+                    </button>
                 </div>
             </header>
 
@@ -318,5 +323,40 @@
             </div>
         </section>
     </aside>
+    <!-- Confirmation window for closing an NCR -->
+    <dialog id="close-ncr-modal" class="modal">
+        <form id="close-ncr-form" class="modal__panel" method="dialog">
+            <header class="modal__head">
+                <h2 id="close-ncr-modal-title" class="modal__title">
+                    Close NCR
+                </h2>
+            </header>
+            <div class="modal__body">
+                <p id="close-ncr-modal-description">
+                    Are you sure you want to close this NCR?
+                </p>
+
+                <div class="field">
+                    <label for="close-ncr-reason">
+                        Reason for closing (optional)
+                    </label>
+                    <input type="text"
+                           id="close-ncr-reason"
+                           maxlength="42"
+                           placeholder="Enter a reason">
+                </div>
+                <!-- Errors show here: the toast sits behind an open dialog -->
+                <p id="close-ncr-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <footer class="modal__foot">
+                <button type="button" class="btn btn--secondary" data-modal-close>
+                    Cancel
+                </button>
+                <button type="submit" class="btn btn--primary" id="confirm-close-ncr-btn">
+                    Confirm
+                </button>
+            </footer>
+        </form>
+    </dialog>
 </body>
 </html>

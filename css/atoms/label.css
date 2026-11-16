@@ -82,3 +82,7 @@
 .field-marker--readonly {
     color: var(--blue-strong);
 }
+
+.field-error[hidden] {
+    display: none;
+}

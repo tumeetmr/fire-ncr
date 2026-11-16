@@ -141,6 +141,8 @@
 }
 
 .rail-routing__step--upcoming .rail-routing__name,
+.rail-routing__step--unreached .rail-routing__name,
+.rail-routing__step--stopped .rail-routing__name,
 .rail-routing__step--skipped .rail-routing__name {
     color: var(--muted);
 }

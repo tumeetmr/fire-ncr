@@ -3,7 +3,7 @@ import { stageState } from "../components/ncr-stages.js";
 import { setStageCardState } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
-import { showToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
+import { showToast, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
 import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group.js";
 import { renderStepper, renderRouting } from "../components/ncr-stages.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
@@ -1265,4 +1265,6 @@ function fillEngineering(form, engineering, engineerUser, pickers) {
     syncEngineeringConditions(form);
 }
 
+// Show the message left by closing the previous NCR (if any)
+showPendingToast();
     init();
