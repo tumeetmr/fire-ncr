@@ -2,10 +2,18 @@ export function initReportPreviews(root = document) {
     root.querySelectorAll("[data-report-preview]").forEach(preview => {
         if (preview.dataset.reportReady) return;
         preview.dataset.reportReady = "true";
-        preview.querySelector("[data-report-print]")?.addEventListener("click", () => window.print());
-        preview.querySelector("[data-report-download]")?.addEventListener("click", () => {
-            const hook = preview.querySelector("[data-report-download-hook]");
-            if (hook) hook.hidden = false;
+        preview.querySelector("[data-report-print]")?.addEventListener("click", () => {
+            const originalTitle = document.title;
+            const fileName = preview.dataset.reportFilename;
+            if (fileName) document.title = fileName;
+            const restoreTitle = () => {
+                document.title = originalTitle;
+                window.removeEventListener("afterprint", restoreTitle);
+            };
+            window.addEventListener("afterprint", restoreTitle);
+            window.print();
+            // Some browsers skip afterprint when the dialog is cancelled; print() blocks, so restore here too
+            restoreTitle();
         });
         preview.querySelectorAll("[data-report-type]").forEach(button => {
             button.addEventListener("click", () => {
