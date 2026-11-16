@@ -3,7 +3,7 @@
 import { ok, fail } from "../lib/respond.js";
 import { del } from "@vercel/blob";
 import { query, transaction } from "../db/index.js";
-import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr, closeNcr } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr, closeNcr, MAX_CLOSE_REASON } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
 import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage } from "../lib/workflow.js";
@@ -236,7 +236,7 @@ export default async function ncrRoutes(app) {
     if (replace != null && typeof replace !== "boolean") errors.replace = "Must be true or false";
     if (reason != null && typeof reason !== "string") errors.reason = "Must be text";
     // The history action is "Closed: " plus the reason and the column holds 50 characters
-    else if (reason && reason.trim().length > 42) errors.reason = "Must be 42 characters or fewer";
+    else if (reason && reason.trim().length > MAX_CLOSE_REASON) errors.reason = `Must be ${MAX_CLOSE_REASON} characters or fewer`;
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
     const result = await closeNcr(id, { replace: replace === true, reason: reason?.trim(), userId: request.currentUser.Id });
@@ -246,9 +246,14 @@ export default async function ncrRoutes(app) {
       return reply.code(400).send(fail({ _form: message }));
     }
 
+    // The close is already committed. If these reads fail, still answer ok (the client retrying would only
+    // be told "already Closed"), with the replacement's id so the page can still open it.
+    const read = (nid) => getNcrDetail(nid).catch((err) => { request.log.error(err); return null; });
     return ok({
-      closed: await getNcrDetail(id),
-      replacement: result.replacementId ? await getNcrDetail(result.replacementId) : null,
+      closed: await read(id),
+      replacement: result.replacementId
+        ? (await read(result.replacementId)) ?? { Id: result.replacementId }
+        : null,
     });
   });
 

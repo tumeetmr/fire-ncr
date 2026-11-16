@@ -169,8 +169,10 @@
                                 <p class="helper-text">Use Save as PDF to create a supplier-ready copy.</p>
                             </div>
                             <div class="report-preview__actions">
-                                <button class="btn btn--primary" type="button" data-report-print>Save as PDF</button>
-                                                                <fieldset class="report-preview__toggle">
+                                <a class="btn btn--secondary" id="open-report-link" href="/pages/ncr-report.html">Open full report</a>
+                                <button class="btn btn--primary" type="button" data-report-print>Print</button>
+                                <button class="btn btn--secondary" type="button" data-report-download>Download</button>
+                                <fieldset class="report-preview__toggle">
                                     <legend class="sr-only">Report type</legend>
                                     <button type="button" data-report-type="full" aria-pressed="true">Full</button>
                                     <button type="button" data-report-type="supplier" aria-pressed="false">Supplier</button>
@@ -186,8 +188,12 @@
                                             <h3 class="report-page__title">Non-conformance report</h3>
                                         </div>
                                         <dl class="report-page__identifiers">
-                                            <dt>NCR number</dt><dd class="mono" id="report-ncr-number">NCR Details</dd>
-                                            <dt>ISO document</dt><dd class="mono" data-report-field="isoDocument">—</dd>
+                                            <dt>NCR number</dt><dd class="mono" id="report-ncr-number" data-report-field="ncrNumber">NCR Details</dd>
+                                            <dt>Document no.</dt><dd class="mono" data-report-field="isoDocumentNo">—</dd>
+                                            <dt>Title</dt><dd data-report-field="isoTitle">—</dd>
+                                            <dt>Revision</dt><dd data-report-field="isoRevisionNo">—</dd>
+                                            <dt>Document date</dt><dd data-report-field="isoDocumentDate">—</dd>
+                                            <dt>Revision date</dt><dd data-report-field="isoRevisionDate">—</dd>
                                         </dl>
                                     </header>
                                     <section class="report-page__section">
@@ -195,21 +201,27 @@
                                         <dl class="report-page__facts">
                                             <div><dt>Status</dt><dd data-report-field="ncrStatus">—</dd></div>
                                             <div><dt>Stage</dt><dd data-report-field="ncrStage">—</dd></div>
+                                            <div><dt>Identify Process Applicable</dt><dd data-report-field="ncrProcessType">—</dd></div>
                                             <div><dt>Supplier</dt><dd data-report-field="supplier">—</dd></div>
                                             <div><dt>Item</dt><dd class="mono" data-report-field="item">—</dd></div>
                                             <div><dt>PO / Production number</dt><dd class="mono" data-report-field="ncrPOProductionNo">—</dd></div>
+                                            <div><dt>Sales order number</dt><dd class="mono" data-report-field="ncrSalesOrderNo">—</dd></div>
                                             <div><dt>Date reported</dt><dd data-report-field="ncrQualityDate">—</dd></div>
                                         </dl>
                                     </section>
                                     <section class="report-page__section">
                                         <h4 class="report-page__section-title">Description of non-conformance</h4>
-                                        <p class="report-page__description" data-report-field="ncrDefectDescription"></p>
+                                        <p class="report-page__description" data-report-field="ncrDefectDescription">—</p>
                                     </section>
                                     <section class="report-page__section">
                                         <h4 class="report-page__section-title">Quantities</h4>
                                         <dl class="report-page__facts">
                                             <div><dt>Quantity received</dt><dd data-report-field="ncrQuantityReceived">—</dd></div>
                                             <div><dt>Quantity defective</dt><dd data-report-field="ncrQuantityDefective">—</dd></div>
+                                            <div><dt>Item marked nonconforming</dt><dd data-report-field="ncrItemMarked">—</dd></div>
+                                            <div><dt>Engineering required</dt><dd data-report-field="ncrEngineeringRequired">—</dd></div>
+                                            <div><dt>Quality Representative</dt><dd data-report-field="qualityUser">—</dd></div>
+                                            <div><dt>Quality date</dt><dd data-report-field="ncrQualityDate">—</dd></div>
                                         </dl>
                                     </section>
                                     <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Section 1 of 2</span></footer>
@@ -219,7 +231,7 @@
                                 <div class="report-page">
                                     <header class="report-page__header">
                                         <div><h3 class="report-page__title">Evidence and follow-up</h3></div>
-                                        <span class="mono" data-report-field="isoDocument">—</span>
+                                        <span class="mono" data-report-field="isoDocumentNo">—</span>
                                     </header>
                                     <section class="report-page__section">
                                         <h4 class="report-page__section-title">Evidence</h4>
@@ -230,61 +242,14 @@
                                             <div class="report-page__evidence">No additional evidence</div>
                                         </div>
                                     </section>
-                                    <section class="report-page__section report-page__engineering" data-report-engineering>
-                                        <h4 class="report-page__section-title">2 / Engineering</h4>
-                                        <p class="report-page__not-required" data-report-engineering-not-required hidden>Engineering not required</p>
-                                        <p class="report-page__not-required" data-report-engineering-pending hidden>Engineering section not yet completed</p>
-                                        <div data-report-engineering-fields>
-                                            <div class="report-page__engineering-row">
-                                                <div>
-                                                    <h5 class="report-page__field-label">Review by CF Engineering</h5>
-                                                    <div class="report-page__choices" data-report-disposition>
-                                                        <span data-value="Use As Is">Use As Is</span>
-                                                        <span data-value="Repair">Repair</span>
-                                                        <span data-value="Rework">Rework</span>
-                                                        <span data-value="Scrap">Scrap</span>
-                                                    </div>
-                                                </div>
-                                                <div>
-                                                    <h5 class="report-page__field-label">Disposition steps</h5>
-                                                    <p class="report-page__value-box report-page__value-box--steps" data-report-field="engDispositionSteps"></p>
-                                                </div>
-                                            </div>
-                                            <div class="report-page__engineering-row report-page__engineering-row--three">
-                                                <div>
-                                                    <h5 class="report-page__field-label">Customer notification required</h5>
-                                                    <p class="report-page__value-box" data-report-field="engCustomerNotify"></p>
-                                                </div>
-                                                <div>
-                                                    <h5 class="report-page__field-label">Drawing update required</h5>
-                                                    <p class="report-page__value-box" data-report-field="engDrawingUpdate"></p>
-                                                </div>
-                                                <div>
-                                                    <h5 class="report-page__field-label">Original Rev. Number</h5>
-                                                    <p class="report-page__value-box" data-report-field="engOriginalRev"></p>
-                                                </div>
-                                            </div>
-                                            <div class="report-page__engineering-row report-page__engineering-row--two">
-                                                <div>
-                                                    <h5 class="report-page__field-label">Updated Rev. Number</h5>
-                                                    <p class="report-page__value-box" data-report-field="engUpdatedRev"></p>
-                                                </div>
-                                                <div>
-                                                    <h5 class="report-page__field-label">Revision Date</h5>
-                                                    <p class="report-page__value-box" data-report-field="engRevisionDate"></p>
-                                                </div>
-                                            </div>
-                                            <div class="report-page__engineering-row report-page__engineering-row--signoff">
-                                                <div>
-                                                    <h5 class="report-page__field-label">Name of Engineer</h5>
-                                                    <p class="report-page__value-box" data-report-field="engEngineerUser"></p>
-                                                </div>
-                                                <div>
-                                                    <h5 class="report-page__field-label">Date</h5>
-                                                    <p class="report-page__value-box" data-report-field="engDate"></p>
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <section class="report-page__section">
+                                        <h4 class="report-page__section-title">Actions and approvals</h4>
+                                        <dl class="report-page__facts">
+                                            <div><dt>Quality Representative</dt><dd data-report-field="qualityUser">—</dd></div>
+                                            <div><dt>Engineering required</dt><dd data-report-field="ncrEngineeringRequired">—</dd></div>
+                                            <div><dt>Disposition</dt><dd>Review in progress</dd></div>
+                                            <div><dt>Next review</dt><dd>Pending</dd></div>
+                                        </dl>
                                     </section>
                                     <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Section 2 of 2</span></footer>
                                 </div>
