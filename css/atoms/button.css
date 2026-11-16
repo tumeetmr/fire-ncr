@@ -90,14 +90,21 @@
     --btn-border: transparent;
 }
 
+/* Small: for buttons inside a row or card. Still well above the 24px minimum
+   target size (WCAG 2.5.8); use the default size everywhere else. */
+.btn--sm {
+    min-height: 36px;
+    padding: var(--space-2) var(--space-3);
+}
+
 /* Full width, for phones and stacked footers */
 .btn--block {
     display: flex;
     width: 100%;
 }
 
-/* Disabled: faded, no hover change. Comes after :hover and :active so it wins. */
-/* Disabled: visibly unavailable, with no hover change. */
+/* Disabled: muted, dashed and (via a lock icon added by the script) not colour-only,
+   with no hover change. Comes after :hover and :active so it wins. */
 .btn:disabled,
 .btn[aria-disabled="true"] {
     background: var(--soft);

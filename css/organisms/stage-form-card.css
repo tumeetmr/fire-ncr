@@ -35,7 +35,6 @@
     border-bottom: var(--border-width) solid var(--line);
 }
 
-
 /* Clickable stage header toggle */
 .stage-card__toggle {
     display: flex;
@@ -56,6 +55,11 @@
         color: var(--navy);
     }
 
+    /* Nothing to expand: look like a plain header */
+    .stage-card__toggle:disabled {
+        cursor: default;
+    }
+
 /* Expand and collapse indicator */
 .stage-card__toggle-icon {
     margin-left: auto;
@@ -65,7 +69,6 @@
 .stage-card__toggle[aria-expanded="true"] .stage-card__toggle-icon {
     transform: rotate(180deg);
 }
-
 
 .stage-card__title {
     flex: 1 1 12ch;

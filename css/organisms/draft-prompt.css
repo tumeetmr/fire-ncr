@@ -1,0 +1,13 @@
+/* K23 server-backed draft list inside the shared modal.
+   Each draft is a .draft-row molecule (css/molecules/draft-row.css). */
+.draft-list {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.draft-list__empty {
+    margin: 0;
+    padding: var(--space-3);
+    color: var(--muted);
+    text-align: center;
+}

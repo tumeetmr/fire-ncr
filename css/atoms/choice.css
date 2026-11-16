@@ -126,30 +126,30 @@
 
 /* Completed stage: make choice cards look read-only */
 .stage-card[data-state="done"] .choice--card {
-    color: var(--field-readonly-text);
-    background: var(--field-readonly);
-    border-color: var(--line);
-    cursor: default;
+color: var(--field-readonly-text);
+background: var(--field-readonly);
+border-color: var(--line);
+cursor: default;
 }
 
-    /* Remove the blue selected appearance */
-    .stage-card[data-state="done"] .choice--card:has(.choice__input:checked) {
-        background: var(--field-readonly);
-        border-color: var(--line);
-    }
+/* Remove the blue selected appearance */
+.stage-card[data-state="done"] .choice--card:has(.choice__input:checked) {
+    background: var(--field-readonly);
+    border-color: var(--line);
+}
 
-    /* Prevent hover from making completed choices look interactive */
-    .stage-card[data-state="done"] .choice--card:hover {
-        background: var(--field-readonly);
-    }
+/* Prevent hover from making completed choices look interactive */
+.stage-card[data-state="done"] .choice--card:hover {
+    background: var(--field-readonly);
+}
 
 /* Make the radio indicators look read-only */
 .stage-card[data-state="done"] .choice__input {
-    border-color: var(--line-strong);
-    background-color: var(--field-readonly);
-    cursor: default;
+border-color: var(--line-strong);
+background-color: var(--field-readonly);
+cursor: default;
 }
 
-    .stage-card[data-state="done"] .choice__input:checked {
-        background-color: var(--field-readonly-text);
-    }
+.stage-card[data-state="done"] .choice__input:checked {
+    background-color: var(--field-readonly-text);
+}
