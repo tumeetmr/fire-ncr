@@ -67,6 +67,43 @@ function addField(container, label, value) {
     container.appendChild(row);
 }
 
+function setReportValue(field, value) {
+    document.querySelectorAll(`[data-report-field="${field}"]`).forEach(element => {
+        element.textContent = value === null || value === undefined || value === ""
+            ? "Not provided"
+            : String(value);
+    });
+}
+
+function renderQualityReport(ncr) {
+    const fields = {
+        ncrNumber: ncr.ncrNumber,
+        isoDocumentNo: ncr.isoDocument?.isoDocumentNo,
+        isoTitle: ncr.isoDocument?.isoTitle,
+        isoRevisionNo: ncr.isoDocument?.isoRevisionNo,
+        isoDocumentDate: ncr.isoDocument?.isoDocumentDate && formatDate(ncr.isoDocument.isoDocumentDate),
+        isoRevisionDate: ncr.isoDocument?.isoRevisionDate && formatDate(ncr.isoDocument.isoRevisionDate),
+        ncrStatus: ncr.ncrStatus,
+        ncrStage: ncr.ncrStage,
+        ncrProcessType: ncr.ncrProcessType,
+        supplier: ncr.supplier ? ncr.supplier.supName : "Not applicable (WIP)",
+        item: ncr.product
+            ? `${ncr.product.prodSAPNumber} — ${ncr.product.prodDescription}`
+            : null,
+        ncrPOProductionNo: ncr.ncrPOProductionNo,
+        ncrSalesOrderNo: ncr.ncrSalesOrderNo,
+        ncrQualityDate: ncr.ncrQualityDate && formatDate(ncr.ncrQualityDate),
+        ncrDefectDescription: ncr.ncrDefectDescription,
+        ncrQuantityReceived: ncr.ncrQuantityReceived,
+        ncrQuantityDefective: ncr.ncrQuantityDefective,
+        ncrItemMarked: yesNo(ncr.ncrItemMarked),
+        ncrEngineeringRequired: yesNo(ncr.ncrEngineeringRequired),
+        qualityUser: formatUserName(ncr.qualityUser)
+    };
+
+    for (const [field, value] of Object.entries(fields)) setReportValue(field, value);
+}
+
 // Show how long the NCR has been open
 function showHistoryDuration(ncr, historyItems) {
     // Get the date the NCR was created
@@ -193,6 +230,7 @@ async function loadNcr() {
         document.title = `NCR ${ncr.ncrNumber} | Fire-NCR`;
         const reportLink = document.querySelector("#open-report-link");
         if (reportLink) reportLink.href = `/pages/ncr-report.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
+        renderQualityReport(ncr);
 
         // Header card: status and stage chips, supplier / PO / SKU line
         renderHeaderChips(ncr);

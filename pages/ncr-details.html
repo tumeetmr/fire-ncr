@@ -146,30 +146,40 @@
                                             <h3 class="report-page__title">Non-conformance report</h3>
                                         </div>
                                         <dl class="report-page__identifiers">
-                                            <dt>NCR number</dt><dd class="mono" id="report-ncr-number">NCR Details</dd>
-                                            <dt>ISO document</dt><dd class="mono">OPS-00011</dd>
+                                            <dt>NCR number</dt><dd class="mono" id="report-ncr-number" data-report-field="ncrNumber">NCR Details</dd>
+                                            <dt>Document no.</dt><dd class="mono" data-report-field="isoDocumentNo">—</dd>
+                                            <dt>Title</dt><dd data-report-field="isoTitle">—</dd>
+                                            <dt>Revision</dt><dd data-report-field="isoRevisionNo">—</dd>
+                                            <dt>Document date</dt><dd data-report-field="isoDocumentDate">—</dd>
+                                            <dt>Revision date</dt><dd data-report-field="isoRevisionDate">—</dd>
                                         </dl>
                                     </header>
                                     <section class="report-page__section">
                                         <h4 class="report-page__section-title">Report details</h4>
                                         <dl class="report-page__facts">
-                                            <div><dt>Status</dt><dd>Active</dd></div>
-                                            <div><dt>Stage</dt><dd>Quality Representative</dd></div>
-                                            <div><dt>Supplier</dt><dd>Acme Fasteners Inc.</dd></div>
-                                            <div><dt>Item</dt><dd class="mono">4001872 — M8 hex bolt</dd></div>
-                                            <div><dt>PO / Production number</dt><dd class="mono">PO-2026-041</dd></div>
-                                            <div><dt>Date reported</dt><dd>10 Nov 2026</dd></div>
+                                            <div><dt>Status</dt><dd data-report-field="ncrStatus">—</dd></div>
+                                            <div><dt>Stage</dt><dd data-report-field="ncrStage">—</dd></div>
+                                            <div><dt>Identify Process Applicable</dt><dd data-report-field="ncrProcessType">—</dd></div>
+                                            <div><dt>Supplier</dt><dd data-report-field="supplier">—</dd></div>
+                                            <div><dt>Item</dt><dd class="mono" data-report-field="item">—</dd></div>
+                                            <div><dt>PO / Production number</dt><dd class="mono" data-report-field="ncrPOProductionNo">—</dd></div>
+                                            <div><dt>Sales order number</dt><dd class="mono" data-report-field="ncrSalesOrderNo">—</dd></div>
+                                            <div><dt>Date reported</dt><dd data-report-field="ncrQualityDate">—</dd></div>
                                         </dl>
                                     </section>
                                     <section class="report-page__section">
                                         <h4 class="report-page__section-title">Description of non-conformance</h4>
-                                        <p class="report-page__description">Thread pitch out of tolerance on received lot. Inspection found three defective parts during incoming quality checks.</p>
+                                        <p class="report-page__description" data-report-field="ncrDefectDescription">—</p>
                                     </section>
                                     <section class="report-page__section">
                                         <h4 class="report-page__section-title">Quantities</h4>
                                         <dl class="report-page__facts">
-                                            <div><dt>Quantity received</dt><dd>100</dd></div>
-                                            <div><dt>Quantity defective</dt><dd>3</dd></div>
+                                            <div><dt>Quantity received</dt><dd data-report-field="ncrQuantityReceived">—</dd></div>
+                                            <div><dt>Quantity defective</dt><dd data-report-field="ncrQuantityDefective">—</dd></div>
+                                            <div><dt>Item marked nonconforming</dt><dd data-report-field="ncrItemMarked">—</dd></div>
+                                            <div><dt>Engineering required</dt><dd data-report-field="ncrEngineeringRequired">—</dd></div>
+                                            <div><dt>Quality Representative</dt><dd data-report-field="qualityUser">—</dd></div>
+                                            <div><dt>Quality date</dt><dd data-report-field="ncrQualityDate">—</dd></div>
                                         </dl>
                                     </section>
                                     <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Page 1 of 2</span></footer>
@@ -179,7 +189,7 @@
                                 <div class="report-page">
                                     <header class="report-page__header">
                                         <div><h3 class="report-page__title">Evidence and follow-up</h3></div>
-                                        <span class="mono">OPS-00011</span>
+                                        <span class="mono" data-report-field="isoDocumentNo">—</span>
                                     </header>
                                     <section class="report-page__section">
                                         <h4 class="report-page__section-title">Evidence</h4>
@@ -193,8 +203,8 @@
                                     <section class="report-page__section">
                                         <h4 class="report-page__section-title">Actions and approvals</h4>
                                         <dl class="report-page__facts">
-                                            <div><dt>Quality Representative</dt><dd>Jordan Lee</dd></div>
-                                            <div><dt>Engineering required</dt><dd>No</dd></div>
+                                            <div><dt>Quality Representative</dt><dd data-report-field="qualityUser">—</dd></div>
+                                            <div><dt>Engineering required</dt><dd data-report-field="ncrEngineeringRequired">—</dd></div>
                                             <div><dt>Disposition</dt><dd>Review in progress</dd></div>
                                             <div><dt>Next review</dt><dd>Pending</dd></div>
                                         </dl>
