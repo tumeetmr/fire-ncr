@@ -57,14 +57,31 @@
                             <span class="chip chip--blue" data-stage-status>Current</span>
                         </header>
                         <div class="stage-card__body" data-section="quality">
-                            <p class="helper-text">Fields marked * are required.</p>
+                            <p class="helper-text">
+                                Fields marked * are required when submitting. You can save a draft at any time, even if some required fields are incomplete.
+                            </p>
                             <div class="field-grid"></div>
                         </div>
-                        <div class="stage-card__footer action-bar">
+                        <div class="stage-card__footer action-bar action-bar--stacked">
                             <p id="last-saved" class="save-status action-bar__note" hidden></p>
-                            <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
-                            <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
-                            <button type="submit" class="btn btn--primary" id="submit-btn">Save Changes</button>
+                            <label for="quality-submit-unlock" id="quality-submit-unlock-label" class="action-bar__confirmation">
+                                <input type="checkbox" id="quality-submit-unlock" autocomplete="off">
+                                I have checked this section and I am ready to send it on.
+                            </label>
+                            <p id="quality-submit-reason" class="helper-text action-bar__reason">
+                                <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>
+                                <span>Locked. Tick the box to send this to Engineering</span>
+                            </p>
+                            <p id="quality-draft-note" class="helper-text action-bar__draft-note">
+                                Use Save draft to save your progress and come back to finish it later.
+                            </p>
+                            <div class="action-bar__buttons">
+                                <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
+                                <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
+                                <button type="submit" class="btn btn--primary" id="submit-btn" aria-describedby="quality-submit-reason" disabled>
+                                    Save to Engineering
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <!-- END QUALITY SECTION -->
@@ -79,13 +96,16 @@
                             <!-- Displays the Engineering draft save status separately from the workflow status. -->
                             <p class="stage-card__status save-status" aria-live="polite"></p>
                         </header>
+
                         <div class="stage-card__body" data-section="engineering">
                             <p class="helper-text">Fields marked * are required.</p>
                             <div class="field-grid"></div>
                         </div>
+
                         <div class="stage-card__footer action-bar">
+                            <a class="btn btn--secondary" href="/pages/dashboard.html" id="engineering-cancel-link">Cancel</a>
                             <button type="button" class="btn btn--secondary" id="engineering-save-draft-btn" data-roles="Engineering,Administrator">Save draft</button>
-                            <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Submit Engineering</button>
+                            <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Submit to Operations</button>
                         </div>
                     </div>
                     <!-- END ENGINEERING SECTION -->
@@ -100,9 +120,9 @@
             <h2 class="rail-card__title" id="rail-legend-title">Field legend</h2>
             <div class="rail-card__body">
                 <ul class="rail-legend">
-                    <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span>Required</li>
-                    <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span>Optional</li>
-                    <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span>Read-only</li>
+                    <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required">Required <span aria-hidden="true">*</span></span> Must be filled in</span></li>
+                    <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span><span><span class="field-marker field-marker--optional">Optional</span> Can be left empty</span></li>
+                    <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span><span><span class="field-marker field-marker--readonly">Read-only</span> Filled in by the system</span></li>
                 </ul>
             </div>
         </section>
@@ -124,6 +144,3 @@
     </aside>
 </body>
 </html>
-
-
-

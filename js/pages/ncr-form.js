@@ -1,9 +1,9 @@
-import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection, updateSection } from "../services/ncr-service.js";
+import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
 import { stageState } from "../components/ncr-stages.js";
 import { setStageCardState } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
-import { showToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
+import { showToast, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
 import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group.js";
 import { renderStepper, renderRouting } from "../components/ncr-stages.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
@@ -182,6 +182,14 @@ function showDraftNotice(form, draft, onRestore, draftId = (isEdit ? id : null))
     notice.querySelector(".notice__body").append(actions);
 }
 
+/* Puts the submit button back to locked. The page's "relock" handler refreshes the button;
+   the checkbox is unticked here too, so it is right even if that handler is not attached. */
+function relockSubmit(button) {
+    const unlock = document.getElementById("quality-submit-unlock");
+    if (unlock) unlock.checked = false;
+    button.dispatchEvent(new CustomEvent("relock"));
+}
+
 /* Save changes on the edit page. Every save adds an Updated row to the
    NCR's history on the server. */
 async function saveChanges(form, button) {
@@ -198,12 +206,15 @@ async function saveChanges(form, button) {
     // Disabled while the request is out so a double click cannot save twice
     button.disabled = true;
     try {
-        const res = await updateSection(id, "quality", data);
+        // Finish Quality: the server checks it and moves the NCR to the next stage
+        const res = await submitSection(id, "quality", data);
         if (res.ok) {
             autosave?.clear();
             clearErrors(form);
-            showToast("Changes saved", "success");
-            updateLastSavedLine(res.data.ncrUpdatedAt);
+            // A toast here would vanish with the page, so the details page shows it
+            const next = encodeURIComponent(res.data.ncrStage ?? "");
+            window.location.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}&qualitySubmitted=${next}`;
+            return;
         } else {
             // Bad values from the server, or { network: ... } when it is off.
             // Nothing on the form is cleared, so what was typed is kept.
@@ -211,7 +222,10 @@ async function saveChanges(form, button) {
             showToast("Could not save. Check the messages on the form", "error");
         }
     } finally {
-        button.disabled = false;
+        // Back to locked: the person has to tick the box again to send it on.
+        // The page's lock handler decides whether the button is enabled
+        button.disabled = true;
+        relockSubmit(button);
     }
 }
 
@@ -247,7 +261,10 @@ async function createNewNcr(form, button) {
         }
     } finally {
         // After a success it stays off while the details page loads
-        if (!created) button.disabled = false;
+        if (!created) {
+            button.disabled = true;
+            relockSubmit(button);
+        }
     }
 }
 
@@ -285,7 +302,7 @@ const QUALITY_FIELDS = [
     { name: "ncrQuantityDefective", label: "Quantity Defective", type: "number", required: true, placeholder: "e.g. 4", help: "Not applicable to production orders. WIP parts are made in-house."},
     { name: "ncrDefectDescription", label: "Description of Defect", type: "textarea", required: true, placeholder: "e.g. Holes drilled 3 mm off centre on four plates." },
     { name: "ncrItemMarked", label: "Item marked Nonconforming", type: "choice", required: true, options: YES_NO },
-    { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", required: true, options: YES_NO, value: "true" },
+    { name: "ncrEngineeringRequired", label: "Engineering required", type: "choice", options: YES_NO, value: "true" },
     { name: "ncrQualityUserId", label: "Quality Representative's Name", type: "select", required: true, placeholder: "e.g. Select a person" },
     { name: "ncrQualityDate", label: "Date", type: "date", required: true }
 ];
@@ -370,14 +387,55 @@ const ENGINEERING_FIELDS = [
         return small;
     }
 
-    // <label class="label"> with the aria-hidden star. The input's own required
-    // attribute is what screen readers announce, so the star is only for eyes.
-    function buildLabel(text, forId, required) {
+    // "required", "optional" or "readonly": the one state a field is in
+    function fieldState(required, readonly) {
+        if (readonly) return "readonly";
+        return required ? "required" : "optional";
+    }
+
+    const MARKER_TEXT = { required: "Required", optional: "Optional", readonly: "Read-only" };
+
+    // The text marker next to the label, so the state never depends on colour.
+    // A required input already announces "required" itself, so that one marker
+    // is hidden from screen readers to avoid reading it twice.
+    function buildMarker(state) {
+        const marker = document.createElement("span");
+        marker.className = "field-marker";
+        applyMarker(marker, state);
+        return marker;
+    }
+
+    function applyMarker(marker, state) {
+        marker.className = `field-marker field-marker--${state}`;
+        marker.textContent = MARKER_TEXT[state];
+        if (state === "required") marker.setAttribute("aria-hidden", "true");
+        else marker.removeAttribute("aria-hidden");
+    }
+
+    // Keeps the star and the text marker in step when a field changes state
+    function setLabelState(wrap, state) {
+        const lab = wrap.querySelector(".label");
+        if (!lab) return;
+
+        const star = lab.querySelector(".label__star");
+        if (state === "required" && !star) lab.insertBefore(buildStar(), lab.querySelector(".field-marker"));
+        if (state !== "required" && star) star.remove();
+
+        const marker = lab.querySelector(".field-marker");
+        if (marker) applyMarker(marker, state);
+        else lab.append(buildMarker(state));
+    }
+
+    // <label class="label"> with the aria-hidden star and the text marker. The
+    // input's own required attribute is what screen readers announce, so the
+    // star is only for eyes.
+    function buildLabel(text, forId, required, readonly = false) {
         const lab = document.createElement("label");
         lab.className = "label";
         lab.htmlFor = forId;
         lab.append(text);
-        if (required) lab.append(buildStar());
+        if (required && !readonly) lab.append(buildStar());
+        lab.append(buildMarker(fieldState(required, readonly)));
         return lab;
     }
 
@@ -411,10 +469,10 @@ const ENGINEERING_FIELDS = [
         input.id = `f-${name}`;
         input.name = name;
         input.placeholder = placeholder;
-        if (required) input.required = true;
+        if (required && !readonly) input.required = true;
         if (readonly) input.readOnly = true;
 
-        const lab = buildLabel(label, input.id, required);
+        const lab = buildLabel(label, input.id, required, readonly);
 
         // The calendar icon sits in the trailing slot of the input
         let control = input;
@@ -456,7 +514,12 @@ const ENGINEERING_FIELDS = [
         title.id = `f-${name}-label`;
         title.className = "label";
         title.append(label);
-        if (required) title.append(buildStar());
+        if (required) {
+            title.append(buildStar());
+            wrap.setAttribute("aria-required", "true");
+        }
+
+        title.append(buildMarker(fieldState(required, false)));
         wrap.setAttribute("aria-labelledby", title.id);
 
         const row = document.createElement("div");
@@ -478,7 +541,12 @@ const ENGINEERING_FIELDS = [
         }
 
         wrap.append(title, row);
-        if (help) wrap.append(helpText(`f-${name}-help`, help));
+        if (help) {
+            const helpId = `f-${name}-help`;
+            wrap.setAttribute("aria-describedby", helpId);
+            wrap.append(helpText(helpId, help));
+        }
+
         return wrap;
     }
 
@@ -489,8 +557,7 @@ const ENGINEERING_FIELDS = [
         supplierPicker.setDisabled(isWip);
         field.classList.toggle("is-required", !isWip);
         field.classList.toggle("is-readonly", isWip);
-        const star = field.querySelector(".label__star");
-        if (star) star.hidden = isWip;
+        setLabelState(field, isWip ? "readonly" : "required");
     }
 
     /* Text box that filters a list as you type (ARIA combobox pattern).
@@ -716,9 +783,7 @@ const ENGINEERING_FIELDS = [
         wrap.classList.toggle("is-optional", !required);
         input.required = required;
 
-        const star = wrap.querySelector(".label__star");
-        if (required && !star) wrap.querySelector(".label").append(buildStar());
-        if (!required && star) star.remove();
+        setLabelState(wrap, fieldState(required, false));
     }
 
     /* The Engineering rules that depend on other answers:
@@ -753,13 +818,33 @@ const ENGINEERING_FIELDS = [
             group.dataset.readonly = "";
             group.setAttribute("aria-readonly", "true");
         });
-        card.querySelectorAll(".field, .choice-group").forEach((el) => el.classList.add("is-readonly"));
+        card.querySelectorAll(".field, .choice-group").forEach((el) => {
+            el.classList.remove("is-required", "is-optional");
+            el.classList.add("is-readonly");
+            el.removeAttribute("aria-required");
+            setLabelState(el, "readonly");
+        });
         card.querySelectorAll("button").forEach((el) => { el.disabled = true; });
     }
 
     // A locked or skipped stage is not for this person yet: nothing is usable
     function setCardDisabled(card) {
         card.querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = true; });
+    }
+
+    // A disabled button must not look merely faded: add a lock icon (so it does not
+    // rely on colour alone) and a short reason. Native disabled keeps it out of the tab order.
+    function markButtonUnavailable(button, reason) {
+        button.title = reason;
+        if (button.querySelector(".btn__lock")) return;
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("class", "icon icon--md btn__lock");
+        icon.setAttribute("aria-hidden", "true");
+        icon.setAttribute("focusable", "false");
+        const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", "/assets/icons/sprite.svg#icon-lock");
+        icon.append(use);
+        button.prepend(icon);
     }
     
     async function init() {
@@ -768,7 +853,8 @@ const ENGINEERING_FIELDS = [
         const engineeringSection = form?.querySelector('[data-section="engineering"] .field-grid');
         const qualityCard = form?.querySelector('[data-section="quality"]')?.closest(".stage-card");
         const engineeringCard = form?.querySelector('[data-section="engineering"]')?.closest(".stage-card");
-        function updateStageCard(card, workflowState) {
+
+        function updateStageCard(card, workflowState, unavailableReason) {
             if (!card) return;
 
             setStageCardState(card, workflowState === "upcoming" ? "locked" : workflowState);
@@ -776,6 +862,11 @@ const ENGINEERING_FIELDS = [
             // Current is editable; done is read-only; locked and skipped are off
             if (workflowState === "done") setCardReadOnly(card);
             else if (workflowState !== "current") setCardDisabled(card);
+            if (workflowState === "current") return;
+
+            // A card that is not current has no live buttons and no live Cancel link
+            card.querySelectorAll("button").forEach((button) => markButtonUnavailable(button, unavailableReason));
+            card.querySelectorAll("a.btn").forEach((link) => { link.hidden = true; });
         }
 
         if (!section) return;
@@ -811,7 +902,11 @@ const ENGINEERING_FIELDS = [
         // Off until the lists (and on the edit page the saved NCR) are in the
         // form, so a half-loaded form is never sent
         const button = document.getElementById("submit-btn");
+        const unlockCheckbox = document.getElementById("quality-submit-unlock");
+        const unlockLabel = unlockCheckbox.closest("label");
+
         button.disabled = true;
+        unlockLabel.hidden = true;
 
         // Default to today. en-CA gives YYYY-MM-DD in local time
         // (toISOString would be tomorrow's date after 8 pm in Ontario).
@@ -819,6 +914,44 @@ const ENGINEERING_FIELDS = [
         if (!isEdit) form.elements.ncrQualityDate.value = today;
         // Quality's save button stays off once Quality is finished
         let qualityLocked = false;
+
+        const reason = document.getElementById("quality-submit-reason");
+        let destination = "Engineering";
+
+        function updateQualitySubmitButton() {
+            button.disabled = qualityLocked || !unlockCheckbox.checked;
+
+            // A disabled button always says why, and the reason is linked to it
+            reason.hidden = !button.disabled;
+            if (button.disabled) button.setAttribute("aria-describedby", reason.id);
+            else button.removeAttribute("aria-describedby");
+            reason.querySelector("span").textContent = qualityLocked
+                ? "Locked. Quality has already been sent on"
+                : `Locked. Tick the box to send this to ${destination}`;
+        }
+        unlockCheckbox.addEventListener("change", updateQualitySubmitButton);
+
+        // After a save the request code locks the button again: untick and refresh
+        button.addEventListener("relock", () => {
+            unlockCheckbox.checked = false;
+            updateQualitySubmitButton();
+        });
+
+        // Update the button wording based on whether Engineering is required
+        function updateQualitySubmitLabel() {
+            const engineeringRequired = form.querySelector(
+                '[name="ncrEngineeringRequired"]:checked'
+            )?.value === "true";
+
+            destination = engineeringRequired ? "Engineering" : "Purchasing";
+            button.textContent = `Save to ${destination}`;
+            updateQualitySubmitButton();
+        }
+
+        form.querySelector('[data-name="ncrEngineeringRequired"]')
+            .addEventListener("change", updateQualitySubmitLabel);
+
+        updateQualitySubmitLabel();
 
         // The pickers need the lookups before a saved NCR can be shown in them
         const [res, ncr] = await Promise.all([getLookups(), isEdit ? loadNcr(id) : null]);
@@ -855,22 +988,41 @@ const ENGINEERING_FIELDS = [
                 })
             })
         };
+        if (!isEdit) {
+            unlockLabel.hidden = false;
+        }
 
         if (ncr) {
             fillForm(form, ncr, pickers);
+            updateQualitySubmitLabel();
 
             // Engineering date defaults to today until one is saved
             if (form.elements.engDate && !form.elements.engDate.value) form.elements.engDate.value = today;
 
             // Set card states and make fields editable, read-only or off based on the workflow.
             qualityLocked = stageState(ncr, 0) !== "current";
-            updateStageCard(qualityCard, stageState(ncr, 0));
-            updateStageCard(engineeringCard, stageState(ncr, 1));
+            // Update the Quality and Engineering cards with their workflow states
+            updateStageCard(qualityCard, stageState(ncr, 0), "Quality is finished");
+            updateStageCard(engineeringCard, stageState(ncr, 1),
+                stageState(ncr, 1) === "done" ? "Engineering is finished" : "Quality must be submitted first");
+
+            // Keep Quality buttons visible but disabled once Quality is finished
+            const qualitySaveDraftButton = document.getElementById("save-draft-btn");
+            qualitySaveDraftButton.disabled = qualityLocked;
+
+            document.getElementById("quality-draft-note").hidden = qualityLocked;
+            unlockLabel.hidden = qualityLocked;
+            updateQualitySubmitButton();
+
+            // Remove the Quality Cancel link once Quality is finished
+            document.getElementById("cancel-link").hidden = qualityLocked;
+
             renderHeaderChips(ncr);
             renderHeaderMeta(ncr);
             showProgress(ncr);
             showRecentActivity(Array.isArray(ncr.history) ? ncr.history : []);
             document.querySelector("#cancel-link").href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
+            document.querySelector("#engineering-cancel-link").href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;
 
             // Breadcrumb links back to this NCR's details page
             if (breadcrumbElement) {
@@ -881,6 +1033,9 @@ const ENGINEERING_FIELDS = [
                 document.title = `Edit NCR ${ncr.ncrNumber} | Fire-NCR`;
             }
             updateLastSavedLine(ncr.ncrUpdatedAt);
+
+            // A finished Quality card has nothing left to save
+            if (qualityLocked) document.getElementById("last-saved").hidden = true;
         }
 
         // Runs after fillForm so a saved WIP NCR starts with the supplier disabled
@@ -923,7 +1078,6 @@ const ENGINEERING_FIELDS = [
 
             // Autosave stays quiet. Only the Save draft button also shows a toast.
             let toastNext = false;
-
             const engineeringAutosave = setupAutosave({
                 form,
                 id,
@@ -1008,12 +1162,15 @@ const ENGINEERING_FIELDS = [
             if (isEdit) saveChanges(form, button);
             else createNewNcr(form, button);
         });
-        button.disabled = qualityLocked;
+        updateQualitySubmitButton();
 
         // Back from the details page, the browser can restore this page as it
         // was left, with the button still off
         window.addEventListener("pageshow", (e) => {
-            if (e.persisted) button.disabled = qualityLocked;
+            if (e.persisted) {
+                unlockCheckbox.checked = false;
+                updateQualitySubmitButton();
+            }
         });
     }
 
@@ -1116,4 +1273,6 @@ function fillEngineering(form, engineering, engineerUser, pickers) {
     syncEngineeringConditions(form);
 }
 
+// Show the message left by closing the previous NCR (if any)
+showPendingToast();
     init();

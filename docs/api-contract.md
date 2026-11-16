@@ -135,7 +135,7 @@ it.
 |---|---|---|---|
 | Dashboard | `index.html` | `GET /api/stats`, `GET /api/ncrs?limit=5` | |
 | NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/ncrs?draft=mine` (the user's drafts, for My drafts), `GET /api/lookups` (for the filter dropdowns) | |
-| Create NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
+| New NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
 | NCR details | `pages/ncr-details.html` | `GET /api/ncrs/:id` | |
 | Edit NCR | `pages/ncr-edit.html` | `GET /api/ncrs/:id`, `GET /api/lookups`, `PATCH /api/ncrs/:id/sections/:section`, `POST /api/ncrs/:id/sections/:section/submit` | |
 
@@ -257,7 +257,9 @@ Nothing. Put the NCR's `Id` in the address. Example: `GET /api/ncrs/12`.
 
 ### What comes back
 
-`200`. `data` is **one object**.
+`200`. `data` is **one object**. `replacement` is the NCR that replaced this one
+and `replaces` is the NCR this one replaced; each is `{ "Id", "ncrNumber" }` or
+`null`.
 
 ```json
 {
@@ -298,6 +300,9 @@ Nothing. Put the NCR's `Id` in the address. Example: `GET /api/ncrs/12`.
       "isoRevisionNo": "013",
       "isoRevisionDate": "2020-07-14"
     },
+
+    "replacement": null,
+    "replaces": { "Id": 11, "ncrNumber": "2026-011" },
 
     "engineering": {
       "Id": 4,
@@ -1022,7 +1027,8 @@ open question 2.
   (`hstFromStatus` `Active`, `hstToStatus` `Closed`).
 - When `replace` is `true`: creates a new NCR with a new `ncrNumber`, copies
   the Quality fields (process type, supplier, product, PO, sales order,
-  quantities, defect description), sets the old NCR's `ncrReplacementId` to
+  quantities, defect description, ISO document, item marked, engineering
+  required, and the Quality inspector and date), sets the old NCR's `ncrReplacementId` to
   the new `Id`, and adds a `Created` history row on the new NCR at the
   `Quality` stage.
 - `reason` is optional text, stored in the history action, e.g.
@@ -1030,7 +1036,9 @@ open question 2.
 
 `200`. `data` is `{ "closed": <whole old NCR>, "replacement": <whole new NCR or null> }`.
 
-`400` with `_form` if the NCR is already `Closed`. `404` if it does not exist.
+`400` with `_form` if the NCR is already `Closed` or is still a draft (delete
+drafts instead). `400` with `replace` or `reason` if they are the wrong type or
+`reason` is over 42 characters. `404` if it does not exist.
 
 ### Report page
 

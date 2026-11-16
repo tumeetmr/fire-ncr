@@ -31,6 +31,7 @@
                         <span id="ncr-status" class="chip chip--blue">Loading...</span>
                         <span id="ncr-stage" class="chip" hidden></span>
                     </div>
+                    <p class="ncr-header__link" id="ncr-replacement" hidden></p>
                 <dl class="ncr-header__meta" id="ncr-meta" hidden>
                     <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
                     <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
@@ -38,12 +39,16 @@
                 </dl>
                 </div>
                 <div class="ncr-header__actions">
-                    <!-- The script sets the href and shows it once the NCR loads (stays hidden for Closed NCRs) -->
+                    <!-- Edit is hidden once the NCR is closed -->
                     <a id="edit-link" class="btn btn--secondary" href="/pages/ncr-edit.html" hidden>Edit</a>
-                    <!-- Placeholder: closing an NCR is Prototype 3 (close-out). aria-disabled
-                         (not disabled) keeps it focusable so the note below is read out. -->
-                    <button type="button" class="btn btn--primary" aria-disabled="true" aria-describedby="close-help">Close NCR</button>
-                    <p id="close-help" class="helper-text">Closing an NCR comes in a later version.</p>
+                    <!-- Close the current NCR -->
+                    <button type="button" class="btn btn--secondary" id="close-ncr-btn" hidden>
+                        Close NCR
+                    </button>
+                    <!-- Close the current NCR and create a replacement -->
+                    <button type="button" class="btn btn--primary" id="close-replace-ncr-btn" hidden>
+                        Close and start a new NCR
+                    </button>
                 </div>
             </header>
 
@@ -66,15 +71,53 @@
                     <div class="ncr-shell__form">
                         <section class="stage-card" id="stage-card" data-state="current" aria-labelledby="stage-card-title">
                             <header class="stage-card__header">
-                                <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
-                                <h2 class="stage-card__title" id="stage-card-title">Quality Representative</h2>
+                                <button type="button" class="stage-card__toggle"
+                                        aria-expanded="true" aria-controls="quality-card-body"
+                                        id="quality-card-toggle">
+                                    <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
+                                    <span class="stage-card__title" id="stage-card-title">Quality Representative</span>
+                                    <span class="stage-card__toggle-icon" aria-hidden="true">⌄</span>
+                                </button>
                                 <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
                                 <span class="chip chip--blue" data-stage-status>Current</span>
                             </header>
-                            <div class="stage-card__body">
+
+                            <div class="stage-card__body" id="quality-card-body">
                                 <dl id="quality-data" class="kv kv--stacked"></dl>
                             </div>
                         </section>
+
+                        <!-- ENGINEERING SECTION -->
+                        <section class="stage-card" id="engineering-stage-card"
+                                 data-state="current"
+                                 aria-labelledby="engineering-stage-title">
+                            <header class="stage-card__header">
+                                <button type="button" class="stage-card__toggle"
+                                        aria-expanded="false" aria-controls="engineering-card-body"
+                                        id="engineering-card-toggle">
+                                    <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
+                                    <span class="stage-card__title" id="engineering-stage-title">
+                                        Engineering
+                                    </span>
+                                    <span class="stage-card__toggle-icon" aria-hidden="true">⌄</span>
+                                </button>
+                                <span class="chip chip--grey" id="engineering-status">
+                                    Not Started
+                                </span>
+                            </header>
+                            <div id="engineering-card-body" hidden>
+                                <div class="stage-card__body">
+                                    <dl id="engineering-data" class="kv kv--stacked"></dl>
+                                </div>
+
+                                <div class="stage-card__footer action-bar" id="engineering-actions" hidden>
+                                    <a class="btn btn--primary" id="engineering-edit-link" href="#">
+                                        Start Engineering
+                                    </a>
+                                </div>
+                            </div>
+                        </section>
+                        <!-- END ENGINEERING SECTION -->
                     </div>
                 </div>
 
@@ -123,7 +166,7 @@
                         <div class="report-preview__toolbar">
                             <div>
                                 <h2 id="report-preview-title">Report preview</h2>
-                                <p class="helper-text">Print now; PDF download will be added in Prototype 2.</p>
+                                <p class="helper-text">Use Save as PDF to create a supplier-ready copy.</p>
                             </div>
                             <div class="report-preview__actions">
                                 <a class="btn btn--secondary" id="open-report-link" href="/pages/ncr-report.html">Open full report</a>
@@ -136,7 +179,6 @@
                                 </fieldset>
                             </div>
                         </div>
-                        <p class="helper-text" data-report-download-hook hidden>PDF generation is reserved for Prototype 2. Use Print and choose “Save as PDF”.</p>
                         <div class="report-preview__pages">
                             <article class="report-preview__page">
                                 <div class="report-page">
@@ -182,7 +224,7 @@
                                             <div><dt>Quality date</dt><dd data-report-field="ncrQualityDate">—</dd></div>
                                         </dl>
                                     </section>
-                                    <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Page 1 of 2</span></footer>
+                                    <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Section 1 of 2</span></footer>
                                 </div>
                             </article>
                             <article class="report-preview__page">
@@ -209,7 +251,7 @@
                                             <div><dt>Next review</dt><dd>Pending</dd></div>
                                         </dl>
                                     </section>
-                                    <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Page 2 of 2</span></footer>
+                                    <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Section 2 of 2</span></footer>
                                 </div>
                             </article>
                         </div>
@@ -224,9 +266,9 @@
             <h2 class="rail-card__title" id="rail-legend-title">Field legend</h2>
             <div class="rail-card__body">
                 <ul class="rail-legend">
-                    <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span>Required</li>
-                    <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span>Optional</li>
-                    <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span>Read-only</li>
+                    <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required">Required <span aria-hidden="true">*</span></span> Must be filled in</span></li>
+                    <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span><span><span class="field-marker field-marker--optional">Optional</span> Can be left empty</span></li>
+                    <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span><span><span class="field-marker field-marker--readonly">Read-only</span> Filled in by the system</span></li>
                 </ul>
             </div>
         </section>
@@ -246,5 +288,40 @@
             </div>
         </section>
     </aside>
+    <!-- Confirmation window for closing an NCR -->
+    <dialog id="close-ncr-modal" class="modal">
+        <form id="close-ncr-form" class="modal__panel" method="dialog">
+            <header class="modal__head">
+                <h2 id="close-ncr-modal-title" class="modal__title">
+                    Close NCR
+                </h2>
+            </header>
+            <div class="modal__body">
+                <p id="close-ncr-modal-description">
+                    Are you sure you want to close this NCR?
+                </p>
+
+                <div class="field">
+                    <label for="close-ncr-reason">
+                        Reason for closing (optional)
+                    </label>
+                    <input type="text"
+                           id="close-ncr-reason"
+                           maxlength="42"
+                           placeholder="Enter a reason">
+                </div>
+                <!-- Errors show here: the toast sits behind an open dialog -->
+                <p id="close-ncr-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <footer class="modal__foot">
+                <button type="button" class="btn btn--secondary" data-modal-close>
+                    Cancel
+                </button>
+                <button type="submit" class="btn btn--primary" id="confirm-close-ncr-btn">
+                    Confirm
+                </button>
+            </footer>
+        </form>
+    </dialog>
 </body>
 </html>

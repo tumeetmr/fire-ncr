@@ -672,6 +672,13 @@
                         <a class="btn btn--secondary" href="#c-005-button">Link as secondary</a>
                     </div>
 
+                    <h4>Small: <code>.btn--sm</code></h4>
+                    <p>For buttons inside a row or card, such as the draft row. 36px tall instead of 44px.</p>
+                    <div class="kit-row kit-demo">
+                        <button type="button" class="btn btn--primary btn--sm">Continue</button>
+                        <button type="button" class="btn btn--danger btn--sm">Delete</button>
+                    </div>
+
                     <h4>Full width: <code>.btn--block</code></h4>
                     <p>For phones and stacked footers.</p>
                     <div class="stack kit-demo">
@@ -1130,7 +1137,23 @@
 
                 <section id="c-015-label-and-hint" class="kit-component" aria-labelledby="c-015-label-and-hint-title">
                     <h3 id="c-015-label-and-hint-title">Label and hint <span class="kit-id mono">C-015</span></h3>
-                    <p>Three small text parts in <code>css/atoms/label.css</code>: <code>.label</code> (with <code>.label__star</code> and <code>.label__note</code>), <code>.hint</code> and <code>.field-error</code>.</p>
+                    <p>Three small text parts in <code>css/atoms/label.css</code>: <code>.label</code> (with <code>.label__star</code>, <code>.label__note</code> and <code>.field-marker</code>), <code>.hint</code> and <code>.field-error</code>.</p>
+                    <p>The text marker (<code>.field-marker--required</code>, <code>--optional</code>, <code>--readonly</code>) says the field state in words, so it never depends on colour. The required marker is <code>aria-hidden</code> because the input&rsquo;s <code>required</code> attribute is already announced; the other two are read. <code>buildLabel()</code> in <code>js/pages/ncr-form.js</code> adds it to every form field.</p>
+
+                    <div class="kit-fields">
+                        <div class="form-field">
+                            <label class="label" for="kit-marker-required">Required marker <span class="label__star" aria-hidden="true">*</span><span class="field-marker field-marker--required" aria-hidden="true">Required</span></label>
+                            <input class="input is-required" id="kit-marker-required" name="kit-marker-required" type="text" required>
+                        </div>
+                        <div class="form-field">
+                            <label class="label" for="kit-marker-optional">Optional marker<span class="field-marker field-marker--optional">Optional</span></label>
+                            <input class="input is-optional" id="kit-marker-optional" name="kit-marker-optional" type="text">
+                        </div>
+                        <div class="form-field">
+                            <label class="label" for="kit-marker-readonly">Read-only marker<span class="field-marker field-marker--readonly">Read-only</span></label>
+                            <input class="input is-readonly" id="kit-marker-readonly" name="kit-marker-readonly" type="text" value="Assigned when saved" readonly>
+                        </div>
+                    </div>
 
                     <div class="kit-fields">
                         <div class="form-field">
@@ -1840,7 +1863,7 @@
                     <div class="kit-demo">
                         <div class="action-bar action-bar--static">
                             <a class="btn btn--secondary" href="#c-035-footer-action-bar">Cancel</a>
-                            <button type="button" class="btn btn--primary">Create NCR</button>
+                            <button type="button" class="btn btn--primary">Save to Engineering</button>
                         </div>
                     </div>
 
@@ -2232,9 +2255,9 @@
                                 <h4 class="rail-card__title" id="kit-rail-legend-title">Field legend</h4>
                                 <div class="rail-card__body">
                                     <ul class="rail-legend">
-                                        <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span>Required</li>
-                                        <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span>Optional</li>
-                                        <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span>Read-only</li>
+                                        <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required">Required <span aria-hidden="true">*</span></span> Must be filled in</span></li>
+                                        <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span><span><span class="field-marker field-marker--optional">Optional</span> Can be left empty</span></li>
+                                        <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span><span><span class="field-marker field-marker--readonly">Read-only</span> Filled in by the system</span></li>
                                     </ul>
                                 </div>
                             </section>
@@ -2750,11 +2773,17 @@ closeModal();</code></pre>
                     </div>
 
                     <h4>Continue or start new</h4>
-                    <p><code>openDraftPrompt()</code> in <code>js/components/draft-prompt.js</code>. In the app, clicking any link to the create page while a draft exists opens this dialog (<code>initDraftPrompt()</code> in <code>js/app.js</code>). Continue opens the form with the draft filled in; Start new deletes the draft.</p>
+                    <p><code>openDraftPrompt()</code> in <code>js/components/draft-prompt.js</code> displays the user's server-saved drafts. In the app, clicking a New NCR link loads <code>GET /api/ncrs?draft=mine</code>; each draft can be continued or deleted, or the user can start a new NCR. The one legacy browser draft is migrated to the server on first load.</p>
                     <div class="kit-row">
-                        <button type="button" class="btn btn--primary" id="kit-draft-prompt-open">New NCR (with a draft)</button>
+                        <button type="button" class="btn btn--primary" id="kit-draft-prompt-open">New NCR (with two drafts)</button>
+                        <button type="button" class="btn btn--secondary" id="kit-draft-prompt-empty">No drafts left</button>
                     </div>
                     <p class="hint" id="kit-draft-prompt-result" aria-live="polite"></p>
+
+                    <h4>Draft row</h4>
+                    <p><code>.draft-row</code> in <code>css/molecules/draft-row.css</code>, built by <code>buildDraftRow()</code> in <code>js/components/draft-row.js</code>. It reuses the button and notice. Delete asks &ldquo;Delete draft?&rdquo; inside the row (<code>.is-confirming</code>), so the dialog stays the only modal. The first row deletes; the second shows what a failed delete looks like.</p>
+                    <div class="draft-list" id="kit-draft-rows"></div>
+                    <p class="hint" id="kit-draft-row-result" aria-live="polite"></p>
                 </section>
 
                 <section id="c-057-file-upload" class="kit-component" aria-labelledby="c-057-file-upload-title">
@@ -2838,7 +2867,6 @@ release();</code></pre>
                                 <h4 id="kit-report-title">Report preview</h4>
                                 <div class="report-preview__actions">
                                     <button class="btn btn--primary" type="button" data-report-print>Print</button>
-                                    <button class="btn btn--secondary" type="button" data-report-download>Download</button>
                                     <fieldset class="report-preview__toggle">
                                         <legend class="sr-only">Report type</legend>
                                         <button type="button" data-report-type="full" aria-pressed="true">Full</button>
@@ -2846,7 +2874,6 @@ release();</code></pre>
                                     </fieldset>
                                 </div>
                             </div>
-                            <p class="helper-text" data-report-download-hook hidden>Real PDF generation is reserved for Prototype 2.</p>
                             <div class="report-preview__pages">
                                 <article class="report-preview__page">
                                     <div class="report-page">

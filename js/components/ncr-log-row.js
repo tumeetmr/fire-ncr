@@ -3,6 +3,7 @@
    fake rows on pages/ui-kit.html. textContent only: supplier names and defect
    text come from users. */
 import { formatDate, stageLabel } from "../utils/formatters.js";
+import { isClosedEarly } from "./ncr-stages.js";
 
 export const STAGE_ORDER = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
 
@@ -37,11 +38,15 @@ export function stageInfo(ncr) {
 // Five segments: done up to the current stage, the current one striped (everything done when closed)
 export function stageBar(ncr) {
     const { number, closed } = stageInfo(ncr);
+    const early = isClosedEarly(ncr);
     const list = el("ol", "progress-steps");
-    list.setAttribute("aria-label", closed ? "Closed, all 5 stages done" : `Stage ${number} of 5`);
+    list.setAttribute("aria-label", early ? `Closed at stage ${number} of 5` : closed ? "Closed, all 5 stages done" : `Stage ${number} of 5`);
 
     STAGE_ORDER.forEach((name, i) => {
-        const state = closed || i + 1 < number ? "done" : i + 1 === number ? "current" : "upcoming";
+        // Closed part-way: done before the stage it stopped at, nothing after it
+        const state = closed && !early ? "done"
+            : i + 1 < number ? "done"
+            : i + 1 === number ? (early ? "done" : "current") : "upcoming";
         const item = el("li", "progress-steps__item" + (state === "upcoming" ? "" : ` is-${state}`));
         item.append(el("span", "sr-only", `Stage ${i + 1}, ${stageLabel(name)}, ${state}`));
         list.append(item);

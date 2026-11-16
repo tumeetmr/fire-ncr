@@ -60,3 +60,29 @@
     .field-error > .icon {
         margin-top: 0.15em;
     }
+
+
+/* Text marker after the label: Required, Optional or Read-only. The word
+   carries the meaning; the colour only backs it up. All three colours pass
+   4.5:1 on white and on the required, optional and read-only field fills. */
+.field-marker {
+    margin-left: var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.field-marker--required {
+    color: var(--red);
+}
+
+.field-marker--optional {
+    color: var(--ink);
+}
+
+.field-marker--readonly {
+    color: var(--blue-strong);
+}
+
+.field-error[hidden] {
+    display: none;
+}

@@ -120,3 +120,8 @@
             text-align: right;
         }
 }
+
+.ncr-header__link {
+    margin: 0;
+    font-size: var(--font-size-sm);
+}

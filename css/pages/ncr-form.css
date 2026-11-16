@@ -7,6 +7,31 @@
     grid-column: 1 / -1;
 }
 
+@media (min-width: 768px) {
+    .field-grid [data-name="engDisposition"] {
+        grid-column: 1 / -1;
+    }
+
+    .field-grid [data-name="engDisposition"] .choice-group__options {
+        display: grid;
+        /*change the columns to 2 for the disposition choices*/
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .field-grid .field:has(textarea[name="engDispositionSteps"]) {
+        grid-column: 1 / -1;
+    }
+
+    .field-grid textarea[name="engDispositionSteps"] {
+        width: 100%;
+        max-width: none;
+    }
+
+    .field-grid [data-name="engCustomerNotify"] {
+        grid-column: 1 / -1;
+    }
+}
+
 /* Anchors the absolutely positioned list to the input. The field is raised
    while focused so the list overlays the fields below it. */
 .searchable-picker {
@@ -55,4 +80,37 @@
 .searchable-picker-empty {
     padding: var(--space-2) var(--space-3);
     color: var(--text-muted);
+}
+
+/* Stack the confirmation above the action buttons */
+.action-bar--stacked {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.action-bar__confirmation {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.action-bar__buttons {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.action-bar__draft-note {
+    margin: 0;
+    text-align: right;
+    font-size: 0.875rem;
+}
+.action-bar__reason {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin: 0;
 }

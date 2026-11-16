@@ -12,7 +12,8 @@
    --sla (turnaround), --disposition, --signatures, --cad, --return.
    A placeholder holds <p class="rail-card__empty">…</p> in its body.
 
-   Field legend:     <ul class="rail-legend"><li><span class="rail-legend__swatch rail-legend__swatch--required"></span>Required</li>…</ul>
+   Field legend:     <ul class="rail-legend"><li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required">Required</span> Must be filled in</span></li>…</ul>
+                     The words are the legend; the swatch is only a sample of the field fill.
    Workflow routing: <ol class="rail-routing"> built by renderRouting() in js/components/ncr-stages.js
    Recent activity:  <ul class="rail-activity"><li><time datetime="…">Oct 14, 9:30 AM</time><span>Created by Jordan Lee</span></li>…</ul> */
 .rail-card {
@@ -67,6 +68,11 @@
         display: flex;
         align-items: center;
         gap: var(--space-2);
+    }
+
+    .rail-legend .field-marker {
+        margin-left: 0;
+        margin-right: var(--space-1);
     }
 
 .rail-legend__swatch {
@@ -135,6 +141,8 @@
 }
 
 .rail-routing__step--upcoming .rail-routing__name,
+.rail-routing__step--unreached .rail-routing__name,
+.rail-routing__step--stopped .rail-routing__name,
 .rail-routing__step--skipped .rail-routing__name {
     color: var(--muted);
 }

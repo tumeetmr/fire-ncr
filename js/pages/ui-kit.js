@@ -13,6 +13,7 @@ import { initAddProductForm } from "../components/add-product-form.js";
 import { createSapCheck } from "../components/sap-check.js";
 import { setupAutosave, clearDraft } from "../components/draft-autosave.js";
 import { openDraftPrompt } from "../components/draft-prompt.js";
+import { buildDraftRow } from "../components/draft-row.js";
 
 // Show the current value of each colour token next to its swatch, read
 // straight from css/variables.css so the UI kit never goes out of date.
@@ -296,10 +297,52 @@ const kitAutosave = setupAutosave({
 document.getElementById("kit-autosave-save").addEventListener("click", kitAutosave.saveNow);
 clearDraft(AUTOSAVE_DEMO_ID);
 
+const kitDrafts = () => [
+    {
+        Id: 998,
+        ncrNumber: "2026-998",
+        supplier: { supName: "Example Supplier" },
+        product: { prodDescription: "Example product" },
+        ncrCreatedAt: new Date().toISOString(),
+        ncrUpdatedAt: new Date().toISOString()
+    },
+    {
+        Id: 999,
+        ncrNumber: "2026-999",
+        ncrDefectDescription: "Only a defect description so far",
+        ncrCreatedAt: new Date().toISOString()
+    }
+];
+
+// Fake delete for the demo: nothing is sent to the server.
+const kitDelete = async () => ({ ok: true });
+
 document.getElementById("kit-draft-prompt-open").addEventListener("click", event => {
-    openDraftPrompt({ savedAt: new Date().toISOString() }, {
+    openDraftPrompt(kitDrafts(), {
         opener: event.currentTarget,
+        onDelete: kitDelete,
         onContinue: () => { closeModal(); showResult("kit-draft-prompt-result", "Continue draft (demo only, nothing opened)"); },
-        onStartNew: () => { closeModal(); showResult("kit-draft-prompt-result", "Start new (demo only, nothing deleted)"); }
+        onStartNew: () => { closeModal(); showResult("kit-draft-prompt-result", "Start new (demo only, nothing opened)"); }
     });
 });
+
+document.getElementById("kit-draft-prompt-empty").addEventListener("click", event => {
+    openDraftPrompt([], {
+        opener: event.currentTarget,
+        onStartNew: () => { closeModal(); showResult("kit-draft-prompt-result", "Start new (demo only, nothing opened)"); }
+    });
+});
+
+// Draft row molecule: one row that deletes, one whose delete fails.
+const [okDraft, failDraft] = kitDrafts();
+const kitRows = document.getElementById("kit-draft-rows");
+kitRows.append(
+    buildDraftRow(okDraft, {
+        onContinue: () => showResult("kit-draft-row-result", "Continue (demo only)"),
+        onDelete: async () => { showResult("kit-draft-row-result", "Deleted (demo only, the row stays)"); return { ok: true }; }
+    }),
+    buildDraftRow(failDraft, {
+        onContinue: () => showResult("kit-draft-row-result", "Continue (demo only)"),
+        onDelete: async () => ({ ok: false, message: "The server could not be reached." })
+    })
+);

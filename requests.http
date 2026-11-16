@@ -151,13 +151,13 @@ Content-Type: application/json
 POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
-{ "usrEmail": "priya.shah@example.com", "password": "Ncr-Dev-2026!" }
+{ "usrEmail": "engineering@firencr.com", "password": "admin123" }
 
 ### Failure case: wrong password — 401 "Email or password is wrong"
 POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
-{ "usrEmail": "priya.shah@example.com", "password": "not-the-password" }
+{ "usrEmail": "engineering@firencr.com", "password": "not-the-password" }
 
 ### Who am I — 401 unless the REST Client kept the cookie from a login
 GET http://localhost:3000/api/auth/me
@@ -197,3 +197,39 @@ DELETE http://localhost:3000/api/ncrs/13
 
 ### Failure case: deleting an NCR that is not a draft gives a 400
 DELETE http://localhost:3000/api/ncrs/1
+
+### Close an NCR — 200, closed.ncrStatus is Closed and replacement is null (use an Active NCR Id; change 2)
+POST http://localhost:3000/api/ncrs/2/close
+Content-Type: application/json
+
+{ "reason": "Customer withdrew the order" }
+
+### Close and replace — 200, closed.replacement is the new NCR and replacement is at Quality (use another Active Id; change 3)
+POST http://localhost:3000/api/ncrs/3/close
+Content-Type: application/json
+
+{ "replace": true, "reason": "Re-inspection failed" }
+
+### Failure case: closing an NCR that is already Closed gives a 400 (run the close above twice)
+POST http://localhost:3000/api/ncrs/3/close
+Content-Type: application/json
+
+{}
+
+### Failure case: replace that is not true or false gives a 400
+POST http://localhost:3000/api/ncrs/1/close
+Content-Type: application/json
+
+{ "replace": "yes" }
+
+### Failure case: reason longer than 42 characters gives a 400
+POST http://localhost:3000/api/ncrs/1/close
+Content-Type: application/json
+
+{ "reason": "This reason is far too long to fit in the history action column" }
+
+### Failure case: closing an NCR that does not exist gives a 404
+POST http://localhost:3000/api/ncrs/9999/close
+Content-Type: application/json
+
+{}

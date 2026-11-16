@@ -39,6 +39,7 @@
 @import url("./molecules/action-bar.css");
 @import url("./molecules/table-cells.css");
 @import url("./molecules/file-row.css");
+@import url("./molecules/draft-row.css");
 @import url("./molecules/upload-zone.css");
 
 /* 3 Organisms: e.g. @import url("./organisms/data-table.css"); */
@@ -52,6 +53,7 @@
 @import url("./organisms/rail-card.css");
 @import url("./organisms/log-table.css");
 @import url("./organisms/modal.css");
+@import url("./organisms/draft-prompt.css");
 @import url("./organisms/catalog-table.css");
 @import url("./organisms/report-page.css");
 @import url("./organisms/attachments-panel.css");

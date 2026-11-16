@@ -31,6 +31,21 @@ function buildIcon(name, sizeClass, extraClass) {
 
 const isError = (type) => type === "error";
 
+// Keep a success message for the next page, for when the page is about to reload or change
+export function showToastNextPage(message) {
+    try { sessionStorage.setItem("pending-toast", message); } catch { /* storage blocked: the message is lost */ }
+}
+
+// Show the message kept by showToastNextPage, once. Call when a page starts.
+export function showPendingToast() {
+    try {
+        const message = sessionStorage.getItem("pending-toast");
+        if (!message) return;
+        sessionStorage.removeItem("pending-toast");
+        showToast(message, "success");
+    } catch { /* storage blocked: no message */ }
+}
+
 export function showToast(message, type) {
     const toast = document.createElement("div");
     toast.classList.add("toast", `toast--${type}`);
