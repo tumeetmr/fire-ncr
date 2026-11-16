@@ -24,7 +24,10 @@ async function moveLegacyDraft() {
 
     const response = await createNcr({ ...legacy.data, draft: true });
     if (!response.ok) {
-        return { ok: false, message: `Your saved browser draft could not be moved to the server. ${errorText(response)}` };
+        // The server said the draft's values are not valid (not a network or sign-in problem):
+        // retrying can never work, so the user may discard it or carry on with a new NCR
+        const rejected = response.errors && !response.errors.network;
+        return { ok: false, rejected, message: `Your saved browser draft could not be moved to the server. ${errorText(response)}${rejected ? " Starting a new NCR will discard it." : ""}` };
     }
 
     clearDraft(null);
@@ -43,7 +46,11 @@ function migrateLegacyDraft() {
 async function getMyDrafts() {
     migrationPromise ??= migrateLegacyDraft();
     const migration = await migrationPromise;
-    if (!migration.ok) return migration;
+    if (!migration.ok) {
+        // Do not keep a failure: the next call tries the move again
+        migrationPromise = null;
+        return migration;
+    }
 
     const response = await listNcrs({ draft: "mine" });
     if (!response.ok) return { ok: false, message: `Your drafts could not be loaded. ${errorText(response)}` };
@@ -177,7 +184,9 @@ export function initDraftPrompt(user) {
         if (window.location.pathname !== NCR_CREATE_PATH) {
             // Move the old local draft to the server on the first app page,
             // then tell the navigation how many drafts there are.
-            getMyDrafts();
+            getMyDrafts().then(result => {
+                if (!result.ok) console.warn(result.message);
+            });
         } else {
             // The create page still owns its in-progress local form, so leave
             // that to its autosave and only read the count.
@@ -205,8 +214,12 @@ export function initDraftPrompt(user) {
             if (!result.ok) {
                 openDraftError(result.message, {
                     opener: link,
-                    onStartNew: startNew,
-                    allowStartNew: !result.message.startsWith("Your saved browser draft could not be moved"),
+                    // A draft the server rejected is discarded when starting a new NCR, so the user is never stuck
+                    allowStartNew: true,
+                    onStartNew: () => {
+                        if (result.rejected) clearDraft(null);
+                        startNew();
+                    },
                     onRetry: async () => {
                         // Retry the list request; a failed migration is retried too.
                         migrationPromise = null;

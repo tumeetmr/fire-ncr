@@ -122,7 +122,7 @@ export async function getNcrDetail(id) {
                  LEFT JOIN app_user AS qualityUser ON qualityUser.Id = ncr.ncrQualityUserId
                  LEFT JOIN iso_document AS iso ON iso.Id = ncr.ncrIsoDocumentId
                  LEFT JOIN ncr AS replacement ON replacement.Id = ncr.ncrReplacementId
-                 LEFT JOIN ncr AS replaced ON replaced.ncrReplacementId = ncr.Id
+                 LEFT JOIN LATERAL (SELECT Id, ncrNumber FROM ncr AS r WHERE r.ncrReplacementId = ncr.Id ORDER BY r.Id LIMIT 1) AS replaced ON TRUE
                  WHERE ncr.Id = $1`;
     if (!validId(id)) return undefined;
     const row = (await query(sql, [Number(id)]))[0];
@@ -274,6 +274,9 @@ export async function ClearNcrDraft(id, run = query) {
     await run("UPDATE ncr SET ncrIsDraft = 0 WHERE Id = $1", [Number(id)]);
 }
 
+// hstAction is VARCHAR(50) and the history text is "Closed: " (8 characters) plus the reason
+export const MAX_CLOSE_REASON = 42;
+
 // == Closes an Active NCR and, when replace is true, opens a copy of its Quality fields as a new NCR (at Quality stage).
 // == Everything is one transaction. Returns { ok: true, replacementId } (null when not replaced),
 // == or { ok: false, code } where code is "notFound", "draft" or "closed".
@@ -281,6 +284,9 @@ export async function closeNcr(id, { replace = false, reason, userId } = {}) {
     if (!validId(id)) return { ok: false, code: "notFound" };
 
     return transaction(async (run) => {
+        // Same order as creating an NCR (advisory lock first, then row locks), so the two can never deadlock
+        if (replace) await run("SELECT pg_advisory_xact_lock(451)");
+
         // FOR UPDATE makes a second close of the same NCR wait, then see it is Closed
         const old = (await run(`SELECT ncr.*, ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = $1 FOR UPDATE`, [Number(id)]))[0];
         if (!old) return { ok: false, code: "notFound" };
@@ -291,8 +297,7 @@ export async function closeNcr(id, { replace = false, reason, userId } = {}) {
         let replacementId = null;
 
         if (replace) {
-            // Same lock as creating an NCR, so the new number cannot clash
-            await run("SELECT pg_advisory_xact_lock(451)");
+            // The lock taken above stops the new number from clashing
             replacementId = await InsertNcr({
                 ncrNumber: await getNextNcrNumber(run),
                 ncrIsoDocumentId: old.ncrIsoDocumentId,
@@ -320,7 +325,7 @@ export async function closeNcr(id, { replace = false, reason, userId } = {}) {
         await run(`UPDATE ncr SET ncrStatus = 'Closed', ncrReplacementId = $1, ncrUpdatedAt = $2, ncrUpdatedByUserId = $3
                    WHERE Id = $4`, [replacementId, now, userId, old.Id]);
 
-        // hstAction is VARCHAR(50), so the route limits reason to 42 characters
+        // hstAction is VARCHAR(50), so the route limits reason to MAX_CLOSE_REASON characters
         await appendHistory({
             ncrId: old.Id, userId, action: reason ? `${ACTIONS.closed}: ${reason}` : ACTIONS.closed,
             fromStage: old.ncrStage, fromStatus: old.ncrStatus, toStatus: "Closed",

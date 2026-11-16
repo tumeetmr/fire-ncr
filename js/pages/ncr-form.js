@@ -182,6 +182,14 @@ function showDraftNotice(form, draft, onRestore, draftId = (isEdit ? id : null))
     notice.querySelector(".notice__body").append(actions);
 }
 
+/* Puts the submit button back to locked. The page's "relock" handler refreshes the button;
+   the checkbox is unticked here too, so it is right even if that handler is not attached. */
+function relockSubmit(button) {
+    const unlock = document.getElementById("quality-submit-unlock");
+    if (unlock) unlock.checked = false;
+    button.dispatchEvent(new CustomEvent("relock"));
+}
+
 /* Save changes on the edit page. Every save adds an Updated row to the
    NCR's history on the server. */
 async function saveChanges(form, button) {
@@ -217,7 +225,7 @@ async function saveChanges(form, button) {
         // Back to locked: the person has to tick the box again to send it on.
         // The page's lock handler decides whether the button is enabled
         button.disabled = true;
-        button.dispatchEvent(new CustomEvent("relock"));
+        relockSubmit(button);
     }
 }
 
@@ -255,7 +263,7 @@ async function createNewNcr(form, button) {
         // After a success it stays off while the details page loads
         if (!created) {
             button.disabled = true;
-            button.dispatchEvent(new CustomEvent("relock"));
+            relockSubmit(button);
         }
     }
 }
