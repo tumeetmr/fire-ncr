@@ -1,0 +1,41 @@
+.report-page__iso-header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+
+.report-page__facts--form {
+    gap: var(--space-3);
+}
+
+.report-page__facts--form > div {
+    padding: var(--space-2);
+    border: var(--border-width) solid var(--line);
+}
+
+.report-page__facts--form dt {
+    margin-bottom: var(--space-1);
+}
+
+.report-page__facts--form dd {
+    min-height: 1.5em;
+}
+
+.report-page__fact--full {
+    grid-column: 1 / -1;
+}
+
+.report-page__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-weight: var(--font-weight-normal);
+}
+
+.report-page__choices .is-selected {
+    font-weight: var(--font-weight-semibold);
+}
+
+@media (max-width: 800px) {
+    .report-page__iso-header {
+        grid-template-columns: 1fr;
+    }
+}

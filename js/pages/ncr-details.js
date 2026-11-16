@@ -191,6 +191,8 @@ async function loadNcr() {
         document.querySelector("#report-ncr-number").textContent = `NCR ${ncr.ncrNumber}`;
         breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
         document.title = `NCR ${ncr.ncrNumber} | Fire-NCR`;
+        const reportLink = document.querySelector("#open-report-link");
+        if (reportLink) reportLink.href = `/pages/ncr-report.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
 
         // Header card: status and stage chips, supplier / PO / SKU line
         renderHeaderChips(ncr);
