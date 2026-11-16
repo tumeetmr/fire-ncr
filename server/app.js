@@ -48,6 +48,10 @@ app.addContentTypeParser("application/json", { parseAs: "string" }, (request, bo
 // The real error goes to our terminal; the browser only gets a short message
 // (never send the raw error — it can leak file paths).
 app.setErrorHandler((error, request, reply) => {
+  // The client's mistake (bad JSON, wrong content type): say so with a 400, not a 500
+  if (error.statusCode >= 400 && error.statusCode < 500) {
+    return reply.status(400).send(fail({ _form: error.statusCode === 400 ? "The request body is not valid JSON" : "The request could not be read" }));
+  }
   request.log.error(error);
   reply.status(500).send(fail({ server: "Something went wrong" }));
 });

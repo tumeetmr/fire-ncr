@@ -16,6 +16,18 @@ const STATUSES = ["Active", "Closed"];
 const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
 const DISPOSITIONS = ["Use As Is", "Repair", "Rework", "Scrap"];
 const WHOLE_NUMBER = /^[1-9]\d*$/;
+// Who may save and submit each section (Administrators can do any of them)
+const SECTION_ROLES = {
+  quality: ["Quality", "Administrator"],
+  engineering: ["Engineering", "Administrator"],
+};
+// Only the groups in SECTION_ROLES may touch that section. Returns true when the reply was already sent (denied).
+async function deniedForSection(section, request, reply) {
+  const roles = SECTION_ROLES[section];
+  if (!roles) return false;
+  await requireRoles(...roles)(request, reply);
+  return reply.sent;
+}
 
 // A real calendar date in YYYY-MM-DD form (so 2026-02-30 is refused)
 function isDate(text) {
@@ -171,6 +183,8 @@ export default async function ncrRoutes(app) {
   });
 
   app.post("/api/ncrs", async (request, reply) => {
+    // Creating an NCR is filling in the Quality section
+    if (await deniedForSection("quality", request, reply)) return;
     const body = request.body ?? {};
     if (body.draft != null && typeof body.draft !== "boolean") {
       return reply.code(400).send(fail({ draft: "Must be true or false" }));
@@ -279,26 +293,21 @@ export default async function ncrRoutes(app) {
     return ok({ Id: ncr.Id, ncrNumber: ncr.ncrNumber });
   });
 
-  // Save: the quality section is checked like creating (it is how editing works); other
-  // sections are still saved as drafts with no checking. The stage never moves.
-    app.patch("/api/ncrs/:id/sections/:section", async (request, reply) => {
-        const { id, section } = request.params;
+  // Save: Quality is checked like creating (it is how editing works) and Engineering like submitting;
+  // ?draft=true checks only the fields that were filled in. The stage never moves.
+  app.patch("/api/ncrs/:id/sections/:section", async (request, reply) => {
+    const { id, section } = request.params;
 
-        if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
+    if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
+    if (await deniedForSection(section, request, reply)) return;
 
-        // Only Engineering users and Administrators can save Engineering drafts.
-        // Quality and other sections continue using their existing access rules.
-        if (section === "engineering") {
-            await requireRoles("Engineering", "Administrator")(request, reply);
-
-            // Stop processing immediately if the user is not authorized.
-            if (reply.sent) return;
-        }
-
-        const ncr = await getNcrById(id);
+    const ncr = await getNcrById(id);
     if (!ncr) return notFound(reply, id);
     if (!BUILT_SECTIONS.includes(section)) {
       return reply.code(400).send(fail({ _form: `Saving the ${section} section is not built yet` }));
+    }
+    if (ncr.ncrStatus === "Closed") {
+      return reply.code(400).send(fail({ _form: "This NCR is Closed, so it cannot be changed" }));
     }
 
     // ?draft=true saves a half-finished section: blank fields are left as they were
@@ -319,6 +328,12 @@ export default async function ncrRoutes(app) {
         const checked = (field) => field in sent || (field === "ncrSupplierId" && "ncrProcessType" in sent);
         errors = Object.fromEntries(Object.entries(errors).filter(([field]) => checked(field)));
       }
+      if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
+    } else {
+      // Engineering: saved values combined with what was sent, as in submit. A draft checks only what was filled in.
+      const merged = { ...((await getNcrEngineering(id)) ?? {}), ...sent };
+      let errors = await engineeringErrors(merged, sent);
+      if (isDraft) errors = Object.fromEntries(Object.entries(errors).filter(([field]) => field in sent));
       if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
     }
 
@@ -341,15 +356,9 @@ export default async function ncrRoutes(app) {
   // Submit: every required field is checked, and only a clean section is saved and moved on
   app.post("/api/ncrs/:id/sections/:section/submit", async (request, reply) => {
     const { id, section } = request.params;
-      if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
+    if (!SECTIONS.includes(section)) return sectionNotFound(reply, section);
+    if (await deniedForSection(section, request, reply)) return;
 
-      // Only Engineering users and Administrators can submit Engineering.
-      if (section === "engineering") {
-          await requireRoles("Engineering", "Administrator")(request, reply);
-
-          // Stop processing if the user is not authorized.
-          if (reply.sent) return;
-      }
     const ncr = await getNcrById(id);
     if (!ncr) return notFound(reply, id);
     if (!BUILT_SECTIONS.includes(section)) {
