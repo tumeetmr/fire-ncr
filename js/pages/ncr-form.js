@@ -1,4 +1,4 @@
-import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection, updateSection } from "../services/ncr-service.js";
+import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
 import { stageState } from "../components/ncr-stages.js";
 import { setStageCardState } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
@@ -198,12 +198,15 @@ async function saveChanges(form, button) {
     // Disabled while the request is out so a double click cannot save twice
     button.disabled = true;
     try {
-        const res = await updateSection(id, "quality", data);
+        // Finish Quality: the server checks it and moves the NCR to the next stage
+        const res = await submitSection(id, "quality", data);
         if (res.ok) {
             autosave?.clear();
             clearErrors(form);
-            showToast("Changes saved", "success");
-            updateLastSavedLine(res.data.ncrUpdatedAt);
+            // A toast here would vanish with the page, so the details page shows it
+            const next = encodeURIComponent(res.data.ncrStage ?? "");
+            window.location.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}&qualitySubmitted=${next}`;
+            return;
         } else {
             // Bad values from the server, or { network: ... } when it is off.
             // Nothing on the form is cleared, so what was typed is kept.
@@ -211,7 +214,10 @@ async function saveChanges(form, button) {
             showToast("Could not save. Check the messages on the form", "error");
         }
     } finally {
-        button.disabled = false;
+        // Back to locked: the person has to tick the box again to send it on.
+        // The page's lock handler decides whether the button is enabled
+        button.disabled = true;
+        button.dispatchEvent(new CustomEvent("relock"));
     }
 }
 
@@ -247,7 +253,10 @@ async function createNewNcr(form, button) {
         }
     } finally {
         // After a success it stays off while the details page loads
-        if (!created) button.disabled = false;
+        if (!created) {
+            button.disabled = true;
+            button.dispatchEvent(new CustomEvent("relock"));
+        }
     }
 }
 
@@ -898,10 +907,27 @@ const ENGINEERING_FIELDS = [
         // Quality's save button stays off once Quality is finished
         let qualityLocked = false;
 
+        const reason = document.getElementById("quality-submit-reason");
+        let destination = "Engineering";
+
         function updateQualitySubmitButton() {
             button.disabled = qualityLocked || !unlockCheckbox.checked;
+
+            // A disabled button always says why, and the reason is linked to it
+            reason.hidden = !button.disabled;
+            if (button.disabled) button.setAttribute("aria-describedby", reason.id);
+            else button.removeAttribute("aria-describedby");
+            reason.querySelector("span").textContent = qualityLocked
+                ? "Locked. Quality has already been sent on"
+                : `Locked. Tick the box to send this to ${destination}`;
         }
         unlockCheckbox.addEventListener("change", updateQualitySubmitButton);
+
+        // After a save the request code locks the button again: untick and refresh
+        button.addEventListener("relock", () => {
+            unlockCheckbox.checked = false;
+            updateQualitySubmitButton();
+        });
 
         // Update the button wording based on whether Engineering is required
         function updateQualitySubmitLabel() {
@@ -909,9 +935,9 @@ const ENGINEERING_FIELDS = [
                 '[name="ncrEngineeringRequired"]:checked'
             )?.value === "true";
 
-            button.textContent = engineeringRequired
-                ? "Save to Engineering"
-                : "Save to Purchasing";
+            destination = engineeringRequired ? "Engineering" : "Purchasing";
+            button.textContent = `Save to ${destination}`;
+            updateQualitySubmitButton();
         }
 
         form.querySelector('[data-name="ncrEngineeringRequired"]')
@@ -969,29 +995,8 @@ const ENGINEERING_FIELDS = [
             qualityLocked = stageState(ncr, 0) !== "current";
             // Update the Quality and Engineering cards with their workflow states
             updateStageCard(qualityCard, stageState(ncr, 0), "Quality is finished");
-            updateStageCard(
-                engineeringCard,
-                stageState(ncr, 1),
-                stageState(ncr, 1) === "done"
-                    ? "Engineering is finished"
-                    : "Quality must be submitted first"
-            );
-
-            // Only show the Engineering confirmation when the stage is editable
-            const engineeringUnlockLabel = document.getElementById("engineering-submit-unlock-label");
-
-            if (engineeringUnlockLabel) {
-                engineeringUnlockLabel.hidden = stageState(ncr, 1) !== "current";
-            }
-
-            const engineeringCancelLink = document.getElementById("engineering-cancel-link");
-
-            if (engineeringCancelLink) {
-                engineeringCancelLink.hidden = stageState(ncr, 1) !== "current";
-            }
-
-            // Show Engineering when it is current or has already been completed
-            engineeringCard.hidden = !["current", "done"].includes(stageState(ncr, 1));
+            updateStageCard(engineeringCard, stageState(ncr, 1),
+                stageState(ncr, 1) === "done" ? "Engineering is finished" : "Quality must be submitted first");
 
             // Keep Quality buttons visible but disabled once Quality is finished
             const qualitySaveDraftButton = document.getElementById("save-draft-btn");
@@ -1061,29 +1066,8 @@ const ENGINEERING_FIELDS = [
             const engineeringDraftKey = `${id}:engineering`;
             const engineeringSaveButton = document.getElementById("engineering-save-draft-btn");
             const engineeringSubmitButton = document.getElementById("engineering-submit-btn");
-            const engineeringDraftNote = document.getElementById("engineering-draft-note");
-            const engineeringUnlockCheckbox = document.getElementById("engineering-submit-unlock");
             const statusLine = engineeringCard.querySelector(".stage-card__status");
 
-            // Draft saving is only available while Engineering is the current stage
-            const engineeringLocked = stageState(ncr, 1) !== "current";
-
-            engineeringSaveButton.disabled = engineeringLocked;
-            engineeringDraftNote.hidden = engineeringLocked;
-            engineeringSubmitButton.disabled = true;
-            function updateEngineeringSubmitButton() {
-                engineeringSubmitButton.disabled = !engineeringUnlockCheckbox.checked;
-            }
-
-            engineeringUnlockCheckbox.addEventListener("change", updateEngineeringSubmitButton);
-
-            // Reset the Engineering checkbox when returning with the browser Back button
-            window.addEventListener("pageshow", (e) => {
-                if (e.persisted) {
-                    engineeringUnlockCheckbox.checked = false;
-                    updateEngineeringSubmitButton();
-                }
-            });
             // Autosave stays quiet. Only the Save draft button also shows a toast.
             let toastNext = false;
             const engineeringAutosave = setupAutosave({
@@ -1114,9 +1098,6 @@ const ENGINEERING_FIELDS = [
                 if (Object.keys(errors).length) {
                     showErrors(form, errors);
                     showToast("Could not submit Engineering. Check the messages on the form", "error");
-
-                    engineeringUnlockCheckbox.checked = false;
-                    updateEngineeringSubmitButton();
                     return;
                 }
 
@@ -1136,8 +1117,7 @@ const ENGINEERING_FIELDS = [
                     showErrors(form, { network: "Engineering could not be submitted. Please try again." });
                     showToast("Could not submit Engineering", "error");
                 }
-                engineeringUnlockCheckbox.checked = false;
-                updateEngineeringSubmitButton();
+                engineeringSubmitButton.disabled = false;
             });
 
             // A local Engineering draft is offered unless Engineering is already finished

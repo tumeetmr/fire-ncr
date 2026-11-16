@@ -65,16 +65,20 @@
                         <div class="stage-card__footer action-bar action-bar--stacked">
                             <p id="last-saved" class="save-status action-bar__note" hidden></p>
                             <label for="quality-submit-unlock" id="quality-submit-unlock-label" class="action-bar__confirmation">
-                                <input type="checkbox" id="quality-submit-unlock">
-                                I've checked this section and I am ready to send it on.
+                                <input type="checkbox" id="quality-submit-unlock" autocomplete="off">
+                                I have checked this section and I am ready to send it on.
                             </label>
+                            <p id="quality-submit-reason" class="helper-text action-bar__reason">
+                                <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>
+                                <span>Locked. Tick the box to send this to Engineering</span>
+                            </p>
                             <p id="quality-draft-note" class="helper-text action-bar__draft-note">
                                 Use Save draft to save your progress and come back to finish it later.
                             </p>
                             <div class="action-bar__buttons">
                                 <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
                                 <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
-                                <button type="submit" class="btn btn--primary" id="submit-btn" disabled>
+                                <button type="submit" class="btn btn--primary" id="submit-btn" aria-describedby="quality-submit-reason" disabled>
                                     Save to Engineering
                                 </button>
                             </div>
@@ -94,38 +98,14 @@
                         </header>
 
                         <div class="stage-card__body" data-section="engineering">
-                            <p class="helper-text">
-                                Fields marked * are required when submitting. You can save a draft at any time, even if some required fields are incomplete.
-                            </p>
+                            <p class="helper-text">Fields marked * are required.</p>
                             <div class="field-grid"></div>
                         </div>
 
-                        <div class="stage-card__footer action-bar action-bar--stacked">
-                            <label for="engineering-submit-unlock"
-                                   id="engineering-submit-unlock-label"
-                                   class="action-bar__confirmation">
-                                <input type="checkbox" id="engineering-submit-unlock">
-                                I've checked this section and I am ready to send it on.
-                            </label>
-                            <p id="engineering-draft-note" class="helper-text action-bar__draft-note">
-                                Use Save draft to save your progress and come back to finish it later.
-                            </p>
-                            <div class="action-bar__buttons">
-                                <a class="btn btn--secondary" href="/pages/dashboard.html" id="engineering-cancel-link">Cancel</a>
-                                <button type="button"
-                                        class="btn btn--secondary"
-                                        id="engineering-save-draft-btn"
-                                        data-roles="Engineering,Administrator">
-                                    Save draft
-                                </button>
-                                <button type="button"
-                                        class="btn btn--primary"
-                                        id="engineering-submit-btn"
-                                        data-roles="Engineering,Administrator"
-                                        disabled>
-                                    Submit to Operations
-                                </button>
-                            </div>
+                        <div class="stage-card__footer action-bar">
+                            <a class="btn btn--secondary" href="/pages/dashboard.html" id="engineering-cancel-link">Cancel</a>
+                            <button type="button" class="btn btn--secondary" id="engineering-save-draft-btn" data-roles="Engineering,Administrator">Save draft</button>
+                            <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Submit to Operations</button>
                         </div>
                     </div>
                     <!-- END ENGINEERING SECTION -->
