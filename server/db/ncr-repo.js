@@ -1,5 +1,6 @@
-import { query } from "./index.js";
+import { query, transaction } from "./index.js";
 import { listHistoryForNCR } from "./history-repo.js";
+import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { displayStatus as workOutDisplayStatus, STAGE_DISPLAY_STATUS } from "../lib/workflow.js";
 
 // == Access Methods for NCR DB
@@ -263,6 +264,68 @@ export async function GetLastNumberForYear(year, run = query) {
 // == Clears the draft flag (used when Quality is submitted)
 export async function ClearNcrDraft(id, run = query) {
     await run("UPDATE ncr SET ncrIsDraft = 0 WHERE Id = $1", [Number(id)]);
+}
+
+// == Closes an Active NCR and, when replace is true, opens a copy of its Quality fields as a new NCR (at Quality stage).
+// == Everything is one transaction. Returns { ok: true, replacementId } (null when not replaced),
+// == or { ok: false, code } where code is "notFound", "draft" or "closed".
+export async function closeNcr(id, { replace = false, reason, userId } = {}) {
+    if (!validId(id)) return { ok: false, code: "notFound" };
+
+    return transaction(async (run) => {
+        // FOR UPDATE makes a second close of the same NCR wait, then see it is Closed
+        const old = (await run("SELECT * FROM ncr WHERE Id = $1 FOR UPDATE", [Number(id)]))[0];
+        if (!old) return { ok: false, code: "notFound" };
+        if (old.ncrIsDraft) return { ok: false, code: "draft" };
+        if (old.ncrStatus === "Closed") return { ok: false, code: "closed" };
+
+        const fromStage = (await run(`SELECT ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = $1`, [old.Id]))[0]?.ncrStage;
+        const now = new Date().toISOString();
+        let replacementId = null;
+
+        if (replace) {
+            // Same lock as creating an NCR, so the new number cannot clash
+            await run("SELECT pg_advisory_xact_lock(451)");
+            replacementId = await InsertNcr({
+                ncrNumber: await getNextNcrNumber(run),
+                ncrIsoDocumentId: old.ncrIsoDocumentId,
+                ncrProcessType: old.ncrProcessType,
+                ncrSupplierId: old.ncrSupplierId,
+                ncrProductId: old.ncrProductId,
+                ncrPOProductionNo: old.ncrPOProductionNo,
+                ncrSalesOrderNo: old.ncrSalesOrderNo,
+                ncrQuantityReceived: old.ncrQuantityReceived,
+                ncrQuantityDefective: old.ncrQuantityDefective,
+                ncrDefectDescription: old.ncrDefectDescription,
+                ncrItemMarked: old.ncrItemMarked,
+                ncrEngineeringRequired: old.ncrEngineeringRequired,
+                ncrQualityUserId: userId,
+                ncrQualityDate: now.slice(0, 10),
+                ncrStatus: "Active",
+                ncrIsDraft: 0,
+                ncrCreatedAt: now,
+                ncrCreatedByUserId: userId,
+                ncrUpdatedAt: now,
+                ncrUpdatedByUserId: userId,
+            }, run);
+        }
+
+        await run(`UPDATE ncr SET ncrStatus = 'Closed', ncrReplacementId = $1, ncrUpdatedAt = $2, ncrUpdatedByUserId = $3
+                   WHERE Id = $4`, [replacementId, now, userId, old.Id]);
+
+        // hstAction is VARCHAR(50), so the route limits reason to 42 characters
+        await appendHistory({
+            ncrId: old.Id, userId, action: reason ? `${ACTIONS.closed}: ${reason}` : ACTIONS.closed,
+            fromStage, fromStatus: "Active", toStatus: "Closed",
+        }, run);
+        if (replacementId) {
+            await appendHistory({
+                ncrId: replacementId, userId, action: ACTIONS.created, toStage: "Quality", toStatus: "Active",
+            }, run);
+        }
+
+        return { ok: true, replacementId };
+    });
 }
 
 // == Deletes a whole NCR with what hangs off it (engineering row, history, attachments). Only for drafts: the caller checks.

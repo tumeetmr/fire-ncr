@@ -3,7 +3,7 @@
 import { ok, fail } from "../lib/respond.js";
 import { del } from "@vercel/blob";
 import { query, transaction } from "../db/index.js";
-import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr, closeNcr } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
 import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage } from "../lib/workflow.js";
@@ -225,6 +225,31 @@ export default async function ncrRoutes(app) {
 
     // Same shape as GET /api/ncrs/:id (docs/api-contract.md)
     return reply.code(201).send(ok(await getNcrDetail(newId)));
+  });
+
+  // Close: Active NCRs only. replace: true also opens a new NCR copied from this one (docs/api-contract.md)
+  app.post("/api/ncrs/:id/close", async (request, reply) => {
+    const { id } = request.params;
+    const { replace, reason } = request.body ?? {};
+
+    const errors = {};
+    if (replace != null && typeof replace !== "boolean") errors.replace = "Must be true or false";
+    if (reason != null && typeof reason !== "string") errors.reason = "Must be text";
+    // The history action is "Closed: " plus the reason and the column holds 50 characters
+    else if (reason && reason.trim().length > 42) errors.reason = "Must be 42 characters or fewer";
+    if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
+
+    const result = await closeNcr(id, { replace: replace === true, reason: reason?.trim(), userId: request.currentUser.Id });
+    if (!result.ok) {
+      if (result.code === "notFound") return notFound(reply, id);
+      const message = result.code === "draft" ? "A draft cannot be closed, delete it instead" : "This NCR is already Closed";
+      return reply.code(400).send(fail({ _form: message }));
+    }
+
+    return ok({
+      closed: await getNcrDetail(id),
+      replacement: result.replacementId ? await getNcrDetail(result.replacementId) : null,
+    });
   });
 
   // Delete: only the creator can delete, and only while the NCR is still a draft
