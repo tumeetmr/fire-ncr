@@ -135,7 +135,7 @@ it.
 |---|---|---|---|
 | Dashboard | `index.html` | `GET /api/stats`, `GET /api/ncrs?limit=5` | |
 | NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/ncrs?draft=mine` (the user's drafts, for My drafts), `GET /api/lookups` (for the filter dropdowns) | |
-| Create NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
+| New NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
 | NCR details | `pages/ncr-details.html` | `GET /api/ncrs/:id` | |
 | Edit NCR | `pages/ncr-edit.html` | `GET /api/ncrs/:id`, `GET /api/lookups`, `PATCH /api/ncrs/:id/sections/:section`, `POST /api/ncrs/:id/sections/:section/submit` | |
 

@@ -1,4 +1,4 @@
-import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection, updateSection } from "../services/ncr-service.js";
+import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
 import { stageState } from "../components/ncr-stages.js";
 import { setStageCardState } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
@@ -198,12 +198,15 @@ async function saveChanges(form, button) {
     // Disabled while the request is out so a double click cannot save twice
     button.disabled = true;
     try {
-        const res = await updateSection(id, "quality", data);
+        // Finish Quality: the server checks it and moves the NCR to the next stage
+        const res = await submitSection(id, "quality", data);
         if (res.ok) {
             autosave?.clear();
             clearErrors(form);
-            showToast("Changes saved", "success");
-            updateLastSavedLine(res.data.ncrUpdatedAt);
+            // A toast here would vanish with the page, so the details page shows it
+            const next = encodeURIComponent(res.data.ncrStage ?? "");
+            window.location.href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}&qualitySubmitted=${next}`;
+            return;
         } else {
             // Bad values from the server, or { network: ... } when it is off.
             // Nothing on the form is cleared, so what was typed is kept.
@@ -211,7 +214,10 @@ async function saveChanges(form, button) {
             showToast("Could not save. Check the messages on the form", "error");
         }
     } finally {
-        button.disabled = false;
+        // Back to locked: the person has to tick the box again to send it on.
+        // The page's lock handler decides whether the button is enabled
+        button.disabled = true;
+        button.dispatchEvent(new CustomEvent("relock"));
     }
 }
 
@@ -247,7 +253,10 @@ async function createNewNcr(form, button) {
         }
     } finally {
         // After a success it stays off while the details page loads
-        if (!created) button.disabled = false;
+        if (!created) {
+            button.disabled = true;
+            button.dispatchEvent(new CustomEvent("relock"));
+        }
     }
 }
 
@@ -885,7 +894,11 @@ const ENGINEERING_FIELDS = [
         // Off until the lists (and on the edit page the saved NCR) are in the
         // form, so a half-loaded form is never sent
         const button = document.getElementById("submit-btn");
+        const unlockCheckbox = document.getElementById("quality-submit-unlock");
+        const unlockLabel = unlockCheckbox.closest("label");
+
         button.disabled = true;
+        unlockLabel.hidden = true;
 
         // Default to today. en-CA gives YYYY-MM-DD in local time
         // (toISOString would be tomorrow's date after 8 pm in Ontario).
@@ -893,6 +906,44 @@ const ENGINEERING_FIELDS = [
         if (!isEdit) form.elements.ncrQualityDate.value = today;
         // Quality's save button stays off once Quality is finished
         let qualityLocked = false;
+
+        const reason = document.getElementById("quality-submit-reason");
+        let destination = "Engineering";
+
+        function updateQualitySubmitButton() {
+            button.disabled = qualityLocked || !unlockCheckbox.checked;
+
+            // A disabled button always says why, and the reason is linked to it
+            reason.hidden = !button.disabled;
+            if (button.disabled) button.setAttribute("aria-describedby", reason.id);
+            else button.removeAttribute("aria-describedby");
+            reason.querySelector("span").textContent = qualityLocked
+                ? "Locked. Quality has already been sent on"
+                : `Locked. Tick the box to send this to ${destination}`;
+        }
+        unlockCheckbox.addEventListener("change", updateQualitySubmitButton);
+
+        // After a save the request code locks the button again: untick and refresh
+        button.addEventListener("relock", () => {
+            unlockCheckbox.checked = false;
+            updateQualitySubmitButton();
+        });
+
+        // Update the button wording based on whether Engineering is required
+        function updateQualitySubmitLabel() {
+            const engineeringRequired = form.querySelector(
+                '[name="ncrEngineeringRequired"]:checked'
+            )?.value === "true";
+
+            destination = engineeringRequired ? "Engineering" : "Purchasing";
+            button.textContent = `Save to ${destination}`;
+            updateQualitySubmitButton();
+        }
+
+        form.querySelector('[data-name="ncrEngineeringRequired"]')
+            .addEventListener("change", updateQualitySubmitLabel);
+
+        updateQualitySubmitLabel();
 
         // The pickers need the lookups before a saved NCR can be shown in them
         const [res, ncr] = await Promise.all([getLookups(), isEdit ? loadNcr(id) : null]);
@@ -929,18 +980,34 @@ const ENGINEERING_FIELDS = [
                 })
             })
         };
+        if (!isEdit) {
+            unlockLabel.hidden = false;
+        }
 
         if (ncr) {
             fillForm(form, ncr, pickers);
+            updateQualitySubmitLabel();
 
             // Engineering date defaults to today until one is saved
             if (form.elements.engDate && !form.elements.engDate.value) form.elements.engDate.value = today;
 
             // Set card states and make fields editable, read-only or off based on the workflow.
             qualityLocked = stageState(ncr, 0) !== "current";
+            // Update the Quality and Engineering cards with their workflow states
             updateStageCard(qualityCard, stageState(ncr, 0), "Quality is finished");
             updateStageCard(engineeringCard, stageState(ncr, 1),
                 stageState(ncr, 1) === "done" ? "Engineering is finished" : "Quality must be submitted first");
+
+            // Keep Quality buttons visible but disabled once Quality is finished
+            const qualitySaveDraftButton = document.getElementById("save-draft-btn");
+            qualitySaveDraftButton.disabled = qualityLocked;
+
+            document.getElementById("quality-draft-note").hidden = qualityLocked;
+            unlockLabel.hidden = qualityLocked;
+            updateQualitySubmitButton();
+
+            // Remove the Quality Cancel link once Quality is finished
+            document.getElementById("cancel-link").hidden = qualityLocked;
 
             renderHeaderChips(ncr);
             renderHeaderMeta(ncr);
@@ -1003,7 +1070,6 @@ const ENGINEERING_FIELDS = [
 
             // Autosave stays quiet. Only the Save draft button also shows a toast.
             let toastNext = false;
-
             const engineeringAutosave = setupAutosave({
                 form,
                 id,
@@ -1088,12 +1154,15 @@ const ENGINEERING_FIELDS = [
             if (isEdit) saveChanges(form, button);
             else createNewNcr(form, button);
         });
-        button.disabled = qualityLocked;
+        updateQualitySubmitButton();
 
         // Back from the details page, the browser can restore this page as it
         // was left, with the button still off
         window.addEventListener("pageshow", (e) => {
-            if (e.persisted) button.disabled = qualityLocked;
+            if (e.persisted) {
+                unlockCheckbox.checked = false;
+                updateQualitySubmitButton();
+            }
         });
     }
 
