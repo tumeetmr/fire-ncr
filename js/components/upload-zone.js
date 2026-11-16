@@ -34,7 +34,7 @@ export function initUploadZone(root, { onFiles, onVideoLink }) {
         onFiles([...event.dataTransfer.files]);
     });
 
-    linkForm.addEventListener("submit", event => {
+    linkForm.addEventListener("submit", async event => {
         event.preventDefault();
         const url = linkInput.value.trim();
         if (!VIDEO_URL.test(url)) {
@@ -44,7 +44,19 @@ export function initUploadZone(root, { onFiles, onVideoLink }) {
         }
         linkInput.removeAttribute("aria-invalid");
         showError("");
-        onVideoLink(url);
-        linkForm.reset();
+        // onVideoLink may be async and give back { error }: keep the typed link so it can be fixed
+        const submit = linkForm.querySelector("[type=submit]");
+        submit.disabled = true;
+        try {
+            const result = await onVideoLink(url);
+            if (result?.error) {
+                linkInput.setAttribute("aria-invalid", "true");
+                showError(result.error);
+                return;
+            }
+            linkForm.reset();
+        } finally {
+            submit.disabled = false;
+        }
     });
 }
