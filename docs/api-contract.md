@@ -1022,7 +1022,8 @@ open question 2.
   (`hstFromStatus` `Active`, `hstToStatus` `Closed`).
 - When `replace` is `true`: creates a new NCR with a new `ncrNumber`, copies
   the Quality fields (process type, supplier, product, PO, sales order,
-  quantities, defect description), sets the old NCR's `ncrReplacementId` to
+  quantities, defect description, ISO document, item marked, engineering
+  required, and the Quality inspector and date), sets the old NCR's `ncrReplacementId` to
   the new `Id`, and adds a `Created` history row on the new NCR at the
   `Quality` stage.
 - `reason` is optional text, stored in the history action, e.g.
@@ -1030,7 +1031,9 @@ open question 2.
 
 `200`. `data` is `{ "closed": <whole old NCR>, "replacement": <whole new NCR or null> }`.
 
-`400` with `_form` if the NCR is already `Closed`. `404` if it does not exist.
+`400` with `_form` if the NCR is already `Closed` or is still a draft (delete
+drafts instead). `400` with `replace` or `reason` if they are the wrong type or
+`reason` is over 42 characters. `404` if it does not exist.
 
 ### Report page
 

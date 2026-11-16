@@ -274,12 +274,11 @@ export async function closeNcr(id, { replace = false, reason, userId } = {}) {
 
     return transaction(async (run) => {
         // FOR UPDATE makes a second close of the same NCR wait, then see it is Closed
-        const old = (await run("SELECT * FROM ncr WHERE Id = $1 FOR UPDATE", [Number(id)]))[0];
+        const old = (await run(`SELECT ncr.*, ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = $1 FOR UPDATE`, [Number(id)]))[0];
         if (!old) return { ok: false, code: "notFound" };
         if (old.ncrIsDraft) return { ok: false, code: "draft" };
         if (old.ncrStatus === "Closed") return { ok: false, code: "closed" };
 
-        const fromStage = (await run(`SELECT ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = $1`, [old.Id]))[0]?.ncrStage;
         const now = new Date().toISOString();
         let replacementId = null;
 
@@ -299,8 +298,8 @@ export async function closeNcr(id, { replace = false, reason, userId } = {}) {
                 ncrDefectDescription: old.ncrDefectDescription,
                 ncrItemMarked: old.ncrItemMarked,
                 ncrEngineeringRequired: old.ncrEngineeringRequired,
-                ncrQualityUserId: userId,
-                ncrQualityDate: now.slice(0, 10),
+                ncrQualityUserId: old.ncrQualityUserId,
+                ncrQualityDate: old.ncrQualityDate,
                 ncrStatus: "Active",
                 ncrIsDraft: 0,
                 ncrCreatedAt: now,
@@ -316,7 +315,7 @@ export async function closeNcr(id, { replace = false, reason, userId } = {}) {
         // hstAction is VARCHAR(50), so the route limits reason to 42 characters
         await appendHistory({
             ncrId: old.Id, userId, action: reason ? `${ACTIONS.closed}: ${reason}` : ACTIONS.closed,
-            fromStage, fromStatus: "Active", toStatus: "Closed",
+            fromStage: old.ncrStage, fromStatus: old.ncrStatus, toStatus: "Closed",
         }, run);
         if (replacementId) {
             await appendHistory({
