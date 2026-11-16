@@ -1,12 +1,14 @@
+
 @page {
-    size: A4 portrait;
-    margin: 0;
+    size: auto;
+    margin: 12mm;
 }
 
 @media print {
     html,
     body {
-        background: var(--surface) !important;
+        background: #fff !important;
+        color: #000 !important;
     }
 
     .app-header,
@@ -32,6 +34,8 @@
         display: block !important;
         padding: 0 !important;
         margin: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
     }
 
     .ncr-shell__tabs > .tabs__panel:not(#panel-report) {
@@ -39,16 +43,28 @@
     }
 
     .report-page {
-        width: 210mm;
-        min-height: 297mm;
-        margin: 0;
-        box-shadow: none;
-        break-inside: avoid;
+        width: 100% !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        break-inside: auto;
     }
 
     .report-page__section,
     .report-page__evidence,
     .report-page__facts {
         break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .report-preview__toolbar,
+    [data-report-download-hook],
+    button {
+        display: none !important;
+    }
+
+    a {
+        color: inherit !important;
+        text-decoration: none !important;
     }
 }

@@ -161,10 +161,10 @@
                         <div class="report-preview__toolbar">
                             <div>
                                 <h2 id="report-preview-title">Report preview</h2>
-                                <p class="helper-text">Print now; PDF download will be added in Prototype 2.</p>
+                                <p class="helper-text">Use Save as PDF to create a supplier-ready copy.</p>
                             </div>
                             <div class="report-preview__actions">
-                                <button class="btn btn--primary" type="button" data-report-print>Print</button>
+                                <button class="btn btn--primary" type="button" data-report-print>Save as PDF</button>
                                 <button class="btn btn--secondary" type="button" data-report-download>Download</button>
                                 <fieldset class="report-preview__toggle">
                                     <legend class="sr-only">Report type</legend>
@@ -173,7 +173,7 @@
                                 </fieldset>
                             </div>
                         </div>
-                        <p class="helper-text" data-report-download-hook hidden>PDF generation is reserved for Prototype 2. Use Print and choose “Save as PDF”.</p>
+                        <p class="helper-text" data-report-download-hook hidden>Use Save as PDF to create the report in your browser's print dialog.</p>
                         <div class="report-preview__pages">
                             <article class="report-preview__page">
                                 <div class="report-page">
@@ -227,14 +227,61 @@
                                             <div class="report-page__evidence">No additional evidence</div>
                                         </div>
                                     </section>
-                                    <section class="report-page__section">
-                                        <h4 class="report-page__section-title">Actions and approvals</h4>
-                                        <dl class="report-page__facts">
-                                            <div><dt>Quality Representative</dt><dd>Jordan Lee</dd></div>
-                                            <div><dt>Engineering required</dt><dd>No</dd></div>
-                                            <div><dt>Disposition</dt><dd>Review in progress</dd></div>
-                                            <div><dt>Next review</dt><dd>Pending</dd></div>
-                                        </dl>
+                                    <section class="report-page__section report-page__engineering" data-report-engineering>
+                                        <h4 class="report-page__section-title">2 / Engineering</h4>
+                                        <p class="report-page__not-required" data-report-engineering-not-required hidden>Engineering not required</p>
+                                        <div data-report-engineering-fields>
+                                            <div class="report-page__engineering-row">
+                                                <div>
+                                                    <h5 class="report-page__field-label">Review by CF Engineering</h5>
+                                                    <div class="report-page__choices" data-report-disposition>
+                                                        <span data-value="Use As Is">Use As Is</span>
+                                                        <span data-value="Repair">Repair</span>
+                                                        <span data-value="Rework">Rework</span>
+                                                        <span data-value="Scrap">Scrap</span>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <h5 class="report-page__field-label">Disposition steps</h5>
+                                                    <p class="report-page__value-box report-page__value-box--steps" data-report-field="engDispositionSteps"></p>
+                                                </div>
+                                            </div>
+                                            <div class="report-page__engineering-row report-page__engineering-row--three">
+                                                <div>
+                                                    <h5 class="report-page__field-label">Customer notification required</h5>
+                                                    <p class="report-page__value-box" data-report-field="engCustomerNotify"></p>
+                                                </div>
+                                                <div>
+                                                    <h5 class="report-page__field-label">Drawing update required</h5>
+                                                    <p class="report-page__value-box" data-report-field="engDrawingUpdate"></p>
+                                                </div>
+                                                <div>
+                                                    <h5 class="report-page__field-label">Original Rev. Number</h5>
+                                                    <p class="report-page__value-box" data-report-field="engOriginalRev"></p>
+                                                </div>
+                                            </div>
+                                            <div class="report-page__engineering-row report-page__engineering-row--three">
+                                                <div>
+                                                    <h5 class="report-page__field-label">Updated Rev. Number</h5>
+                                                    <p class="report-page__value-box" data-report-field="engUpdatedRev"></p>
+                                                </div>
+                                                <div>
+                                                    <h5 class="report-page__field-label">Revision Date</h5>
+                                                    <p class="report-page__value-box" data-report-field="engRevisionDate"></p>
+                                                </div>
+                                                <div></div>
+                                            </div>
+                                            <div class="report-page__engineering-row report-page__engineering-row--signoff">
+                                                <div>
+                                                    <h5 class="report-page__field-label">Name of Engineer</h5>
+                                                    <p class="report-page__value-box" data-report-field="engEngineerUser"></p>
+                                                </div>
+                                                <div>
+                                                    <h5 class="report-page__field-label">Date</h5>
+                                                    <p class="report-page__value-box" data-report-field="engDate"></p>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </section>
                                     <footer class="report-page__footer"><span>Fire-NCR · Confidential</span><span>Page 2 of 2</span></footer>
                                 </div>

@@ -86,6 +86,41 @@ function addField(container, label, value) {
     container.appendChild(row);
 }
 
+function setReportValue(root, field, value) {
+    const element = root.querySelector(`[data-report-field="${field}"]`);
+    if (element) element.textContent = value || "Not provided";
+}
+
+function renderEngineeringReport(ncr) {
+    const report = document.querySelector("[data-report-engineering]");
+    if (!report) return;
+
+    const notRequired = report.querySelector("[data-report-engineering-not-required]");
+    const fields = report.querySelector("[data-report-engineering-fields]");
+    const required = Number(ncr.ncrEngineeringRequired) === 1 || ncr.ncrEngineeringRequired === true;
+    const engineering = ncr.engineering;
+
+    notRequired.hidden = required;
+    fields.hidden = !required;
+    if (!required) return;
+
+    const disposition = engineering?.engDisposition;
+    report.querySelectorAll("[data-report-disposition] [data-value]").forEach(option => {
+        const selected = option.dataset.value === disposition;
+        option.textContent = `${selected ? "☒" : "☐"} ${option.dataset.value}`;
+        option.classList.toggle("is-selected", selected);
+    });
+
+    setReportValue(report, "engDispositionSteps", engineering?.engDispositionSteps);
+    setReportValue(report, "engCustomerNotify", yesNo(engineering?.engCustomerNotify));
+    setReportValue(report, "engDrawingUpdate", yesNo(engineering?.engDrawingUpdate));
+    setReportValue(report, "engOriginalRev", engineering?.engOriginalRev);
+    setReportValue(report, "engUpdatedRev", engineering?.engUpdatedRev);
+    setReportValue(report, "engRevisionDate", engineering?.engRevisionDate && formatDate(engineering.engRevisionDate));
+    setReportValue(report, "engEngineerUser", engineering?.engineerUser && formatUserName(engineering.engineerUser));
+    setReportValue(report, "engDate", engineering?.engDate && formatDate(engineering.engDate));
+}
+
 // Show how long the NCR has been open
 function showHistoryDuration(ncr, historyItems) {
     // Get the date the NCR was created
@@ -210,6 +245,11 @@ async function loadNcr() {
         document.querySelector("#report-ncr-number").textContent = `NCR ${ncr.ncrNumber}`;
         breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
         document.title = `NCR ${ncr.ncrNumber} | Fire-NCR`;
+        const supplierName = ncr.supplier?.supName || "WIP";
+        document.querySelector("[data-report-preview]")?.setAttribute(
+            "data-report-filename",
+            `${ncr.ncrNumber} ${supplierName}`
+        );
 
         // Header card: status and stage chips, supplier / PO / SKU line
         renderHeaderChips(ncr);
@@ -244,6 +284,7 @@ async function loadNcr() {
 
         // Engineering fields shown on this page: [label, value]
         const engineering = ncr.engineering;
+        renderEngineeringReport(ncr);
         const engineeringFields = engineering ? [
             ["Disposition", engineering.engDisposition],
             ["Disposition steps", engineering.engDispositionSteps],
