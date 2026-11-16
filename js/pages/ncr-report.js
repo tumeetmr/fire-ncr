@@ -31,6 +31,11 @@ function setChoice(field, selectedValue) {
     });
 }
 
+function yesNoValue(value) {
+    if (value === null || value === undefined) return null;
+    return Number(value) === 1 ? "Yes" : "No";
+}
+
 function reportFileName(ncr) {
     const supplier = (ncr.supplier?.supName || "").replace(/[\\/:*?"<>|]/g, "").trim();
     return supplier ? `${ncr.ncrNumber} ${supplier}` : ncr.ncrNumber;
@@ -74,6 +79,26 @@ async function loadReport() {
         setChoice("ncrEngineeringRequired", Number(ncr.ncrEngineeringRequired) === 1 ? "Yes" : "No");
         setValue("qualityUser", formatUserName(ncr.qualityUser));
         setValue("ncrQualityDate", ncr.ncrQualityDate && formatDate(ncr.ncrQualityDate));
+
+        const engineering = ncr.engineering;
+        const engineeringRequired = Number(ncr.ncrEngineeringRequired) === 1;
+        const engineeringContent = document.querySelector("[data-engineering-content]");
+        const notRequired = document.querySelector("[data-engineering-not-required]");
+        const pending = document.querySelector("[data-engineering-pending]");
+        notRequired.hidden = engineeringRequired;
+        pending.hidden = !engineeringRequired || Boolean(engineering);
+        engineeringContent.hidden = !engineeringRequired || !engineering;
+        if (engineeringRequired && engineering) {
+            setChoice("engDisposition", engineering.engDisposition);
+            setValue("engDispositionSteps", engineering.engDispositionSteps);
+            setChoice("engCustomerNotify", yesNoValue(engineering.engCustomerNotify));
+            setChoice("engDrawingUpdate", yesNoValue(engineering.engDrawingUpdate));
+            setValue("engOriginalRev", engineering.engOriginalRev);
+            setValue("engUpdatedRev", engineering.engUpdatedRev);
+            setValue("engRevisionDate", engineering.engRevisionDate && formatDate(engineering.engRevisionDate));
+            setValue("engineerUser", engineering.engineerUser && formatUserName(engineering.engineerUser));
+            setValue("engDate", engineering.engDate && formatDate(engineering.engDate));
+        }
 
         document.title = fileName;
         preview.dataset.reportFilename = fileName;

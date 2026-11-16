@@ -19,7 +19,7 @@
             <div class="report-preview__toolbar">
                 <div>
                     <h1 id="report-title">NCR report</h1>
-                    <p class="helper-text">Quality section · OPS-00011</p>
+                    <p class="helper-text">Quality and Engineering sections · OPS-00011</p>
                 </div>
                 <div class="report-preview__actions">
                     <a class="btn btn--secondary" data-report-back href="/pages/ncr-details.html">Back to NCR</a>
@@ -79,6 +79,50 @@
                         <footer class="report-page__footer">
                             <span>Fire-NCR · Confidential</span>
                             <span>NCR <span data-report-field="ncrNumber"></span> · Section 1</span>
+                        </footer>
+                    </div>
+                </article>
+
+                <article class="report-preview__page">
+                    <div class="report-page">
+                        <header class="report-page__header">
+                            <h2 class="report-page__title">Non-Conformance Report</h2>
+                            <p class="mono">NCR <span data-report-field="ncrNumber"></span></p>
+                        </header>
+
+                        <section class="report-page__section">
+                            <h3 class="report-page__section-title">2 / Engineering</h3>
+                            <p class="report-page__not-required" data-engineering-not-required hidden>Engineering not required</p>
+                            <p class="report-page__not-required" data-engineering-pending hidden>Engineering section not completed</p>
+                            <div data-engineering-content>
+                                <dl class="report-page__facts report-page__facts--form">
+                                    <div class="report-page__fact--full"><dt>Review by CF Engineering — Disposition</dt><dd class="report-page__choices" data-report-choice="engDisposition">
+                                        <span data-value="Use As Is">☐ Use As Is</span>
+                                        <span data-value="Repair">☐ Repair</span>
+                                        <span data-value="Rework">☐ Rework</span>
+                                        <span data-value="Scrap">☐ Scrap</span>
+                                    </dd></div>
+                                    <div class="report-page__fact--full"><dt>Disposition steps</dt><dd class="report-page__description" data-report-field="engDispositionSteps"></dd></div>
+                                    <div><dt>Customer notification required</dt><dd class="report-page__choices" data-report-choice="engCustomerNotify">
+                                        <span data-value="Yes">☐ Yes</span>
+                                        <span data-value="No">☐ No</span>
+                                    </dd></div>
+                                    <div><dt>Drawing update required</dt><dd class="report-page__choices" data-report-choice="engDrawingUpdate">
+                                        <span data-value="Yes">☐ Yes</span>
+                                        <span data-value="No">☐ No</span>
+                                    </dd></div>
+                                    <div><dt>Original revision number</dt><dd data-report-field="engOriginalRev"></dd></div>
+                                    <div><dt>Updated revision number</dt><dd data-report-field="engUpdatedRev"></dd></div>
+                                    <div><dt>Revision date</dt><dd data-report-field="engRevisionDate"></dd></div>
+                                    <div><dt>Engineer's name</dt><dd data-report-field="engineerUser"></dd></div>
+                                    <div><dt>Date</dt><dd data-report-field="engDate"></dd></div>
+                                </dl>
+                            </div>
+                        </section>
+
+                        <footer class="report-page__footer">
+                            <span>Fire-NCR · Confidential</span>
+                            <span>NCR <span data-report-field="ncrNumber"></span> · Section 2</span>
                         </footer>
                     </div>
                 </article>
