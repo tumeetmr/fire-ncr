@@ -7,6 +7,7 @@ import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, get
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
 import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage } from "../lib/workflow.js";
+import { insertNotification, getGroupId } from "../db/notification-repo.js";
 import { requireRoles } from "../lib/access.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
@@ -145,6 +146,17 @@ async function draftErrors(sent) {
 
 // Number, or null when nothing was filled in
 const numberOrNull = (value) => (value == null ? null : Number(value));
+
+// The notice a submit makes (docs/api-contract.md -> When notices are made), or null for none.
+// Quality goes to Engineering, or to Operations (Purchasing) when Engineering is not required;
+// Engineering goes to Operations and names the disposition.
+function noticeFor(section, ncr, merged, toStage) {
+  const group = toStage === "Engineering" ? "Engineering" : toStage === "Operations" ? "Operations" : null;
+  if (!group || (section !== "quality" && section !== "engineering")) return null;
+  const target = group === "Engineering" ? "Engineering" : "Purchasing";
+  const detail = section === "engineering" ? ` (Engineering: ${merged.engDisposition})` : "";
+  return { group, message: `NCR ${ncr.ncrNumber} is ready for ${target}${detail}` };
+}
 
 function notFound(reply, id) {
   return reply.code(404).send(fail({ _form: `NCR ${id} was not found` }));
@@ -384,6 +396,7 @@ export default async function ncrRoutes(app) {
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
     const toStage = nextStage(fromStage, merged);
+    const notice = noticeFor(section, ncr, merged, toStage);
 
     // Save and history in one transaction: the history row is what moves the stage,
     // so the NCR can never move on without its data being saved too
@@ -392,6 +405,16 @@ export default async function ncrRoutes(app) {
       // Submitting Quality makes a draft a real NCR
       if (section === "quality") await ClearNcrDraft(id, run);
       await appendHistory({ ncrId: Number(id), userId: request.currentUser.Id, action: ACTIONS.sectionCompleted, fromStage, toStage }, run);
+      // The notice is saved with the history row, so both happen or neither does
+      if (notice) {
+        await insertNotification({
+          notNCRId: Number(id),
+          notGroupId: await getGroupId(notice.group, run),
+          notType: "Section ready",
+          notMessage: notice.message,
+          notCreatedByUserId: request.currentUser.Id,
+        }, run);
+      }
     });
 
     return ok({ ...(await getNcrById(id)), ncrStage: await getNcrStage(id) });

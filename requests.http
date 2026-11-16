@@ -233,3 +233,21 @@ POST http://localhost:3000/api/ncrs/9999/close
 Content-Type: application/json
 
 {}
+
+### Notices for Engineering — 200, newest first (submit a Quality section first to make one)
+GET http://localhost:3000/api/notifications?group=Engineering
+
+### Only the unread notices — 200
+GET http://localhost:3000/api/notifications?group=Operations&unread=true
+
+### Failure case: a missing group gives a 400
+GET http://localhost:3000/api/notifications
+
+### Failure case: a group that does not exist gives a 400
+GET http://localhost:3000/api/notifications?group=Nobody
+
+### Mark a notice read — 200 with the notice, notReadAt is set (change 1 to a real Id)
+PATCH http://localhost:3000/api/notifications/1/read
+
+### Failure case: a notice that does not exist gives a 404
+PATCH http://localhost:3000/api/notifications/9999/read

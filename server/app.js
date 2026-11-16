@@ -5,6 +5,7 @@ import ncrRoutes from "./routes/ncrs.js";
 import lookupRoutes from "./routes/lookups.js";
 import statsRoutes from "./routes/stats.js";
 import authRoutes from "./routes/auth.js";
+import notificationRoutes from "./routes/notifications.js";
 import attachmentRoutes from "./routes/attachments.js";
 import { registerCurrentUser } from "./lib/current-user.js";
 import { ok, fail } from "./lib/respond.js";
@@ -62,6 +63,7 @@ registerCurrentUser(app);
 app.register(authRoutes);
 app.register(ncrRoutes);
 app.register(attachmentRoutes);
+app.register(notificationRoutes);
 app.register(lookupRoutes);
 app.register(statsRoutes);
 

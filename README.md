@@ -240,6 +240,8 @@ Errors use:
 | `POST` | `/api/ncrs` | Create an NCR. |
 | `PATCH` | `/api/ncrs/:id/sections/:section` | Save a section. |
 | `POST` | `/api/ncrs/:id/sections/:section/submit` | Submit a section. |
+| `GET` | `/api/notifications?group=` | List a group's notices (`unread=true` for unread only). |
+| `PATCH` | `/api/notifications/:id/read` | Mark one notice read. |
 | `GET` | `/api/lookups` | Get suppliers, products, users, and fixed lists. |
 | `GET` | `/api/stats` | Get dashboard statistics. |
 
