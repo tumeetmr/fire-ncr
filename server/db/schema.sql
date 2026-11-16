@@ -200,3 +200,20 @@ CREATE TABLE IF NOT EXISTS ncr_attachment (
     FOREIGN KEY (attUploadedByUserId) REFERENCES app_user(Id)
 );
 CREATE INDEX IF NOT EXISTS ncr_attachment_ncr ON ncr_attachment (attNCRId);
+
+-- A notice shown in the app (the bell). It goes to a group, not one person. One read flag per
+-- notice (notReadAt) is enough for the prototype.
+CREATE TABLE IF NOT EXISTS notification (
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    notNCRId INTEGER NOT NULL,
+    notGroupId INTEGER NOT NULL,
+    notType TEXT NOT NULL CHECK (notType IN ('Section ready', 'Sent back', 'Closed')),
+    notMessage VARCHAR(255) NOT NULL,
+    notCreatedByUserId INTEGER NOT NULL,
+    notCreatedAt TIMESTAMPTZ NOT NULL,
+    notReadAt TIMESTAMPTZ,
+    FOREIGN KEY (notNCRId) REFERENCES ncr(Id),
+    FOREIGN KEY (notGroupId) REFERENCES user_group(Id),
+    FOREIGN KEY (notCreatedByUserId) REFERENCES app_user(Id)
+);
+CREATE INDEX IF NOT EXISTS notification_group_created ON notification (notGroupId, notCreatedAt);

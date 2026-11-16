@@ -1,0 +1,59 @@
+import { query } from "./index.js";
+
+// The shape the API returns (docs/api-contract.md -> GET /api/notifications)
+function toNotice({ ncrId, ncrNumber, userId, usrFirstName, usrLastName, ...row }) {
+    return {
+        ...row,
+        ncr: { Id: ncrId, ncrNumber },
+        createdBy: { Id: userId, usrFirstName, usrLastName },
+    };
+}
+
+const SELECT_NOTICE = `SELECT n.Id, n.notType, n.notMessage, n.notCreatedAt, n.notReadAt,
+                              r.Id AS ncrId, r.ncrNumber,
+                              u.Id AS userId, u.usrFirstName, u.usrLastName
+                       FROM notification n
+                       JOIN ncr r ON r.Id = n.notNCRId
+                       JOIN app_user u ON u.Id = n.notCreatedByUserId`;
+
+// == Insert a notice for a group. Pass run (from transaction) to join a transaction
+export async function insertNotification(row, run = query) {
+    const sql = `INSERT INTO notification (
+                    notNCRId, notGroupId, notType, notMessage, notCreatedByUserId, notCreatedAt
+                 ) VALUES ($1, $2, $3, $4, $5, $6)
+                 RETURNING Id`;
+    const rows = await run(sql, [
+        row.notNCRId,
+        row.notGroupId,
+        row.notType,
+        row.notMessage,
+        row.notCreatedByUserId,
+        row.notCreatedAt ?? new Date().toISOString(),
+    ]);
+
+    return rows[0].Id;
+}
+
+// == Notices for one group (by grpName), newest first. unread: true -> only notices with no notReadAt
+export async function listNotifications({ group, unread = false }) {
+    const sql = `${SELECT_NOTICE}
+                 JOIN user_group g ON g.Id = n.notGroupId
+                 WHERE g.grpName = $1
+                   ${unread ? "AND n.notReadAt IS NULL" : ""}
+                 ORDER BY n.notCreatedAt DESC, n.Id DESC`;
+
+    const rows = await query(sql, [group]);
+    return rows.map(toNotice);
+}
+
+// == Marks one notice read (keeps the first read time). Returns the notice, or null if it does not exist
+export async function markNotificationRead(id) {
+    const rows = await query(
+        `UPDATE notification SET notReadAt = COALESCE(notReadAt, $2) WHERE Id = $1 RETURNING Id`,
+        [Number(id), new Date().toISOString()]
+    );
+    if (rows.length === 0) return null;
+
+    const [notice] = await query(`${SELECT_NOTICE} WHERE n.Id = $1`, [rows[0].Id]);
+    return toNotice(notice);
+}

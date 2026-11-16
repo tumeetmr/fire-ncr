@@ -28,10 +28,11 @@ const CAMEL_NAMES = [
 	"ncrReplacementId", "ncrCreatedAt", "ncrCreatedByUserId", "ncrUpdatedAt", "ncrUpdatedByUserId",
 	"engNCRId", "engDisposition", "engDispositionSteps", "engCustomerNotify", "engDrawingUpdate", "engOriginalRev",
 	"engUpdatedRev", "engRevisionDate", "engEngineerUserId", "engDate",
+	"notNCRId", "notGroupId", "notType", "notMessage", "notCreatedByUserId", "notCreatedAt", "notReadAt",
 	"hstNCRId", "hstUserId", "hstAction", "hstFromStage", "hstToStage", "hstFromStatus", "hstToStatus", "hstTimestamp",
 	"attNCRId", "attType", "attFileName", "attLocation", "attDescription", "attUploadedByUserId", "attUploadedDate",
 	// aliases used in the repo queries
-	"ncrStage", "ncrClosedAt", "supId", "prodId", "usrId", "repId", "repNumber", "replacedId", "replacedNumber", "userId",
+	"ncrId", "ncrStage", "ncrClosedAt", "supId", "prodId", "usrId", "repId", "repNumber", "replacedId", "replacedNumber", "userId",
 ];
 const camelByLowercase = new Map(CAMEL_NAMES.map((name) => [name.toLowerCase(), name]));
 
