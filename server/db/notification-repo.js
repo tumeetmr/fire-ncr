@@ -16,6 +16,12 @@ const SELECT_NOTICE = `SELECT n.Id, n.notType, n.notMessage, n.notCreatedAt, n.n
                        JOIN ncr r ON r.Id = n.notNCRId
                        JOIN app_user u ON u.Id = n.notCreatedByUserId`;
 
+// == The Id of a group by grpName (e.g. "Engineering"), or null. Pass run to join a transaction
+export async function getGroupId(name, run = query) {
+    const rows = await run("SELECT Id FROM user_group WHERE grpName = $1", [name]);
+    return rows[0]?.Id ?? null;
+}
+
 // == Insert a notice for a group. Pass run (from transaction) to join a transaction
 export async function insertNotification(row, run = query) {
     const sql = `INSERT INTO notification (
