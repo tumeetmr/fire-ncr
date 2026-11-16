@@ -31,19 +31,23 @@
                         <span id="ncr-status" class="chip chip--blue">Loading...</span>
                         <span id="ncr-stage" class="chip" hidden></span>
                     </div>
-                <dl class="ncr-header__meta" id="ncr-meta" hidden>
-                    <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
-                    <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
-                    <div><dt>SKU</dt><dd class="mono" data-meta="sku"></dd></div>
-                </dl>
+                    <dl class="ncr-header__meta" id="ncr-meta" hidden>
+                        <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
+                        <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
+                        <div><dt>SKU</dt><dd class="mono" data-meta="sku"></dd></div>
+                    </dl>
                 </div>
                 <div class="ncr-header__actions">
-                    <!-- The script sets the href and shows it once the NCR loads (stays hidden for Closed NCRs) -->
+                    <!-- Edit is hidden once the NCR is closed -->
                     <a id="edit-link" class="btn btn--secondary" href="/pages/ncr-edit.html" hidden>Edit</a>
-                    <!-- Placeholder: closing an NCR is Prototype 3 (close-out). aria-disabled
-                         (not disabled) keeps it focusable so the note below is read out. -->
-                    <button type="button" class="btn btn--primary" aria-disabled="true" aria-describedby="close-help">Close NCR</button>
-                    <p id="close-help" class="helper-text">Closing an NCR comes in a later version.</p>
+                    <!-- Close the current NCR -->
+                    <button type="button" class="btn btn--secondary" id="close-ncr-btn" hidden>
+                        Close NCR
+                    </button>
+                    <!-- Close the current NCR and create a replacement -->
+                    <button type="button" class="btn btn--primary" id="close-replace-ncr-btn" hidden>
+                        Close and start a new NCR
+                    </button>
                 </div>
             </header>
 
@@ -165,7 +169,7 @@
                             </div>
                             <div class="report-preview__actions">
                                 <button class="btn btn--primary" type="button" data-report-print>Save as PDF</button>
-                                                                <fieldset class="report-preview__toggle">
+                                <fieldset class="report-preview__toggle">
                                     <legend class="sr-only">Report type</legend>
                                     <button type="button" data-report-type="full" aria-pressed="true">Full</button>
                                     <button type="button" data-report-type="supplier" aria-pressed="false">Supplier</button>
@@ -181,8 +185,10 @@
                                             <h3 class="report-page__title">Non-conformance report</h3>
                                         </div>
                                         <dl class="report-page__identifiers">
-                                            <dt>NCR number</dt><dd class="mono" id="report-ncr-number">NCR Details</dd>
-                                            <dt>ISO document</dt><dd class="mono" data-report-field="isoDocument">—</dd>
+                                            <dt>NCR number</dt>
+                                            <dd class="mono" id="report-ncr-number">NCR Details</dd>
+                                            <dt>ISO document</dt>
+                                            <dd class="mono" data-report-field="isoDocument">—</dd>
                                         </dl>
                                     </header>
                                     <section class="report-page__section">
@@ -318,5 +324,38 @@
             </div>
         </section>
     </aside>
+    <!-- Confirmation window for closing an NCR -->
+    <dialog id="close-ncr-modal" class="modal">
+        <form id="close-ncr-form" class="modal__panel" method="dialog">
+            <header class="modal__head">
+                <h2 id="close-ncr-modal-title" class="modal__title">
+                    Close NCR
+                </h2>
+            </header>
+            <div class="modal__body">
+                <p id="close-ncr-modal-description">
+                    Are you sure you want to close this NCR?
+                </p>
+
+                <div class="field">
+                    <label for="close-ncr-reason">
+                        Reason for closing (optional)
+                    </label>
+                    <input type="text"
+                           id="close-ncr-reason"
+                           maxlength="42"
+                           placeholder="Enter a reason">
+                </div>
+            </div>
+            <footer class="modal__foot">
+                <button type="button" class="btn btn--secondary" data-modal-close>
+                    Cancel
+                </button>
+                <button type="submit" class="btn btn--primary" id="confirm-close-ncr-btn">
+                    Confirm
+                </button>
+            </footer>
+        </form>
+    </dialog>
 </body>
 </html>

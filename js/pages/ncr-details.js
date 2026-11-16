@@ -1,4 +1,4 @@
-import { getNcrById } from "../services/ncr-service.js";
+import { getNcrById, closeNcr } from "../services/ncr-service.js";
 import { getCurrentUser } from "../services/auth-service.js";
 import { hasRole } from "../services/access.js";
 import { showToast } from "../components/notifications.js";
@@ -9,6 +9,7 @@ import { setStageCardState } from "../components/stage-card.js";
 import { showRecentActivity } from "../components/rail-activity.js";
 import { initTabs } from "../components/tabs.js";
 import { initAttachmentsPanel } from "../components/attachments-panel.js";
+import { openModal, closeModal } from "../components/modal.js";
 
 // Get the NCR ID from the URL (example: ncr-details.html?id=5)
 const params = new URLSearchParams(window.location.search);
@@ -41,6 +42,13 @@ const qualityBody = document.querySelector("#quality-card-body");
 const engineeringToggle = document.querySelector("#engineering-card-toggle");
 const engineeringBody = document.querySelector("#engineering-card-body");
 const editLink = document.querySelector("#edit-link");
+const closeNcrButton = document.querySelector("#close-ncr-btn");
+const closeReplaceNcrButton = document.querySelector("#close-replace-ncr-btn");
+// Elements for the close NCR confirmation modal
+const closeNcrModal = document.querySelector("#close-ncr-modal");
+const closeNcrForm = document.querySelector("#close-ncr-form");
+const closeNcrReason = document.querySelector("#close-ncr-reason");
+const confirmCloseNcrButton = document.querySelector("#confirm-close-ncr-btn");
 const trackerElement = document.querySelector("#stage-tracker");
 
 // Chip colour for each Engineering status
@@ -356,6 +364,12 @@ async function loadNcr() {
             editLink.hidden = false;
         }
 
+        // Show the Close buttons only for active NCRs that are not drafts
+        if (ncr.ncrStatus !== "Closed" && Number(ncr.ncrIsDraft) !== 1) {
+            closeNcrButton.hidden = false;
+            closeReplaceNcrButton.hidden = false;
+        }
+
         // Show the Engineering button only to Engineers and Administrators.
         // A failed sign-in lookup just leaves the button hidden.
         const user = await getCurrentUser().catch(() => null);
@@ -414,6 +428,66 @@ engineeringToggle.addEventListener("click", () => {
 
     engineeringToggle.setAttribute("aria-expanded", String(!isExpanded));
     engineeringBody.hidden = isExpanded;
+});
+
+// Open the confirmation window when closing an NCR
+closeNcrButton.addEventListener("click", () => {
+    closeNcrModal.querySelector("#close-ncr-modal-title").textContent = "Close NCR";
+    closeNcrModal.querySelector("#close-ncr-modal-description").textContent =
+        "Are you sure you want to close this NCR?";
+    confirmCloseNcrButton.textContent = "Confirm";
+    closeNcrForm.dataset.replace = "false";
+    closeNcrReason.value = "";
+
+    openModal(closeNcrModal, { opener: closeNcrButton });
+});
+
+// Open the confirmation window when closing and creating a replacement
+closeReplaceNcrButton.addEventListener("click", () => {
+    closeNcrModal.querySelector("#close-ncr-modal-title").textContent =
+        "Close and start a new NCR";
+    closeNcrModal.querySelector("#close-ncr-modal-description").textContent =
+        "This will close the current NCR and create a new one using its Quality information. Continue?";
+    confirmCloseNcrButton.textContent = "Close and create new NCR";
+    closeNcrForm.dataset.replace = "true";
+    closeNcrReason.value = "";
+
+    openModal(closeNcrModal, { opener: closeReplaceNcrButton });
+});
+
+// Send the close request when the confirmation form is submitted
+closeNcrForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const replace = closeNcrForm.dataset.replace === "true";
+    const reason = closeNcrReason.value.trim();
+
+    confirmCloseNcrButton.disabled = true;
+
+    try {
+        const result = await closeNcr(id, { replace, reason });
+
+        if (!result.ok) {
+            const errors = result.errors || {};
+            showToast(Object.values(errors).join(" ") || "The NCR could not be closed.", "error");
+            return;
+        }
+
+        closeModal();
+
+        if (replace && result.data.replacement) {
+            showToast("NCR closed and replacement created.", "success");
+            window.location.href =
+                `/pages/ncr-details.html?id=${encodeURIComponent(result.data.replacement.Id)}`;
+        } else {
+            showToast("NCR closed successfully.", "success");
+            window.location.reload();
+        }
+    } catch (error) {
+        showToast("An unexpected error occurred while closing the NCR.", "error");
+    } finally {
+        confirmCloseNcrButton.disabled = false;
+    }
 });
 
 // Start loading the NCR when this JavaScript file runs
