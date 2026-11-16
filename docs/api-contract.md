@@ -257,7 +257,9 @@ Nothing. Put the NCR's `Id` in the address. Example: `GET /api/ncrs/12`.
 
 ### What comes back
 
-`200`. `data` is **one object**.
+`200`. `data` is **one object**. `replacement` is the NCR that replaced this one
+and `replaces` is the NCR this one replaced; each is `{ "Id", "ncrNumber" }` or
+`null`.
 
 ```json
 {
@@ -298,6 +300,9 @@ Nothing. Put the NCR's `Id` in the address. Example: `GET /api/ncrs/12`.
       "isoRevisionNo": "013",
       "isoRevisionDate": "2020-07-14"
     },
+
+    "replacement": null,
+    "replaces": { "Id": 11, "ncrNumber": "2026-011" },
 
     "engineering": {
       "Id": 4,

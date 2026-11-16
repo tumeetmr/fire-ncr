@@ -9,7 +9,9 @@ const STATE_TEXT = {
     done: "Done",
     current: "Current",
     upcoming: "Locked",
-    skipped: "Not required"
+    skipped: "Not required",
+    stopped: "Closed here",
+    unreached: "Not reached"
 };
 
 // The stepper modifier for each state
@@ -17,7 +19,9 @@ const STEP_CLASS = {
     done: "stepper__step--done",
     current: "stepper__step--active",
     upcoming: "stepper__step--locked",
-    skipped: "stepper__step--skipped"
+    skipped: "stepper__step--skipped",
+    stopped: "stepper__step--skipped",
+    unreached: "stepper__step--locked"
 };
 
 // The stage number atom modifier for each state ({n} is the step number)
@@ -25,8 +29,15 @@ const STAGE_NUM_CLASS = {
     done: "stage-num--done",
     current: "stage-num--n{n}",
     upcoming: "stage-num--locked",
-    skipped: "stage-num--skipped"
+    skipped: "stage-num--skipped",
+    stopped: "stage-num--skipped",
+    unreached: "stage-num--locked"
 };
+
+// A closed NCR that never reached Quality Close-out (closed as wrong data, or replaced)
+export function isClosedEarly(ncr) {
+    return ncr.ncrStatus === "Closed" && ncr.ncrStage !== "Quality Close-out";
+}
 
 // Work out whether one step is done, current, upcoming or skipped
 export function stageState(ncr, index) {
@@ -35,8 +46,16 @@ export function stageState(ncr, index) {
         return "skipped";
     }
 
-    // A closed NCR has finished every step
-    if (ncr.ncrStatus === "Closed") return "done";
+    if (ncr.ncrStatus === "Closed") {
+        // Closed part-way (wrong data, replaced): the steps after the stage it stopped at were never reached
+        if (isClosedEarly(ncr)) {
+            const stoppedAt = STAGES.indexOf(ncr.ncrStage);
+            if (index < stoppedAt) return "done";
+            return index === stoppedAt ? "stopped" : "unreached";
+        }
+        // Closed after Quality close-out: every step is finished
+        return "done";
+    }
 
     // Compare this step's position with the NCR's current stage
     const currentIndex = STAGES.indexOf(ncr.ncrStage);
@@ -51,10 +70,10 @@ function buildMarker(state, index) {
     const marker = document.createElement("span");
     marker.className = "stage-num " + STAGE_NUM_CLASS[state].replace("{n}", index + 1);
     marker.setAttribute("aria-hidden", "true");
-    if (state === "done" || state === "upcoming") {
+    if (state === "done" || state === "upcoming" || state === "unreached") {
         marker.innerHTML = `<svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-${state === "done" ? "check" : "lock"}"></use></svg>`;
     } else {
-        marker.textContent = state === "skipped" ? "–" : String(index + 1);
+        marker.textContent = state === "skipped" || state === "stopped" ? "–" : String(index + 1);
     }
     return marker;
 }

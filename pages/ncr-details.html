@@ -31,11 +31,12 @@
                         <span id="ncr-status" class="chip chip--blue">Loading...</span>
                         <span id="ncr-stage" class="chip" hidden></span>
                     </div>
-                    <dl class="ncr-header__meta" id="ncr-meta" hidden>
-                        <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
-                        <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
-                        <div><dt>SKU</dt><dd class="mono" data-meta="sku"></dd></div>
-                    </dl>
+                    <p class="ncr-header__link" id="ncr-replacement" hidden></p>
+                <dl class="ncr-header__meta" id="ncr-meta" hidden>
+                    <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
+                    <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
+                    <div><dt>SKU</dt><dd class="mono" data-meta="sku"></dd></div>
+                </dl>
                 </div>
                 <div class="ncr-header__actions">
                     <!-- Edit is hidden once the NCR is closed -->
@@ -169,7 +170,7 @@
                             </div>
                             <div class="report-preview__actions">
                                 <button class="btn btn--primary" type="button" data-report-print>Save as PDF</button>
-                                <fieldset class="report-preview__toggle">
+                                                                <fieldset class="report-preview__toggle">
                                     <legend class="sr-only">Report type</legend>
                                     <button type="button" data-report-type="full" aria-pressed="true">Full</button>
                                     <button type="button" data-report-type="supplier" aria-pressed="false">Supplier</button>
@@ -185,10 +186,8 @@
                                             <h3 class="report-page__title">Non-conformance report</h3>
                                         </div>
                                         <dl class="report-page__identifiers">
-                                            <dt>NCR number</dt>
-                                            <dd class="mono" id="report-ncr-number">NCR Details</dd>
-                                            <dt>ISO document</dt>
-                                            <dd class="mono" data-report-field="isoDocument">—</dd>
+                                            <dt>NCR number</dt><dd class="mono" id="report-ncr-number">NCR Details</dd>
+                                            <dt>ISO document</dt><dd class="mono" data-report-field="isoDocument">—</dd>
                                         </dl>
                                     </header>
                                     <section class="report-page__section">
@@ -346,6 +345,8 @@
                            maxlength="42"
                            placeholder="Enter a reason">
                 </div>
+                <!-- Errors show here: the toast sits behind an open dialog -->
+                <p id="close-ncr-error" class="field-error" role="alert" hidden></p>
             </div>
             <footer class="modal__foot">
                 <button type="button" class="btn btn--secondary" data-modal-close>

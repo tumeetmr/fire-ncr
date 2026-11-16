@@ -113,12 +113,16 @@ export async function getNcrDetail(id) {
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
                         qualityUser.Id AS usrId, qualityUser.usrFirstName, qualityUser.usrLastName,
                         iso.isoDocumentNo, iso.isoTitle, iso.isoAuthor, iso.isoDocumentDate,
-                        iso.isoApprovedBy, iso.isoRevisionNo, iso.isoRevisionDate
+                        iso.isoApprovedBy, iso.isoRevisionNo, iso.isoRevisionDate,
+                        replacement.Id AS repId, replacement.ncrNumber AS repNumber,
+                        replaced.Id AS replacedId, replaced.ncrNumber AS replacedNumber
                  FROM ncr
                  LEFT JOIN supplier ON supplier.Id = ncr.ncrSupplierId
                  LEFT JOIN product ON product.Id = ncr.ncrProductId
                  LEFT JOIN app_user AS qualityUser ON qualityUser.Id = ncr.ncrQualityUserId
                  LEFT JOIN iso_document AS iso ON iso.Id = ncr.ncrIsoDocumentId
+                 LEFT JOIN ncr AS replacement ON replacement.Id = ncr.ncrReplacementId
+                 LEFT JOIN ncr AS replaced ON replaced.ncrReplacementId = ncr.Id
                  WHERE ncr.Id = $1`;
     if (!validId(id)) return undefined;
     const row = (await query(sql, [Number(id)]))[0];
@@ -126,6 +130,7 @@ export async function getNcrDetail(id) {
 
     const { supId, supName, prodId, prodSAPNumber, prodDescription, usrId, usrFirstName, usrLastName,
             isoDocumentNo, isoTitle, isoAuthor, isoDocumentDate, isoApprovedBy, isoRevisionNo, isoRevisionDate,
+            repId, repNumber, replacedId, replacedNumber,
             ...ncr } = row;
 
     // == Engineering row with the engineer's name; null when not started (and always null when engineering is not required)
@@ -151,6 +156,9 @@ export async function getNcrDetail(id) {
         qualityUser: usrId == null ? null : { Id: usrId, usrFirstName, usrLastName },
         isoDocument: isoDocumentNo == null ? null
             : { isoDocumentNo, isoTitle, isoAuthor, isoDocumentDate, isoApprovedBy, isoRevisionNo, isoRevisionDate },
+        // The NCR that replaced this one, and the NCR this one replaces (null when none)
+        replacement: repId == null ? null : { Id: repId, ncrNumber: repNumber },
+        replaces: replacedId == null ? null : { Id: replacedId, ncrNumber: replacedNumber },
         engineering,
         history: await listHistoryForNCR(ncr.Id),
     };

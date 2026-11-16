@@ -1,9 +1,9 @@
 import { getNcrById, closeNcr } from "../services/ncr-service.js";
 import { getCurrentUser } from "../services/auth-service.js";
 import { hasRole } from "../services/access.js";
-import { showToast } from "../components/notifications.js";
+import { showToast, showToastNextPage, showPendingToast } from "../components/notifications.js";
 import { formatDate, formatUserName, formatDateTime, formatDuration, daysBetween } from "../utils/formatters.js";
-import { stageState, renderStepper, renderRouting } from "../components/ncr-stages.js";
+import { stageState, isClosedEarly, renderStepper, renderRouting } from "../components/ncr-stages.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
 import { setStageCardState } from "../components/stage-card.js";
 import { showRecentActivity } from "../components/rail-activity.js";
@@ -48,12 +48,15 @@ const closeReplaceNcrButton = document.querySelector("#close-replace-ncr-btn");
 const closeNcrModal = document.querySelector("#close-ncr-modal");
 const closeNcrForm = document.querySelector("#close-ncr-form");
 const closeNcrReason = document.querySelector("#close-ncr-reason");
+const closeNcrError = document.querySelector("#close-ncr-error");
+const replacementElement = document.querySelector("#ncr-replacement");
 const confirmCloseNcrButton = document.querySelector("#confirm-close-ncr-btn");
 const trackerElement = document.querySelector("#stage-tracker");
 
 // Chip colour for each Engineering status
 const ENGINEERING_STATUS_CHIPS = {
     "Not Started": "chip--grey",
+    "Not Completed": "chip--grey",
     "Draft": "chip--amber",
     "Complete": "chip--green",
     "Not Required": "chip--grey"
@@ -337,7 +340,8 @@ async function loadNcr() {
         // Engineering status: Not Required, Not Started, Draft (still at Engineering) or Complete
         let engineeringStatus;
         if (!ncr.ncrEngineeringRequired) engineeringStatus = "Not Required";
-        else if (ncr.ncrStage === "Engineering") engineeringStatus = engineering ? "Draft" : "Not Started";
+        else if (isClosedEarly(ncr) && !engineering) engineeringStatus = "Not Completed";
+        else if (ncr.ncrStage === "Engineering" && ncr.ncrStatus !== "Closed") engineeringStatus = engineering ? "Draft" : "Not Started";
         else if (ncr.ncrStage === "Quality" || !engineering) engineeringStatus = "Not Started";
         else engineeringStatus = "Complete";
 
@@ -357,6 +361,19 @@ async function loadNcr() {
         engineeringToggle.querySelector(".stage-card__toggle-icon").hidden = !canExpandEngineering;
 
         for (const [label, value] of engineeringFields) addField(engineeringElement, label, value);
+
+        // Link the old and new NCR to each other ("Replaced by 2026-019" / "Replaces 2026-012")
+        const linked = ncr.replacement
+            ? { label: "Replaced by", ncr: ncr.replacement }
+            : ncr.replaces ? { label: "Replaces", ncr: ncr.replaces } : null;
+        if (linked) {
+            const link = document.createElement("a");
+            link.href = `/pages/ncr-details.html?id=${encodeURIComponent(linked.ncr.Id)}`;
+            link.className = "mono";
+            link.textContent = linked.ncr.ncrNumber;
+            replacementElement.replaceChildren(`${linked.label} `, link);
+            replacementElement.hidden = false;
+        }
 
         // Edit opens the edit form for this NCR; a Closed NCR can't be edited
         if (ncr.ncrStatus !== "Closed") {
@@ -430,30 +447,42 @@ engineeringToggle.addEventListener("click", () => {
     engineeringBody.hidden = isExpanded;
 });
 
-// Open the confirmation window when closing an NCR
-closeNcrButton.addEventListener("click", () => {
-    closeNcrModal.querySelector("#close-ncr-modal-title").textContent = "Close NCR";
-    closeNcrModal.querySelector("#close-ncr-modal-description").textContent =
-        "Are you sure you want to close this NCR?";
-    confirmCloseNcrButton.textContent = "Confirm";
-    closeNcrForm.dataset.replace = "false";
+// Text for the two ways of closing: the modal wording and whether to start a new NCR
+const CLOSE_MODES = {
+    close: {
+        replace: false,
+        title: "Close NCR",
+        description: "Are you sure you want to close this NCR?",
+        confirm: "Confirm"
+    },
+    replace: {
+        replace: true,
+        title: "Close and start a new NCR",
+        description: "This will close the current NCR and create a new one using its Quality information. Continue?",
+        confirm: "Close and create new NCR"
+    }
+};
+
+// Open the confirmation window for one of the close modes
+function openCloseModal(mode, opener) {
+    closeNcrModal.querySelector("#close-ncr-modal-title").textContent = mode.title;
+    closeNcrModal.querySelector("#close-ncr-modal-description").textContent = mode.description;
+    confirmCloseNcrButton.textContent = mode.confirm;
+    closeNcrForm.dataset.replace = String(mode.replace);
     closeNcrReason.value = "";
+    closeNcrError.hidden = true;
 
-    openModal(closeNcrModal, { opener: closeNcrButton });
-});
+    openModal(closeNcrModal, { opener });
+}
 
-// Open the confirmation window when closing and creating a replacement
-closeReplaceNcrButton.addEventListener("click", () => {
-    closeNcrModal.querySelector("#close-ncr-modal-title").textContent =
-        "Close and start a new NCR";
-    closeNcrModal.querySelector("#close-ncr-modal-description").textContent =
-        "This will close the current NCR and create a new one using its Quality information. Continue?";
-    confirmCloseNcrButton.textContent = "Close and create new NCR";
-    closeNcrForm.dataset.replace = "true";
-    closeNcrReason.value = "";
+closeNcrButton.addEventListener("click", () => openCloseModal(CLOSE_MODES.close, closeNcrButton));
+closeReplaceNcrButton.addEventListener("click", () => openCloseModal(CLOSE_MODES.replace, closeReplaceNcrButton));
 
-    openModal(closeNcrModal, { opener: closeReplaceNcrButton });
-});
+// Show a problem inside the modal (a toast would sit behind the open dialog)
+function showCloseError(message) {
+    closeNcrError.textContent = message;
+    closeNcrError.hidden = false;
+}
 
 // Send the close request when the confirmation form is submitted
 closeNcrForm.addEventListener("submit", async (event) => {
@@ -462,6 +491,7 @@ closeNcrForm.addEventListener("submit", async (event) => {
     const replace = closeNcrForm.dataset.replace === "true";
     const reason = closeNcrReason.value.trim();
 
+    closeNcrError.hidden = true;
     confirmCloseNcrButton.disabled = true;
 
     try {
@@ -469,26 +499,33 @@ closeNcrForm.addEventListener("submit", async (event) => {
 
         if (!result.ok) {
             const errors = result.errors || {};
-            showToast(Object.values(errors).join(" ") || "The NCR could not be closed.", "error");
+            showCloseError(Object.values(errors).join(" ") || "The NCR could not be closed.");
             return;
         }
 
         closeModal();
 
+        // The page reloads or changes, so show the message on the next page
+        showToastNextPage(replace && result.data.replacement
+            ? "NCR closed and replacement created."
+            : "NCR closed successfully.");
+
         if (replace && result.data.replacement) {
-            showToast("NCR closed and replacement created.", "success");
             window.location.href =
-                `/pages/ncr-details.html?id=${encodeURIComponent(result.data.replacement.Id)}`;
+                `/pages/ncr-edit.html?id=${encodeURIComponent(result.data.replacement.Id)}`;
         } else {
-            showToast("NCR closed successfully.", "success");
             window.location.reload();
         }
     } catch (error) {
-        showToast("An unexpected error occurred while closing the NCR.", "error");
+        console.error(error);
+        showCloseError("An unexpected error occurred while closing the NCR.");
     } finally {
         confirmCloseNcrButton.disabled = false;
     }
 });
+
+// Show the message left by the close action on the previous page
+showPendingToast();
 
 // Start loading the NCR when this JavaScript file runs
 initTabs();
