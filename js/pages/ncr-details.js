@@ -9,6 +9,7 @@ import { setStageCardState } from "../components/stage-card.js";
 import { showRecentActivity } from "../components/rail-activity.js";
 import { initTabs } from "../components/tabs.js";
 import { initAttachmentsPanel } from "../components/attachments-panel.js";
+import { createNcrAttachmentService } from "../services/attachment-service.js";
 import { openModal, closeModal } from "../components/modal.js";
 
 // Get the NCR ID from the URL (example: ncr-details.html?id=5)
@@ -248,6 +249,9 @@ async function loadNcr() {
 
         // Store the returned NCR so we can access its fields
         const ncr = result.data;
+
+        // A Closed NCR's attachments cannot be changed
+        attachmentsPanel?.setReadOnly(ncr.ncrStatus === "Closed");
 
         // Get the history events returned with this NCR
         const historyItems = Array.isArray(ncr.history) ? ncr.history : [];
@@ -505,5 +509,9 @@ showPendingToast();
 
 // Start loading the NCR when this JavaScript file runs
 initTabs();
-initAttachmentsPanel(document.querySelector("[data-attachments-panel]"));
+// The Files tab loads its own list; it learns the NCR's status from loadNcr (a Closed NCR is read-only).
+// Only start it for a valid id, so a bad address does not fire a request.
+const attachmentsPanel = /^[1-9]\d*$/.test(id ?? "")
+    ? initAttachmentsPanel(document.querySelector("[data-attachments-panel]"), { service: createNcrAttachmentService(id) })
+    : null;
 loadNcr();
