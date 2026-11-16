@@ -1,4 +1,3 @@
-
 @page {
     size: auto;
     margin: 12mm;
@@ -50,6 +49,11 @@
         break-inside: auto;
     }
 
+    .report-preview__page:not(:last-child) {
+        break-after: page;
+        page-break-after: always;
+    }
+
     .report-page__section,
     .report-page__evidence,
     .report-page__facts {
@@ -58,8 +62,7 @@
     }
 
     .report-preview__toolbar,
-    [data-report-download-hook],
-    button {
+    .report-preview button {
         display: none !important;
     }
 

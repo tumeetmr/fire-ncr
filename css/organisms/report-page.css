@@ -126,6 +126,10 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.report-page__engineering-row--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .report-page__engineering-row--signoff {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
@@ -191,6 +195,7 @@
 
     .report-page__engineering-row,
     .report-page__engineering-row--three,
+    .report-page__engineering-row--two,
     .report-page__engineering-row--signoff {
         grid-template-columns: 1fr;
     }

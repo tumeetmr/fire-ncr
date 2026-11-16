@@ -6,14 +6,14 @@ export function initReportPreviews(root = document) {
             const originalTitle = document.title;
             const fileName = preview.dataset.reportFilename;
             if (fileName) document.title = fileName;
-            window.addEventListener("afterprint", () => {
+            const restoreTitle = () => {
                 document.title = originalTitle;
-            }, { once: true });
+                window.removeEventListener("afterprint", restoreTitle);
+            };
+            window.addEventListener("afterprint", restoreTitle);
             window.print();
-        });
-        preview.querySelector("[data-report-download]")?.addEventListener("click", () => {
-            const hook = preview.querySelector("[data-report-download-hook]");
-            if (hook) hook.hidden = false;
+            // Some browsers skip afterprint when the dialog is cancelled; print() blocks, so restore here too
+            restoreTitle();
         });
         preview.querySelectorAll("[data-report-type]").forEach(button => {
             button.addEventListener("click", () => {
