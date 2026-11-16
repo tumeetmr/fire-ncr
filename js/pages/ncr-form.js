@@ -766,12 +766,27 @@ const ENGINEERING_FIELDS = [
         renderRouting(document.querySelector("#rail-routing"), ncr);
     }
     
+    const HELP_LEGEND_HTML = `
+        <h3 id="form-help-legend-title">Field legend</h3>
+        <ul class="rail-legend">
+            <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required">Required <span aria-hidden="true">*</span></span> Must be filled in</span></li>
+            <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span><span><span class="field-marker field-marker--optional">Optional</span> Can be left empty</span></li>
+            <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span><span><span class="field-marker field-marker--readonly">Read-only</span> Filled in by the system</span></li>
+        </ul>`;
+
+    // Help switch: hides the legend, the routing rail and the long helper texts.
+    // Returns apply() so it can run again after fields (and their hints) are built.
     function initFormHelp(form) {
         const toggle = form.querySelector("#form-help-toggle");
         const stateLabel = form.querySelector("[data-help-state]");
         const legend = form.querySelector("[data-help-content]");
         const routing = document.querySelector(".rail-card--routing");
+        const rail = document.querySelector("#rail");
         if (!toggle) return;
+        if (legend) {
+            legend.innerHTML = HELP_LEGEND_HTML;
+            legend.setAttribute("aria-labelledby", "form-help-legend-title");
+        }
 
         let enabled = true;
         try {
@@ -786,6 +801,8 @@ const ENGINEERING_FIELDS = [
             if (stateLabel) stateLabel.textContent = enabled ? "On" : "Off";
             if (legend) legend.hidden = !enabled;
             if (routing) routing.hidden = !enabled;
+            // The routing card is the rail's only content, so hide the landmark too
+            if (rail) rail.hidden = !enabled;
             form.querySelectorAll("[data-help-text]").forEach((item) => {
                 item.hidden = !enabled;
             });

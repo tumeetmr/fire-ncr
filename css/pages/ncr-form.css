@@ -172,25 +172,13 @@
     font-size: var(--font-size-sm);
 }
 
-/* Native hidden keeps collapsed fields out of layout and keyboard navigation. */
-.field[hidden],
-.rail-card[hidden],
-.form-help-legend[hidden],
-[data-help-text][hidden] {
-    display: none !important;
-}
-
-/* With Help off, reclaim the right-rail column for the form. */
+/* With Help off, hide the right rail and let the form use the full width. */
 @media (min-width: 1024px) {
     .form-help-off .app-shell--rail {
         grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
         grid-template-areas:
             "header header"
             "nav main";
-    }
-
-    .form-help-off .app-shell__rail {
-        display: none;
     }
 }
 
