@@ -61,9 +61,17 @@
     gap: var(--space-1);
 }
 
+/* Confirming: let the actions block fill the row and wrap, so the question
+   and buttons stay inside the card instead of overflowing it. */
+.draft-row.is-confirming .draft-row__actions {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
 .draft-row__confirm {
     flex-basis: 100%;
     margin: 0;
+    overflow-wrap: anywhere;
     font-weight: var(--font-weight-semibold);
     text-align: right;
 }

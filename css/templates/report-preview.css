@@ -1,11 +1,13 @@
 .report-preview {
     display: grid;
+    min-width: 0;
     gap: var(--space-4);
 }
 
 .report-preview__toolbar {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-3);
     padding: var(--space-3);
@@ -45,6 +47,22 @@
 .report-preview__pages {
     display: grid;
     gap: var(--space-5);
+    min-width: 0;
+}
+
+/* On screen the A4 sheet shrinks to the column instead of running under the
+   rail. Printing and the full report page keep the real 210mm width. */
+@media screen {
+    .report-preview__pages > .report-preview__page {
+        min-width: 0;
+    }
+
+    .report-preview__page .report-page {
+        width: 100%;
+        max-width: 210mm;
+        min-height: 0;
+        padding: var(--space-5) var(--space-4);
+    }
 }
 
 .report-preview__page {

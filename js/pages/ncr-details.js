@@ -295,7 +295,11 @@ async function loadNcr() {
 
         // Engineering fields shown on this page: [label, value]
         const engineering = ncr.engineering;
-        renderEngineeringReport(ncr);
+        renderQualityReport(ncr);
+
+        // "Open full report" needs this NCR's id in the URL
+        const openReportLink = document.querySelector("#open-report-link");
+        if (openReportLink) openReportLink.href = `/pages/ncr-report.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
         const engineeringFields = engineering ? [
             ["Disposition", engineering.engDisposition],
             ["Disposition steps", engineering.engDispositionSteps],
