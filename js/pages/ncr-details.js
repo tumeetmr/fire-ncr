@@ -20,6 +20,9 @@ const justCreated = params.has("created");
 // The Engineering form adds engineeringSubmitted=1 after successful submission.
 const engineeringJustSubmitted = params.has("engineeringSubmitted");
 
+// The Quality form adds qualitySubmitted=<next stage> after Save to Engineering/Purchasing
+const qualitySubmittedStage = params.get("qualitySubmitted");
+
 // Get the HTML elements that we need to update
 const numberElement = document.querySelector("#ncr-number");
 const breadcrumbElement = document.querySelector("#breadcrumb-number");
@@ -308,6 +311,13 @@ async function loadNcr() {
         if (justCreated) {
             showToast(`NCR ${ncr.ncrNumber} created`, "success");
             params.delete("created");
+            history.replaceState(null, "", `?${params}`);
+        }
+
+        // Confirm that Quality has been sent on
+        if (qualitySubmittedStage) {
+            showToast(`NCR ${ncr.ncrNumber} has been sent to ${qualitySubmittedStage === "Operations" ? "Purchasing" : qualitySubmittedStage}`, "success");
+            params.delete("qualitySubmitted");
             history.replaceState(null, "", `?${params}`);
         }
 
