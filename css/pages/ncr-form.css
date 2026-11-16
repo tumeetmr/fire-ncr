@@ -114,3 +114,86 @@
     gap: var(--space-2);
     margin: 0;
 }
+
+/* N22: compact Help controls in the form header. */
+.form-help-controls {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+    margin-top: var(--space-1);
+}
+
+.form-help-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+}
+
+.form-help-toggle input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--navy);
+}
+
+.form-help-toggle:focus-within {
+    outline: 2px solid var(--focus, var(--navy));
+    outline-offset: 2px;
+}
+
+.form-help-legend {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.form-help-legend h3 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-sm);
+}
+
+.form-help-legend .rail-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-size: var(--font-size-sm);
+}
+
+/* Native hidden keeps collapsed fields out of layout and keyboard navigation. */
+.field[hidden],
+.rail-card[hidden],
+.form-help-legend[hidden],
+[data-help-text][hidden] {
+    display: none !important;
+}
+
+/* With Help off, reclaim the right-rail column for the form. */
+@media (min-width: 1024px) {
+    .form-help-off .app-shell--rail {
+        grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        grid-template-areas:
+            "header header"
+            "nav main";
+    }
+
+    .form-help-off .app-shell__rail {
+        display: none;
+    }
+}
+
+.form-help-off .app-shell__rail {
+    display: none;
+}

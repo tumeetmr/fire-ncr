@@ -375,6 +375,7 @@ const ENGINEERING_FIELDS = [
         const small = document.createElement("p");
         small.id = id;
         small.className = "hint";
+        small.dataset.helpText = "";
         small.textContent = help;
         return small;
     }
@@ -757,6 +758,44 @@ const ENGINEERING_FIELDS = [
         renderRouting(document.querySelector("#rail-routing"), ncr);
     }
     
+    function initFormHelp(form) {
+        const toggle = form.querySelector("#form-help-toggle");
+        const stateLabel = form.querySelector("[data-help-state]");
+        const legend = form.querySelector("[data-help-content]");
+        const routing = document.querySelector(".rail-card--routing");
+        if (!toggle) return;
+
+        let enabled = true;
+        try {
+            const saved = localStorage.getItem("fireNcr.formHelp");
+            if (saved === "on" || saved === "off") enabled = saved === "on";
+        } catch {
+            // Storage can be unavailable in private browsing or restricted contexts.
+        }
+
+        const apply = () => {
+            toggle.checked = enabled;
+            if (stateLabel) stateLabel.textContent = enabled ? "On" : "Off";
+            if (legend) legend.hidden = !enabled;
+            if (routing) routing.hidden = !enabled;
+            form.querySelectorAll("[data-help-text]").forEach((item) => {
+                item.hidden = !enabled;
+            });
+            document.documentElement.classList.toggle("form-help-off", !enabled);
+        };
+        toggle.addEventListener("change", () => {
+            enabled = toggle.checked;
+            apply();
+            try {
+                localStorage.setItem("fireNcr.formHelp", enabled ? "on" : "off");
+            } catch {
+                // The switch still works for this page when storage is unavailable.
+            }
+        });
+        apply();
+        return apply;
+    }
+
     function setFieldVisibility(form, fieldName, visible) {
         const field = form.querySelector(`[name="${fieldName}"]`);
 
@@ -863,6 +902,8 @@ const ENGINEERING_FIELDS = [
 
         if (!section) return;
 
+        const syncFormHelp = initFormHelp(form);
+
         section.append(...QUALITY_FIELDS.map((f) => {
             if (f.type === "choice") return buildChoicePair(f);
             if (f.type === "select") return buildSearchablePicker(f);
@@ -884,6 +925,8 @@ const ENGINEERING_FIELDS = [
             syncEngineeringConditions(form);
             engineeringSection.addEventListener("change", () => syncEngineeringConditions(form));
         }
+
+        syncFormHelp?.();
 
         // Radios cannot be readonly, so a finished stage's choice groups swallow clicks
         // (arrow keys and Space also arrive as clicks)
