@@ -7,6 +7,31 @@
     grid-column: 1 / -1;
 }
 
+@media (min-width: 768px) {
+    .field-grid [data-name="engDisposition"] {
+        grid-column: 1 / -1;
+    }
+
+    .field-grid [data-name="engDisposition"] .choice-group__options {
+        display: grid;
+        /*change the columns to 2 for the disposition choices*/
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .field-grid .field:has(textarea[name="engDispositionSteps"]) {
+        grid-column: 1 / -1;
+    }
+
+    .field-grid textarea[name="engDispositionSteps"] {
+        width: 100%;
+        max-width: none;
+    }
+
+    .field-grid [data-name="engCustomerNotify"] {
+        grid-column: 1 / -1;
+    }
+}
+
 /* Anchors the absolutely positioned list to the input. The field is raised
    while focused so the list overlays the fields below it. */
 .searchable-picker {
