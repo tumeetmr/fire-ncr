@@ -176,6 +176,69 @@ function openDraftError(message, { opener, onStartNew, onRetry, allowStartNew })
     return buildDialog({ message, opener, onStartNew, onRetry, allowStartNew });
 }
 
+// Ask "Delete draft NCR 2026-012?" in the shared modal, then delete the draft on the server.
+// For pages with no other modal open (the edit page and the dashboard). The list above keeps its
+// own in-row confirm, because only one modal can be open at a time.
+// Resolves to { cancelled: true }, { ok: true } or { ok: false, message }. A failure closes the
+// modal first, so the caller's toast is not hidden behind it. onDelete(id) is replaceable for demos.
+export function confirmDeleteDraft(ncr, { opener, onDelete = deleteNcr } = {}) {
+    const label = `NCR ${ncr.ncrNumber ?? ncr.Id}`;
+
+    return new Promise(resolve => {
+        let pending = null;
+
+        const dialog = document.createElement("dialog");
+        dialog.className = "modal";
+        dialog.setAttribute("aria-labelledby", "delete-draft-title");
+        dialog.setAttribute("aria-describedby", "delete-draft-text");
+
+        const panel = document.createElement("div");
+        panel.className = "modal__panel";
+
+        const header = document.createElement("header");
+        header.className = "modal__head";
+        const title = document.createElement("h2");
+        title.className = "modal__title";
+        title.id = "delete-draft-title";
+        title.textContent = `Delete draft ${label}?`;
+        header.append(title);
+
+        const body = document.createElement("div");
+        body.className = "modal__body";
+        const text = document.createElement("p");
+        text.id = "delete-draft-text";
+        text.textContent = "This cannot be undone. Attachments are removed too.";
+        body.append(text);
+
+        // Keep draft is the safe default: focus starts there
+        const keep = makeButton("Keep draft", "btn btn--secondary", () => {});
+        keep.setAttribute("data-modal-close", "");
+        keep.setAttribute("autofocus", "");
+        const confirm = makeButton("Delete draft", "btn btn--danger", async () => {
+            keep.disabled = true;
+            confirm.disabled = true;
+            pending = onDelete(ncr.Id).then(response =>
+                response.ok ? { ok: true } : { ok: false, message: errorText(response) });
+            await pending;
+            closeModal();
+        });
+
+        const footer = document.createElement("footer");
+        footer.className = "modal__foot";
+        footer.append(keep, confirm);
+
+        panel.append(header, body, footer);
+        dialog.append(panel);
+        // However the modal closes (Keep, Esc, the dark layer), a delete already sent still reports its answer
+        dialog.addEventListener("close", async () => {
+            dialog.remove();
+            resolve(pending ? await pending : { cancelled: true });
+        }, { once: true });
+        document.body.append(dialog);
+        openModal(dialog, { opener });
+    });
+}
+
 // user is the signed-in user (null on public pages, where there are no drafts).
 export function initDraftPrompt(user) {
     let opening = false;

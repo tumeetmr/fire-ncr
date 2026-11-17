@@ -102,6 +102,11 @@
     gap: var(--space-2);
 }
 
+/* Delete draft sits apart on the left, away from Save */
+#delete-draft-btn {
+    margin-inline-end: auto;
+}
+
 .action-bar__draft-note {
     margin: 0;
     text-align: right;

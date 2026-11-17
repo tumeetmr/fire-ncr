@@ -83,6 +83,8 @@
                                 Use Save draft to save your progress and come back to finish it later.
                             </p>
                             <div class="action-bar__buttons">
+                                <!-- Shown by ncr-form.js only to the creator while the NCR is a draft -->
+                                <button type="button" class="btn btn--danger" id="delete-draft-btn" hidden>Delete draft</button>
                                 <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
                                 <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
                                 <button type="submit" class="btn btn--primary" id="submit-btn" aria-describedby="quality-submit-reason" disabled>

@@ -63,7 +63,8 @@ export function statusChips(ncr, myStage) {
     return chips;
 }
 
-export function buildNcrRow(ncr, { myStage } = {}) {
+// onDeleteDraft(ncr, button), when given, adds a Delete button to a draft's row
+export function buildNcrRow(ncr, { myStage, onDeleteDraft } = {}) {
     const row = document.createElement("tr");
     // A draft opens on the edit page, where Quality carries on filling it in
     const detailsUrl = `/pages/${ncr.ncrIsDraft ? "ncr-edit" : "ncr-details"}.html?id=${ncr.Id}`;
@@ -112,6 +113,14 @@ export function buildNcrRow(ncr, { myStage } = {}) {
     open.append(ncr.ncrIsDraft ? "Continue " : "Open ", el("span", null, "→"), el("span", "sr-only", ` NCR ${ncr.ncrNumber}`));
     open.children[0].setAttribute("aria-hidden", "true");
     actions.append(open);
+    // Only the signed-in user's own drafts are in the list (GET /api/ncrs?draft=mine). A submitted or Closed NCR never gets the button.
+    if (ncr.ncrIsDraft && onDeleteDraft) {
+        const remove = el("button", "btn btn--danger btn--sm", "Delete");
+        remove.type = "button";
+        remove.setAttribute("aria-label", `Delete draft NCR ${ncr.ncrNumber ?? ncr.Id}`);
+        remove.addEventListener("click", () => onDeleteDraft(ncr, remove));
+        actions.append(remove);
+    }
     row.append(cell("", actions));
 
     return row;
