@@ -5,7 +5,7 @@
    Fires "tabchange" on the block with event.detail.tab (the new tab). */
 
 function initTabsBlock(block) {
-    const tabs = [...block.querySelectorAll('[role="tab"]')];
+    const tabs = [...block.querySelectorAll(':scope > .tabs__list > [role="tab"]')];
 
     function select(tab, { focus = false } = {}) {
         for (const other of tabs) {

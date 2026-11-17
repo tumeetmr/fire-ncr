@@ -47,78 +47,96 @@
 
             <div class="ncr-shell__form">
                 <form id="ncr-form" novalidate>
-
-                    <!-- QUALITY SECTION -->
-                    <div class="stage-card" data-state="current" aria-labelledby="stage-card-title">
-                        <header class="stage-card__header">
-                            <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
-                            <h2 class="stage-card__title" id="stage-card-title">Quality Representative</h2>
-                            <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
-                            <span class="chip chip--blue" data-stage-status>Current</span>
-                            <div class="form-help-controls" data-help-controls>
-                                <label class="form-help-toggle" for="form-help-toggle">
-                                    <input type="checkbox" id="form-help-toggle" role="switch" checked>
-                                    <span>Help: <strong data-help-state>On</strong></span>
-                                </label>
-                                <section class="form-help-legend" data-help-content></section>
-                            </div>
-                        </header>
-                        <div class="stage-card__body" data-section="quality">
-                            <p class="helper-text" data-help-text>
-                                Fields marked * are required when submitting. You can save a draft at any time, even if some required fields are incomplete.
-                            </p>
-                            <div class="field-grid"></div>
+                    <div class="tabs" data-tabs>
+                        <div class="tabs__list" role="tablist" aria-label="NCR workflow sections">
+                            <button type="button" class="tabs__tab" role="tab"
+                                    id="tab-quality" aria-controls="panel-quality"
+                                    aria-selected="true">
+                                Quality
+                                <span class="tabs__status" data-tab-status="quality">Current</span>
+                            </button>
+                            <button type="button" class="tabs__tab" role="tab"
+                                    id="tab-engineering" aria-controls="panel-engineering"
+                                    aria-selected="false" tabindex="-1">
+                                Engineering
+                                <span class="tabs__status" data-tab-status="engineering">Locked</span>
+                            </button>
                         </div>
-                        <div class="stage-card__footer action-bar action-bar--stacked">
-                            <p id="last-saved" class="save-status action-bar__note" hidden></p>
-                            <label for="quality-submit-unlock" id="quality-submit-unlock-label" class="action-bar__confirmation">
-                                <input type="checkbox" id="quality-submit-unlock" autocomplete="off">
-                                I have checked this section and I am ready to send it on.
-                            </label>
-                            <p id="quality-submit-reason" class="helper-text action-bar__reason">
-                                <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>
-                                <span>Locked. Tick the box to send this to Engineering</span>
-                            </p>
-                            <p id="quality-draft-note" class="helper-text action-bar__draft-note">
-                                Use Save draft to save your progress and come back to finish it later.
-                            </p>
-                            <div class="action-bar__buttons">
-                                <!-- Shown by ncr-form.js only to the creator while the NCR is a draft -->
-                                <button type="button" class="btn btn--danger" id="delete-draft-btn" hidden>Delete draft</button>
-                                <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
-                                <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
-                                <button type="submit" class="btn btn--primary" id="submit-btn" aria-describedby="quality-submit-reason" disabled>
-                                    Save to Engineering
-                                </button>
+                        <!-- QUALITY SECTION -->
+                        <div class="tabs__panel" role="tabpanel"
+                             id="panel-quality" aria-labelledby="tab-quality" tabindex="0">
+                            <div class="stage-card" data-state="current" aria-labelledby="stage-card-title">
+                                <header class="stage-card__header">
+                                    <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
+                                    <h2 class="stage-card__title" id="stage-card-title">Quality Representative</h2>
+                                    <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
+                                    <span class="chip chip--blue" data-stage-status>Current</span>
+                                    <div class="form-help-controls" data-help-controls>
+                                        <label class="form-help-toggle" for="form-help-toggle">
+                                            <input type="checkbox" id="form-help-toggle" role="switch" checked>
+                                            <span>Help: <strong data-help-state>On</strong></span>
+                                        </label>
+                                        <section class="form-help-legend" data-help-content></section>
+                                    </div>
+                                </header>
+                                <div class="stage-card__body" data-section="quality">
+                                    <p class="helper-text" data-help-text>
+                                        Fields marked * are required when submitting. You can save a draft at any time, even if some required fields are incomplete.
+                                    </p>
+                                    <div class="field-grid"></div>
+                                </div>
+                                <div class="stage-card__footer action-bar action-bar--stacked">
+                                    <p id="last-saved" class="save-status action-bar__note" hidden></p>
+                                    <label for="quality-submit-unlock" id="quality-submit-unlock-label" class="action-bar__confirmation">
+                                        <input type="checkbox" id="quality-submit-unlock" autocomplete="off">
+                                        I have checked this section and I am ready to send it on.
+                                    </label>
+                                    <p id="quality-submit-reason" class="helper-text action-bar__reason">
+                                        <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>
+                                        <span>Locked. Tick the box to send this to Engineering</span>
+                                    </p>
+                                    <p id="quality-draft-note" class="helper-text action-bar__draft-note">
+                                        Use Save draft to save your progress and come back to finish it later.
+                                    </p>
+                                    <div class="action-bar__buttons">
+                                        <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
+                                        <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
+                                        <button type="submit" class="btn btn--primary" id="submit-btn" aria-describedby="quality-submit-reason" disabled>
+                                            Save to Engineering
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
+                            <!-- END QUALITY SECTION -->
+                        </div>
+                        <!-- ENGINEERING SECTION -->
+                        <div class="tabs__panel" role="tabpanel"
+                             id="panel-engineering" aria-labelledby="tab-engineering" tabindex="0" hidden>
+                            <div class="stage-card" data-state="locked" aria-labelledby="engineering-card-title">
+                                <header class="stage-card__header">
+                                    <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
+                                    <h2 class="stage-card__title" id="engineering-card-title">Engineering</h2>
+                                    <span class="stage-card__form-id mono">Engineering</span>
+                                    <span class="chip chip--grey" data-stage-status>Locked</span>
+
+                                    <!-- Displays the Engineering draft save status separately from the workflow status. -->
+                                    <p class="stage-card__status save-status" aria-live="polite"></p>
+                                </header>
+
+                                <div class="stage-card__body" data-section="engineering">
+                                    <p class="helper-text" data-help-text>Fields marked * are required.</p>
+                                    <div class="field-grid field-grid--wide"></div>
+                                </div>
+
+                                <div class="stage-card__footer action-bar">
+                                    <a class="btn btn--secondary" href="/pages/dashboard.html" id="engineering-cancel-link">Cancel</a>
+                                    <button type="button" class="btn btn--secondary" id="engineering-save-draft-btn" data-roles="Engineering,Administrator">Save draft</button>
+                                    <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Submit to Operations</button>
+                                </div>
+                            </div>
+                            <!-- END ENGINEERING SECTION -->
                         </div>
                     </div>
-                    <!-- END QUALITY SECTION -->
-                    <!-- ENGINEERING SECTION -->
-                    <div class="stage-card" data-state="locked" aria-labelledby="engineering-card-title">
-                        <header class="stage-card__header">
-                            <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
-                            <h2 class="stage-card__title" id="engineering-card-title">Engineering</h2>
-                            <span class="stage-card__form-id mono">Engineering</span>
-                            <span class="chip chip--grey" data-stage-status>Locked</span>
-
-                            <!-- Displays the Engineering draft save status separately from the workflow status. -->
-                            <p class="stage-card__status save-status" aria-live="polite"></p>
-                        </header>
-
-                        <div class="stage-card__body" data-section="engineering">
-                            <p class="helper-text" data-help-text>Fields marked * are required.</p>
-                            <div class="field-grid field-grid--wide"></div>
-                        </div>
-
-                        <div class="stage-card__footer action-bar">
-                            <a class="btn btn--secondary" href="/pages/dashboard.html" id="engineering-cancel-link">Cancel</a>
-                            <button type="button" class="btn btn--secondary" id="engineering-save-draft-btn" data-roles="Engineering,Administrator">Save draft</button>
-                            <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Submit to Operations</button>
-                        </div>
-                    </div>
-                    <!-- END ENGINEERING SECTION -->
-
                 </form>
             </div>
         </div>

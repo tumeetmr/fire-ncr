@@ -21,8 +21,12 @@
    Tab again moves into the panel. */
 .tabs__list {
     display: flex;
+    width: 100%;
+    box-sizing: border-box;
     gap: var(--space-1);
     overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--surface);
     border-bottom: var(--border-width) solid var(--line-strong);
 }
 
@@ -31,8 +35,9 @@
     flex: none;
     min-height: var(--touch-target);
     padding: var(--space-2) var(--space-3);
-    border: 0;
-    background: transparent;
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--surface);
     color: var(--muted);
     font: inherit;
     font-size: var(--font-size-base);
@@ -40,6 +45,9 @@
     white-space: nowrap;
     cursor: pointer;
 }
+    .tabs__tab:focus:not(:focus-visible) {
+        outline: none;
+    }
 
     /* The underline sits on the list's own border line */
     .tabs__tab::after {
@@ -54,11 +62,15 @@
 
     .tabs__tab:hover {
         color: var(--navy);
+        background: var(--blue-100);
+        border-color: var(--blue-strong);
     }
 
     .tabs__tab[aria-selected="true"] {
         color: var(--navy);
         font-weight: var(--font-weight-bold);
+        border-color: var(--blue-strong);
+        background: var(--surface);
     }
 
         .tabs__tab[aria-selected="true"]::after {
@@ -120,4 +132,15 @@
     .tabs--mobile-bar .tabs__panel {
         padding-bottom: calc(var(--touch-target) + var(--space-3));
     }
+}
+
+.tabs__status {
+    display: inline-block;
+    margin-left: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
 }
