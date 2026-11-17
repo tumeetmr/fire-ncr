@@ -1,6 +1,6 @@
 import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
 import { stageState } from "../components/ncr-stages.js";
-import { setStageCardState } from "../components/stage-card.js";
+import { setStageCardState, setStageCardOpen, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { showToast, showToastNextPage, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
@@ -13,7 +13,6 @@ import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js
 import { showRecentActivity } from "../components/rail-activity.js";
 import { setupAutosave, readDraft, clearDraft } from "../components/draft-autosave.js";
 import { isDraftRestore } from "../utils/paths.js";
-import { initTabs } from "../components/tabs.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
@@ -23,6 +22,12 @@ const breadcrumbElement = document.querySelector("#breadcrumb-number");
    each field problem is a link that moves focus to its field, and anything
    else (_form, network, server) is plain text. role="alert" makes a screen
    reader read it out; focus moves here so it is also the next Tab stop. */
+// Every stage card on the page. On the create page the form is itself the card.
+function stageCardsOf(form) {
+    if (!form) return [];
+    return form.matches(".stage-card") ? [form] : [...form.querySelectorAll(".stage-card")];
+}
+
 function showSummary(fieldProblems, general) {
     let errorElement = document.getElementById("form-error");
 
@@ -73,6 +78,9 @@ function showSummary(fieldProblems, general) {
 
     errorElement.replaceChildren(notice);
     errorElement.hidden = false;
+    // The summary sits in the first card's body, so that card must be open to show it
+    const summaryCard = errorElement.closest(".stage-card");
+    if (summaryCard) setStageCardOpen(summaryCard, true);
     errorElement.focus();
 }
 
@@ -139,6 +147,11 @@ function showErrors(form, errors) {
         if (focusTarget) fieldProblems.push({ message, target: focusTarget });
         else general.push(message);
     }
+
+    // A collapsed section hides its errors: open it before focus moves to the summary
+    stageCardsOf(form).forEach((card) => {
+        if (card.querySelector(".has-error")) setStageCardOpen(card, true);
+    });
 
     if (fieldProblems.length || general.length) showSummary(fieldProblems, general);
 }
@@ -915,12 +928,12 @@ const ENGINEERING_FIELDS = [
             el.removeAttribute("aria-required");
             setLabelState(el, "readonly");
         });
-        card.querySelectorAll("button").forEach((el) => { el.disabled = true; });
+        card.querySelectorAll("button:not(.stage-card__toggle)").forEach((el) => { el.disabled = true; });
     }
 
     // A locked or skipped stage is not for this person yet: nothing is usable
     function setCardDisabled(card) {
-        card.querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = true; });
+        card.querySelectorAll("input, textarea, button:not(.stage-card__toggle)").forEach((el) => { el.disabled = true; });
     }
 
     // A disabled button must not look merely faded: add a lock icon (so it does not
@@ -940,7 +953,10 @@ const ENGINEERING_FIELDS = [
     
     async function init() {
         const form = document.getElementById("ncr-form");
-        initTabs();
+        const stageCards = stageCardsOf(form);
+        stageCards.forEach(initStageCardToggle);
+        initJumpLinks(document.querySelector(".jump-row"));
+        initCollapseAll(document.querySelector("[data-collapse-all]"), stageCards);
         const section = form?.querySelector('[data-section="quality"] .field-grid');
         const engineeringSection = form?.querySelector('[data-section="engineering"] .field-grid');
         const qualityCard = form?.querySelector('[data-section="quality"]')?.closest(".stage-card");
@@ -957,7 +973,7 @@ const ENGINEERING_FIELDS = [
             if (workflowState === "current") return;
 
             // A card that is not current has no live buttons and no live Cancel link
-            card.querySelectorAll("button").forEach((button) => markButtonUnavailable(button, unavailableReason));
+            card.querySelectorAll("button:not(.stage-card__toggle)").forEach((button) => markButtonUnavailable(button, unavailableReason));
             card.querySelectorAll("a.btn").forEach((link) => { link.hidden = true; });
         }
 
@@ -1101,21 +1117,18 @@ const ENGINEERING_FIELDS = [
             updateStageCard(qualityCard, stageState(ncr, 0), "Quality is finished");
             updateStageCard(engineeringCard, stageState(ncr, 1),
                 stageState(ncr, 1) === "done" ? "Engineering is finished" : "Quality must be submitted first");
-            if (stageState(ncr, 1) === "current") {
-                document.getElementById("tab-engineering")?.click();
-            }
-            const qualityTabStatus = document.querySelector('[data-tab-status="quality"]');
-            const engineeringTabStatus = document.querySelector('[data-tab-status="engineering"]');
+            const qualityJumpStatus = document.querySelector('[data-jump-status="quality"]');
+            const engineeringJumpStatus = document.querySelector('[data-jump-status="engineering"]');
 
-            function getTabStatus(state) {
+            function getJumpStatus(state) {
                 if (state === "done") return "Done";
                 if (state === "current") return "Current";
                 if (state === "skipped") return "Skipped";
                 return "Locked";
             }
 
-            qualityTabStatus.textContent = getTabStatus(stageState(ncr, 0));
-            engineeringTabStatus.textContent = getTabStatus(stageState(ncr, 1));
+            if (qualityJumpStatus) qualityJumpStatus.textContent = getJumpStatus(stageState(ncr, 0));
+            if (engineeringJumpStatus) engineeringJumpStatus.textContent = getJumpStatus(stageState(ncr, 1));
             // Keep Quality buttons visible but disabled once Quality is finished
             const qualitySaveDraftButton = document.getElementById("save-draft-btn");
             qualitySaveDraftButton.disabled = qualityLocked;
