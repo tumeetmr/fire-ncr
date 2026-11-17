@@ -66,6 +66,12 @@ _As a Quality Inspector, I want to raise a new NCR, but finding the blank form o
     - When someone tries to set its status to anything other than Active or Closed
     - Then the change should be refused
     - And the NCR should keep its current status
+- **Scenario: Inspector deletes their own draft**
+    - Given the Quality Inspector has saved a draft NCR
+    - When they choose Delete draft on the edit page or in the dashboard, and confirm
+    - Then the draft and its attachments should be removed
+    - And they should be on the dashboard with a message that the draft was deleted
+    - And the draft should no longer be in their drafts
 
 
 **JTBD 3: Finding an old NCR**  

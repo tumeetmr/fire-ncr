@@ -37,13 +37,16 @@ export function showToastNextPage(message) {
 }
 
 // Show the message kept by showToastNextPage, once. Call when a page starts.
+// Returns true when a message was shown (a page can then move focus to its heading).
 export function showPendingToast() {
     try {
         const message = sessionStorage.getItem("pending-toast");
-        if (!message) return;
+        if (!message) return false;
         sessionStorage.removeItem("pending-toast");
         showToast(message, "success");
+        return true;
     } catch { /* storage blocked: no message */ }
+    return false;
 }
 
 export function showToast(message, type) {
