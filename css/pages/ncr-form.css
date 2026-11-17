@@ -7,28 +7,25 @@
     grid-column: 1 / -1;
 }
 
+/* Engineering card only (.field-grid--wide), so Quality is not affected.
+   Choice groups and textareas take the full row. */
+.field-grid--wide > .choice-group,
+.field-grid--wide > .field:has(textarea) {
+    grid-column: 1 / -1;
+}
+
+.field-grid--wide textarea {
+    width: 100%;
+    max-width: none;
+    min-height: 12rem; /* about 8 rows */
+    resize: vertical;
+}
+
+/* Four choice cards on one line on tablet and up; they wrap below that */
 @media (min-width: 768px) {
-    .field-grid [data-name="engDisposition"] {
-        grid-column: 1 / -1;
-    }
-
-    .field-grid [data-name="engDisposition"] .choice-group__options {
+    .field-grid--wide > [data-name="engDisposition"] .choice-group__options {
         display: grid;
-        /*change the columns to 2 for the disposition choices*/
         grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .field-grid .field:has(textarea[name="engDispositionSteps"]) {
-        grid-column: 1 / -1;
-    }
-
-    .field-grid textarea[name="engDispositionSteps"] {
-        width: 100%;
-        max-width: none;
-    }
-
-    .field-grid [data-name="engCustomerNotify"] {
-        grid-column: 1 / -1;
     }
 }
 
