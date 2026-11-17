@@ -3,7 +3,10 @@ import { stageState } from "../components/ncr-stages.js";
 import { setStageCardState } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
-import { showToast, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
+import { showToast, showToastNextPage, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
+import { confirmDeleteDraft } from "../components/draft-prompt.js";
+import { getCurrentUser } from "../services/auth-service.js";
+import { HOME_PATH } from "../services/access.js";
 import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group.js";
 import { renderStepper, renderRouting } from "../components/ncr-stages.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
@@ -282,6 +285,36 @@ async function loadNcr(id) {
         showError("An unexpected error occurred while loading the NCR.");
     }
     return null;
+}
+
+/* Delete draft (K26). The button is in the Quality footer, hidden by default. It shows only to the
+   person who created the NCR, and only while it is still a draft, so a submitted or Closed NCR never
+   gets it. The server checks both again; this just keeps the button off where it cannot work. */
+async function setupDeleteDraft(ncr) {
+    const button = document.getElementById("delete-draft-btn");
+    if (!button || !ncr.ncrIsDraft) return;
+
+    const user = await getCurrentUser();
+    if (!user || user.Id !== ncr.ncrCreatedByUserId) return;
+    button.hidden = false;
+
+    button.addEventListener("click", async () => {
+        const result = await confirmDeleteDraft(ncr, { opener: button });
+        // Keep draft: the modal already put focus back on this button
+        if (result.cancelled) return;
+        // The server said no: show why and stay on the page
+        if (!result.ok) {
+            showToast(result.message, "error");
+            return;
+        }
+
+        // Stop a pending autosave and drop the local copies so nothing is offered back later
+        autosave?.clear();
+        clearDraft(`${id}:engineering`);
+        // The page is about to change, so the dashboard shows the toast (and moves focus to its heading)
+        showToastNextPage(`Draft ${ncr.ncrNumber ?? ncr.Id} deleted`);
+        window.location.replace(HOME_PATH);
+    });
 }
 
 const YES_NO = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
@@ -1096,6 +1129,7 @@ const ENGINEERING_FIELDS = [
 
             renderHeaderChips(ncr);
             renderHeaderMeta(ncr);
+            setupDeleteDraft(ncr);
             showProgress(ncr);
             showRecentActivity(Array.isArray(ncr.history) ? ncr.history : []);
             document.querySelector("#cancel-link").href = `/pages/ncr-details.html?id=${encodeURIComponent(id)}`;

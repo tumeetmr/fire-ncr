@@ -5,6 +5,9 @@ import { initSearch } from "../components/search.js";
 import { getCurrentUser } from "../services/auth-service.js";
 import { createTableControls } from "../components/table-controls.js";
 import { buildNcrRow, stageInfo, DISPLAY_STATUSES } from "../components/ncr-log-row.js";
+import { confirmDeleteDraft } from "../components/draft-prompt.js";
+import { DRAFTS_CHANGED } from "../components/draft-autosave.js";
+import { showToast, showPendingToast } from "../components/notifications.js";
 
 // No sign-in yet (Prototype 1 is the Quality Rep only), the same placeholder
 // person as the app header. "My queue" is the active NCRs waiting on their stage.
@@ -57,6 +60,36 @@ function messageButton(text, onClick) {
     return button;
 }
 
+// Every NCR the log loaded (drafts included), so a delete can redraw without asking the server again
+let allRows = [];
+
+// Put focus on the page heading, so a keyboard or screen reader user is not left on a row that is gone
+function focusHeading() {
+    const heading = document.querySelector("#main h1");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+}
+
+// Delete one of the user's drafts from the log, with the same confirm as the edit page
+async function deleteDraftFromLog(ncr, opener) {
+    const result = await confirmDeleteDraft(ncr, { opener });
+    // Keep draft: the modal already put focus back on the Delete button
+    if (result.cancelled) return;
+    if (!result.ok) {
+        showToast(result.message, "error");
+        return;
+    }
+
+    allRows = allRows.filter(row => row.Id !== ncr.Id);
+    updateCounts(allRows);
+    table.setRows(allRows);
+    // Tell the navigation how many drafts are left
+    document.dispatchEvent(new CustomEvent(DRAFTS_CHANGED, { detail: { count: allRows.filter(QUEUES.drafts).length } }));
+    showToast(`Draft ${ncr.ncrNumber ?? ncr.Id} deleted`, "success");
+    focusHeading();
+}
+
 const table = createTableControls({
     table: document.querySelector("#log-table"),
     pager: document.querySelector("#pager"),
@@ -81,7 +114,7 @@ const table = createTableControls({
         }
         return true;
     },
-    renderRow: ncr => buildNcrRow(ncr, { myStage: MY_STAGE }),
+    renderRow: ncr => buildNcrRow(ncr, { myStage: MY_STAGE, onDeleteDraft: deleteDraftFromLog }),
     states: {
         loading: () => ["Loading NCRs…"],
         empty: () => {
@@ -237,6 +270,7 @@ async function loadLog() {
     }
 
     const rows = [...log.data, ...drafts.data];
+    allRows = rows;
     const res = { data: rows };
 
     updateCounts(rows);
@@ -335,4 +369,6 @@ async function initializeLog() {
 }
 
 // Start the page
+// Arriving after a draft was deleted on the edit page: the toast shows, and focus goes to the heading
+if (showPendingToast()) focusHeading();
 initializeLog();
