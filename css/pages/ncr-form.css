@@ -2,6 +2,25 @@
    form card and action bar components; this file only has what is specific to
    the form fields. */
 
+/* Jump to row above the stage cards. Wraps on a narrow screen so no button is
+   hidden; the buttons are .btn, so each is at least 44px high. */
+.jump-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.jump-row__label {
+    font-weight: var(--font-weight-semibold);
+}
+
+.jump-row__status {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-regular, 400);
+}
+
 /* Description of Defect takes the full row */
 .field-grid .form-field:has(textarea) {
     grid-column: 1 / -1;

@@ -9,6 +9,40 @@ const STATES = {
     skipped: { label: "Skipped", chip: "chip--grey" }
 };
 
+/* Collapse. The header's .stage-card__toggle button sets aria-expanded and
+   hides the elements named in its aria-controls (the body and the footer).
+   The state lives in the DOM, so it is kept for this page visit only. */
+export function setStageCardOpen(card, open) {
+    const toggle = card.querySelector(".stage-card__toggle");
+    if (!toggle) return;
+    toggle.setAttribute("aria-expanded", String(open));
+    for (const id of toggle.getAttribute("aria-controls").split(" ")) {
+        const part = document.getElementById(id);
+        if (part) part.hidden = !open;
+    }
+}
+
+export function initStageCardToggle(card) {
+    const toggle = card.querySelector(".stage-card__toggle");
+    toggle?.addEventListener("click", () => {
+        setStageCardOpen(card, toggle.getAttribute("aria-expanded") !== "true");
+    });
+}
+
+/* Jump to row: each link is a real <a href="#card-id">, so it still works
+   without JavaScript. With it, the section is opened first and focus lands on
+   its heading (tabindex="-1"). */
+export function initJumpLinks(nav) {
+    nav?.addEventListener("click", (event) => {
+        const link = event.target.closest('a[href^="#"]');
+        const card = link && document.querySelector(link.getAttribute("href"));
+        if (!card) return;
+        event.preventDefault();
+        setStageCardOpen(card, true);
+        card.querySelector(".stage-card__title")?.focus();
+    });
+}
+
 export function setStageCardState(card, state) {
     const config = STATES[state];
     if (!config) throw new Error(`Unknown stage card state: ${state}`);

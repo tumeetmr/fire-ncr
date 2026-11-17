@@ -35,13 +35,27 @@
     border-bottom: var(--border-width) solid var(--line);
 }
 
-/* Clickable stage header toggle */
+/* Clickable stage header toggle. It sits inside the <h2 class="stage-card__title">,
+   so the heading stays a heading. Collapsed sections hide the body and footer
+   (the hidden attribute alone loses to .action-bar's display:flex). */
+.stage-card__body[hidden],
+.stage-card__footer[hidden] {
+    display: none;
+}
+
+/* The heading takes focus from the Jump to row; keep it clear of the sticky header */
+.stage-card__title {
+    scroll-margin-top: calc(var(--topbar-height) + var(--space-3));
+}
+
 .stage-card__toggle {
     display: flex;
     flex: 1;
     align-items: center;
     gap: var(--space-2);
+    width: 100%;
     min-width: 0;
+    min-height: var(--touch-target);
     padding: 0;
     border: 0;
     background: transparent;
@@ -51,7 +65,7 @@
     cursor: pointer;
 }
 
-    .stage-card__toggle:hover .stage-card__title {
+    .stage-card__toggle:hover {
         color: var(--navy);
     }
 

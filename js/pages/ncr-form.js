@@ -1,6 +1,6 @@
 import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
 import { stageState } from "../components/ncr-stages.js";
-import { setStageCardState } from "../components/stage-card.js";
+import { setStageCardState, setStageCardOpen, initStageCardToggle, initJumpLinks } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { showToast, showToastNextPage, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
@@ -13,7 +13,6 @@ import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js
 import { showRecentActivity } from "../components/rail-activity.js";
 import { setupAutosave, readDraft, clearDraft } from "../components/draft-autosave.js";
 import { isDraftRestore } from "../utils/paths.js";
-import { initTabs } from "../components/tabs.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
@@ -73,6 +72,9 @@ function showSummary(fieldProblems, general) {
 
     errorElement.replaceChildren(notice);
     errorElement.hidden = false;
+    // The summary sits in the first card's body, so that card must be open to show it
+    const summaryCard = errorElement.closest(".stage-card");
+    if (summaryCard) setStageCardOpen(summaryCard, true);
     errorElement.focus();
 }
 
@@ -139,6 +141,11 @@ function showErrors(form, errors) {
         if (focusTarget) fieldProblems.push({ message, target: focusTarget });
         else general.push(message);
     }
+
+    // A collapsed section hides its errors: open it before focus moves to the summary
+    form.querySelectorAll(".stage-card").forEach((card) => {
+        if (card.querySelector(".has-error")) setStageCardOpen(card, true);
+    });
 
     if (fieldProblems.length || general.length) showSummary(fieldProblems, general);
 }
@@ -915,12 +922,12 @@ const ENGINEERING_FIELDS = [
             el.removeAttribute("aria-required");
             setLabelState(el, "readonly");
         });
-        card.querySelectorAll("button").forEach((el) => { el.disabled = true; });
+        card.querySelectorAll("button:not(.stage-card__toggle)").forEach((el) => { el.disabled = true; });
     }
 
     // A locked or skipped stage is not for this person yet: nothing is usable
     function setCardDisabled(card) {
-        card.querySelectorAll("input, textarea, button").forEach((el) => { el.disabled = true; });
+        card.querySelectorAll("input, textarea, button:not(.stage-card__toggle)").forEach((el) => { el.disabled = true; });
     }
 
     // A disabled button must not look merely faded: add a lock icon (so it does not
@@ -940,7 +947,8 @@ const ENGINEERING_FIELDS = [
     
     async function init() {
         const form = document.getElementById("ncr-form");
-        initTabs();
+        form?.querySelectorAll(".stage-card").forEach(initStageCardToggle);
+        initJumpLinks(document.querySelector(".jump-row"));
         const section = form?.querySelector('[data-section="quality"] .field-grid');
         const engineeringSection = form?.querySelector('[data-section="engineering"] .field-grid');
         const qualityCard = form?.querySelector('[data-section="quality"]')?.closest(".stage-card");
@@ -957,7 +965,7 @@ const ENGINEERING_FIELDS = [
             if (workflowState === "current") return;
 
             // A card that is not current has no live buttons and no live Cancel link
-            card.querySelectorAll("button").forEach((button) => markButtonUnavailable(button, unavailableReason));
+            card.querySelectorAll("button:not(.stage-card__toggle)").forEach((button) => markButtonUnavailable(button, unavailableReason));
             card.querySelectorAll("a.btn").forEach((link) => { link.hidden = true; });
         }
 
@@ -1101,9 +1109,6 @@ const ENGINEERING_FIELDS = [
             updateStageCard(qualityCard, stageState(ncr, 0), "Quality is finished");
             updateStageCard(engineeringCard, stageState(ncr, 1),
                 stageState(ncr, 1) === "done" ? "Engineering is finished" : "Quality must be submitted first");
-            if (stageState(ncr, 1) === "current") {
-                document.getElementById("tab-engineering")?.click();
-            }
             const qualityTabStatus = document.querySelector('[data-tab-status="quality"]');
             const engineeringTabStatus = document.querySelector('[data-tab-status="engineering"]');
 
