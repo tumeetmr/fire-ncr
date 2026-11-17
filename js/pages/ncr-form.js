@@ -324,6 +324,7 @@ const ENGINEERING_FIELDS = [
         name: "engDispositionSteps",
         label: "Disposition Steps",
         type: "textarea",
+        rows: 8,
         required: false,
         placeholder: "Describe the steps required for the disposition."
     },
@@ -448,7 +449,7 @@ const ENGINEERING_FIELDS = [
         return star;
     }
 
-    function buildField({ name, label, type = "text", required = false, readonly = false, placeholder = "", help = "" }) {
+    function buildField({ name, label, type = "text", required = false, readonly = false, placeholder = "", help = "", rows = 4 }) {
         const wrap = document.createElement("div");
         wrap.className = `field ${stateClass(required, readonly)}`;
 
@@ -456,7 +457,7 @@ const ENGINEERING_FIELDS = [
         if (type === "textarea") {
             input = document.createElement("textarea");
             input.className = "textarea";
-            input.rows = 4;
+            input.rows = rows;
         } else {
             input = document.createElement("input");
             input.className = "input";
