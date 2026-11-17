@@ -10,6 +10,7 @@ import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js
 import { showRecentActivity } from "../components/rail-activity.js";
 import { setupAutosave, readDraft, clearDraft } from "../components/draft-autosave.js";
 import { isDraftRestore } from "../utils/paths.js";
+import { initTabs } from "../components/tabs.js";
 
 const id = new URLSearchParams(window.location.search).get("id");
 const isEdit = Boolean(id);
@@ -906,6 +907,7 @@ const ENGINEERING_FIELDS = [
     
     async function init() {
         const form = document.getElementById("ncr-form");
+        initTabs();
         const section = form?.querySelector('[data-section="quality"] .field-grid');
         const engineeringSection = form?.querySelector('[data-section="engineering"] .field-grid');
         const qualityCard = form?.querySelector('[data-section="quality"]')?.closest(".stage-card");
@@ -1066,7 +1068,21 @@ const ENGINEERING_FIELDS = [
             updateStageCard(qualityCard, stageState(ncr, 0), "Quality is finished");
             updateStageCard(engineeringCard, stageState(ncr, 1),
                 stageState(ncr, 1) === "done" ? "Engineering is finished" : "Quality must be submitted first");
+            if (stageState(ncr, 1) === "current") {
+                document.getElementById("tab-engineering")?.click();
+            }
+            const qualityTabStatus = document.querySelector('[data-tab-status="quality"]');
+            const engineeringTabStatus = document.querySelector('[data-tab-status="engineering"]');
 
+            function getTabStatus(state) {
+                if (state === "done") return "Done";
+                if (state === "current") return "Current";
+                if (state === "skipped") return "Skipped";
+                return "Locked";
+            }
+
+            qualityTabStatus.textContent = getTabStatus(stageState(ncr, 0));
+            engineeringTabStatus.textContent = getTabStatus(stageState(ncr, 1));
             // Keep Quality buttons visible but disabled once Quality is finished
             const qualitySaveDraftButton = document.getElementById("save-draft-btn");
             qualitySaveDraftButton.disabled = qualityLocked;

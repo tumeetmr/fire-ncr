@@ -34,14 +34,11 @@ const loadingElement = document.querySelector("#loading-message");
 const errorElement = document.querySelector("#error-message");
 const qualityElement = document.querySelector("#quality-data");
 const engineeringElement = document.querySelector("#engineering-data");
-const engineeringCard = document.querySelector("#engineering-stage-card");
 const engineeringStatusElement = document.querySelector("#engineering-status");
 const engineeringActions = document.querySelector("#engineering-actions");
 const engineeringEditLink = document.querySelector("#engineering-edit-link");
-const qualityToggle = document.querySelector("#quality-card-toggle");
-const qualityBody = document.querySelector("#quality-card-body");
-const engineeringToggle = document.querySelector("#engineering-card-toggle");
-const engineeringBody = document.querySelector("#engineering-card-body");
+const qualityTabStatus = document.querySelector('[data-tab-status="quality"]');
+const engineeringTabStatus = document.querySelector('[data-tab-status="engineering"]');
 const editLink = document.querySelector("#edit-link");
 const closeNcrButton = document.querySelector("#close-ncr-btn");
 const closeReplaceNcrButton = document.querySelector("#close-replace-ncr-btn");
@@ -74,6 +71,13 @@ function yesNo(value) {
     return Number(value) === 1 ? "Yes" : "No";
 }
 
+// Get the status text displayed on each tab
+function getTabStatus(state) {
+    if (state === "done") return "Done";
+    if (state === "current") return "Current";
+    if (state === "skipped") return "Skipped";
+    return "Locked";
+}
 // Display an error message and hide the loading message
 function showError(message) {
     loadingElement.hidden = true;
@@ -275,8 +279,17 @@ async function loadNcr() {
         renderRouting(document.querySelector("#rail-routing"), ncr);
         showRecentActivity(historyItems);
 
-        // Quality is the only stage with fields so far; its card follows the NCR
-        setStageCardState(stageCard, stageState(ncr, 0) === "done" ? "done" : "current");
+        // Update the status displayed on each workflow tab
+        const qualityState = stageState(ncr, 0);
+        const engineeringState = stageState(ncr, 1);
+        qualityTabStatus.textContent = getTabStatus(qualityState);
+        engineeringTabStatus.textContent = getTabStatus(engineeringState);
+        // Open Engineering automatically when it is the current stage
+        if (engineeringState === "current") {
+            document.getElementById("tab-engineering")?.click();
+        }
+        // Update the Quality card status
+        setStageCardState(stageCard, qualityState === "done" ? "done" : "current");
 
         // Display the NCR's quality information
         addField(qualityElement, "NCR number", ncr.ncrNumber);
@@ -315,7 +328,6 @@ async function loadNcr() {
             ["Engineer", engineering.engineerUser && formatUserName(engineering.engineerUser)],
             ["Engineering date", engineering.engDate && formatDate(engineering.engDate)]
         ] : [];
-        const hasEngineeringInformation = engineeringFields.some(([, value]) => value !== null && value !== undefined && value !== "");
 
         // Engineering status: Not Required, Not Started, Draft (still at Engineering) or Complete
         let engineeringStatus;
@@ -327,18 +339,6 @@ async function loadNcr() {
 
         engineeringStatusElement.textContent = engineeringStatus;
         engineeringStatusElement.className = `chip ${ENGINEERING_STATUS_CHIPS[engineeringStatus]}`;
-
-        // Only a Draft, or a Complete section that has information, has anything to show
-        const canExpandEngineering = engineeringStatus === "Draft" || (engineeringStatus === "Complete" && hasEngineeringInformation);
-
-        // Drafts open automatically; all other statuses start collapsed
-        const engineeringExpanded = engineeringStatus === "Draft";
-        engineeringToggle.setAttribute("aria-expanded", String(engineeringExpanded));
-        engineeringBody.hidden = !engineeringExpanded;
-
-        // Disable the toggle and hide its arrow when expansion is unavailable
-        engineeringToggle.disabled = !canExpandEngineering;
-        engineeringToggle.querySelector(".stage-card__toggle-icon").hidden = !canExpandEngineering;
 
         for (const [label, value] of engineeringFields) addField(engineeringElement, label, value);
 
@@ -411,21 +411,6 @@ async function loadNcr() {
         showError("An unexpected error occurred while loading the NCR.");
     }
 }
-// Allow the Quality section to expand and collapse
-qualityToggle.addEventListener("click", () => {
-    const isExpanded = qualityToggle.getAttribute("aria-expanded") === "true";
-
-    qualityToggle.setAttribute("aria-expanded", String(!isExpanded));
-    qualityBody.hidden = isExpanded;
-});
-
-// Allow the Engineering section to expand and collapse
-engineeringToggle.addEventListener("click", () => {
-    const isExpanded = engineeringToggle.getAttribute("aria-expanded") === "true";
-
-    engineeringToggle.setAttribute("aria-expanded", String(!isExpanded));
-    engineeringBody.hidden = isExpanded;
-});
 
 // Text for the two ways of closing: the modal wording and whether to start a new NCR
 const CLOSE_MODES = {
