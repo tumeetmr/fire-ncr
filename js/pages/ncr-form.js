@@ -1,6 +1,6 @@
 import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
 import { stageState } from "../components/ncr-stages.js";
-import { setStageCardState, setStageCardOpen, initStageCardToggle, initJumpLinks } from "../components/stage-card.js";
+import { setStageCardState, setStageCardOpen, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { showToast, showToastNextPage, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
@@ -22,6 +22,12 @@ const breadcrumbElement = document.querySelector("#breadcrumb-number");
    each field problem is a link that moves focus to its field, and anything
    else (_form, network, server) is plain text. role="alert" makes a screen
    reader read it out; focus moves here so it is also the next Tab stop. */
+// Every stage card on the page. On the create page the form is itself the card.
+function stageCardsOf(form) {
+    if (!form) return [];
+    return form.matches(".stage-card") ? [form] : [...form.querySelectorAll(".stage-card")];
+}
+
 function showSummary(fieldProblems, general) {
     let errorElement = document.getElementById("form-error");
 
@@ -143,7 +149,7 @@ function showErrors(form, errors) {
     }
 
     // A collapsed section hides its errors: open it before focus moves to the summary
-    form.querySelectorAll(".stage-card").forEach((card) => {
+    stageCardsOf(form).forEach((card) => {
         if (card.querySelector(".has-error")) setStageCardOpen(card, true);
     });
 
@@ -947,8 +953,10 @@ const ENGINEERING_FIELDS = [
     
     async function init() {
         const form = document.getElementById("ncr-form");
-        form?.querySelectorAll(".stage-card").forEach(initStageCardToggle);
+        const stageCards = stageCardsOf(form);
+        stageCards.forEach(initStageCardToggle);
         initJumpLinks(document.querySelector(".jump-row"));
+        initCollapseAll(document.querySelector("[data-collapse-all]"), stageCards);
         const section = form?.querySelector('[data-section="quality"] .field-grid');
         const engineeringSection = form?.querySelector('[data-section="engineering"] .field-grid');
         const qualityCard = form?.querySelector('[data-section="quality"]')?.closest(".stage-card");
@@ -1109,18 +1117,18 @@ const ENGINEERING_FIELDS = [
             updateStageCard(qualityCard, stageState(ncr, 0), "Quality is finished");
             updateStageCard(engineeringCard, stageState(ncr, 1),
                 stageState(ncr, 1) === "done" ? "Engineering is finished" : "Quality must be submitted first");
-            const qualityTabStatus = document.querySelector('[data-tab-status="quality"]');
-            const engineeringTabStatus = document.querySelector('[data-tab-status="engineering"]');
+            const qualityJumpStatus = document.querySelector('[data-jump-status="quality"]');
+            const engineeringJumpStatus = document.querySelector('[data-jump-status="engineering"]');
 
-            function getTabStatus(state) {
+            function getJumpStatus(state) {
                 if (state === "done") return "Done";
                 if (state === "current") return "Current";
                 if (state === "skipped") return "Skipped";
                 return "Locked";
             }
 
-            qualityTabStatus.textContent = getTabStatus(stageState(ncr, 0));
-            engineeringTabStatus.textContent = getTabStatus(stageState(ncr, 1));
+            if (qualityJumpStatus) qualityJumpStatus.textContent = getJumpStatus(stageState(ncr, 0));
+            if (engineeringJumpStatus) engineeringJumpStatus.textContent = getJumpStatus(stageState(ncr, 1));
             // Keep Quality buttons visible but disabled once Quality is finished
             const qualitySaveDraftButton = document.getElementById("save-draft-btn");
             qualitySaveDraftButton.disabled = qualityLocked;

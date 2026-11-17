@@ -5,7 +5,7 @@ import { showToast, showToastNextPage, showPendingToast } from "../components/no
 import { formatDate, formatUserName, formatDateTime, formatDuration, daysBetween } from "../utils/formatters.js";
 import { stageState, isClosedEarly, renderStepper, renderRouting } from "../components/ncr-stages.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
-import { setStageCardState } from "../components/stage-card.js";
+import { setStageCardState, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
 import { showRecentActivity } from "../components/rail-activity.js";
 import { initTabs } from "../components/tabs.js";
 import { initAttachmentsPanel } from "../components/attachments-panel.js";
@@ -37,8 +37,8 @@ const engineeringElement = document.querySelector("#engineering-data");
 const engineeringStatusElement = document.querySelector("#engineering-status");
 const engineeringActions = document.querySelector("#engineering-actions");
 const engineeringEditLink = document.querySelector("#engineering-edit-link");
-const qualityTabStatus = document.querySelector('[data-tab-status="quality"]');
-const engineeringTabStatus = document.querySelector('[data-tab-status="engineering"]');
+const qualityTabStatus = document.querySelector('[data-jump-status="quality"]');
+const engineeringTabStatus = document.querySelector('[data-jump-status="engineering"]');
 const editLink = document.querySelector("#edit-link");
 const closeNcrButton = document.querySelector("#close-ncr-btn");
 const closeReplaceNcrButton = document.querySelector("#close-replace-ncr-btn");
@@ -71,7 +71,7 @@ function yesNo(value) {
     return Number(value) === 1 ? "Yes" : "No";
 }
 
-// Get the status text displayed on each tab
+// Get the status text shown on each Jump to button
 function getTabStatus(state) {
     if (state === "done") return "Done";
     if (state === "current") return "Current";
@@ -279,15 +279,11 @@ async function loadNcr() {
         renderRouting(document.querySelector("#rail-routing"), ncr);
         showRecentActivity(historyItems);
 
-        // Update the status displayed on each workflow tab
+        // Update the status shown on each Jump to button
         const qualityState = stageState(ncr, 0);
         const engineeringState = stageState(ncr, 1);
         qualityTabStatus.textContent = getTabStatus(qualityState);
         engineeringTabStatus.textContent = getTabStatus(engineeringState);
-        // Open Engineering automatically when it is the current stage
-        if (engineeringState === "current") {
-            document.getElementById("tab-engineering")?.click();
-        }
         // Update the Quality card status
         setStageCardState(stageCard, qualityState === "done" ? "done" : "current");
 
@@ -494,6 +490,11 @@ showPendingToast();
 
 // Start loading the NCR when this JavaScript file runs
 initTabs();
+// Stage cards: collapse buttons, Collapse all, and the Jump to row
+const stageCards = document.querySelectorAll(".stage-card");
+stageCards.forEach(initStageCardToggle);
+initJumpLinks(document.querySelector(".jump-row"));
+initCollapseAll(document.querySelector("[data-collapse-all]"), stageCards);
 // The Files tab loads its own list; it learns the NCR's status from loadNcr (a Closed NCR is read-only).
 // Only start it for a valid id, so a bad address does not fire a request.
 const attachmentsPanel = /^[1-9]\d*$/.test(id ?? "")

@@ -16,10 +16,13 @@ export function setStageCardOpen(card, open) {
     const toggle = card.querySelector(".stage-card__toggle");
     if (!toggle) return;
     toggle.setAttribute("aria-expanded", String(open));
+    const text = toggle.querySelector("[data-toggle-text]");
+    if (text) text.textContent = open ? "Collapse" : "Expand";
     for (const id of toggle.getAttribute("aria-controls").split(" ")) {
         const part = document.getElementById(id);
         if (part) part.hidden = !open;
     }
+    card.dispatchEvent(new CustomEvent("stagecardtoggle"));
 }
 
 export function initStageCardToggle(card) {
@@ -27,6 +30,20 @@ export function initStageCardToggle(card) {
     toggle?.addEventListener("click", () => {
         setStageCardOpen(card, toggle.getAttribute("aria-expanded") !== "true");
     });
+}
+
+/* Collapse all / Expand all. One button for every card: it collapses them all,
+   unless they are all already collapsed, in which case it expands them all. */
+export function initCollapseAll(button, cards) {
+    if (!button || !cards?.length) return;
+    const list = [...cards];
+    const isOpen = (card) => card.querySelector(".stage-card__toggle")?.getAttribute("aria-expanded") === "true";
+    const refresh = () => { button.textContent = list.some(isOpen) ? "Collapse all" : "Expand all"; };
+    button.addEventListener("click", () => {
+        const open = !list.some(isOpen);
+        list.forEach((card) => setStageCardOpen(card, open));
+    });
+    list.forEach((card) => card.addEventListener("stagecardtoggle", refresh));
 }
 
 /* Jump to row: each link is a real <a href="#card-id">, so it still works

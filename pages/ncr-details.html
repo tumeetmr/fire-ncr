@@ -69,71 +69,70 @@
 
                 <div class="tabs__panel" role="tabpanel" id="panel-form" aria-labelledby="tab-form" tabindex="0">
                     <div class="ncr-shell__form">
-                        <div class="tabs" data-tabs>
-                            <div class="tabs__list" role="tablist" aria-label="NCR workflow sections">
-                                <button type="button" class="tabs__tab" role="tab"
-                                        id="tab-quality" aria-controls="panel-quality"
-                                        aria-selected="true">
-                                    Quality
-                                    <span class="tabs__status" data-tab-status="quality">Done</span>
-                                </button>
-                                <button type="button" class="tabs__tab" role="tab"
-                                        id="tab-engineering" aria-controls="panel-engineering"
-                                        aria-selected="false" tabindex="-1">
-                                    Engineering
-                                    <span class="tabs__status" data-tab-status="engineering">Locked</span>
-                                </button>
-                            </div>
+                        <nav class="jump-row" aria-label="Jump to section">
+                            <span class="jump-row__label">Jump to</span>
+                            <a class="btn btn--secondary" href="#stage-card">
+                                Quality
+                                <span class="jump-row__status" data-jump-status="quality">Done</span>
+                            </a>
+                            <a class="btn btn--secondary" href="#engineering-stage-card">
+                                Engineering
+                                <span class="jump-row__status" data-jump-status="engineering">Locked</span>
+                            </a>
+                        </nav>
+                        <p class="collapse-all">
+                            <button type="button" class="btn btn--secondary" data-collapse-all>Collapse all</button>
+                        </p>
 
-                            <div class="tabs__panel" role="tabpanel"
-                                 id="panel-quality" aria-labelledby="tab-quality" tabindex="0">
-                                <section class="stage-card" id="stage-card" data-state="current"
-                                         aria-labelledby="stage-card-title">
-                                    <header class="stage-card__header">
-                                        <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
-                                        <h2 class="stage-card__title" id="stage-card-title">
-                                            Quality Representative
-                                        </h2>
-                                        <span class="stage-card__form-id mono">
-                                            <span class="sr-only">Form ID </span>OPS-00011
-                                        </span>
-                                        <span class="chip chip--blue" data-stage-status>Current</span>
-                                    </header>
-                                    <div class="stage-card__body" id="quality-card-body">
-                                        <dl id="quality-data" class="kv kv--stacked"></dl>
-                                    </div>
-                                </section>
+                        <section class="stage-card" id="stage-card" data-state="current"
+                                 aria-labelledby="stage-card-title">
+                            <header class="stage-card__header">
+                                <span class="stage-num stage-num--n1" aria-hidden="true">1</span>
+                                <h2 class="stage-card__title" id="stage-card-title" tabindex="-1">
+                                    <button type="button" class="stage-card__toggle" aria-expanded="true" aria-controls="quality-card-body">
+                                        <span class="stage-card__toggle-name">Quality Representative</span>
+                                        <span class="stage-card__toggle-text" data-toggle-text>Collapse</span>
+                                        <svg class="icon stage-card__toggle-icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                    </button>
+                                </h2>
+                                <span class="stage-card__form-id mono">
+                                    <span class="sr-only">Form ID </span>OPS-00011
+                                </span>
+                                <span class="chip chip--blue" data-stage-status>Current</span>
+                            </header>
+                            <div class="stage-card__body" id="quality-card-body">
+                                <dl id="quality-data" class="kv kv--stacked"></dl>
                             </div>
+                        </section>
 
-                            <div class="tabs__panel" role="tabpanel"
-                                 id="panel-engineering" aria-labelledby="tab-engineering"
-                                 tabindex="0" hidden>
-                                <section class="stage-card" id="engineering-stage-card"
-                                         data-state="current"
-                                         aria-labelledby="engineering-stage-title">
-                                    <header class="stage-card__header">
-                                        <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
-                                        <h2 class="stage-card__title" id="engineering-stage-title">
-                                            Engineering
-                                        </h2>
-                                        <span class="chip chip--grey" id="engineering-status">
-                                            Not Started
-                                        </span>
-                                    </header>
-                                    <div id="engineering-card-body">
-                                        <div class="stage-card__body">
-                                            <dl id="engineering-data" class="kv kv--stacked"></dl>
-                                        </div>
-                                        <div class="stage-card__footer action-bar"
-                                             id="engineering-actions" hidden>
-                                            <a class="btn btn--primary" id="engineering-edit-link" href="#">
-                                                Start Engineering
-                                            </a>
-                                        </div>
-                                    </div>
-                                </section>
+                        <section class="stage-card" id="engineering-stage-card"
+                                 data-state="current"
+                                 aria-labelledby="engineering-stage-title">
+                            <header class="stage-card__header">
+                                <span class="stage-num stage-num--n2" aria-hidden="true">2</span>
+                                <h2 class="stage-card__title" id="engineering-stage-title" tabindex="-1">
+                                    <button type="button" class="stage-card__toggle" aria-expanded="true" aria-controls="engineering-card-body">
+                                        <span class="stage-card__toggle-name">Engineering</span>
+                                        <span class="stage-card__toggle-text" data-toggle-text>Collapse</span>
+                                        <svg class="icon stage-card__toggle-icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                    </button>
+                                </h2>
+                                <span class="chip chip--grey" id="engineering-status">
+                                    Not Started
+                                </span>
+                            </header>
+                            <div id="engineering-card-body">
+                                <div class="stage-card__body">
+                                    <dl id="engineering-data" class="kv kv--stacked"></dl>
+                                </div>
+                                <div class="stage-card__footer action-bar"
+                                     id="engineering-actions" hidden>
+                                    <a class="btn btn--primary" id="engineering-edit-link" href="#">
+                                        Start Engineering
+                                    </a>
+                                </div>
                             </div>
-                        </div>
+                        </section>
                     </div>
 
                 </div>
