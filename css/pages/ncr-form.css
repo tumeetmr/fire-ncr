@@ -7,6 +7,33 @@
     grid-column: 1 / -1;
 }
 
+/* Engineering is split into two boxes (#475): Box 1 Engineer information,
+   Box 2 Customer information and disposition. Each is a <fieldset> so a screen
+   reader announces its legend; the legend is a visible heading, not colour.
+   <fieldset class="form-box">
+       <legend class="form-box__legend">Engineer information</legend>
+       <p class="form-box__intro helper-text">...</p>
+       <div class="field-grid field-grid--wide">...fields...</div>
+   </fieldset> */
+.form-box {
+    min-width: 0; /* a fieldset otherwise grows to its widest child and scrolls sideways */
+    margin: var(--space-3) 0 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+}
+
+.form-box__legend {
+    padding: 0 var(--space-2);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text);
+}
+
+.form-box__intro {
+    margin-bottom: var(--space-3);
+}
+
 /* Engineering card only (.field-grid--wide), so Quality is not affected.
    Choice groups and textareas take the full row. */
 .field-grid--wide > .choice-group,
