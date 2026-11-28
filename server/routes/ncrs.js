@@ -9,6 +9,7 @@ import { validateSection, maxLength } from "../lib/validation.js";
 import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage, displayStatus as workOutDisplayStatus } from "../lib/workflow.js";
 import { insertNotification, getGroupId } from "../db/notification-repo.js";
 import { requireRoles, hasRole } from "../lib/access.js";
+import { toCsv, csvDateTime, todayInOntario } from "../lib/csv.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 // The sections the server can save and submit so far
@@ -169,26 +170,71 @@ function sectionNotFound(reply, section) {
   return reply.code(404).send(fail({ _form: `Section ${section} does not exist` }));
 }
 
+// The filters of GET /api/ncrs (also used by GET /api/ncrs/export, so both give the same rows).
+// Returns { errors } when a filter is wrong, otherwise { filters } ready for listNcrs.
+function readListFilters(query, user) {
+  const { status, stage, processType, supplierId, search, from, to, limit, draft, displayStatus } = query;
+
+  const errors = {};
+  if (status && !STATUSES.includes(status)) errors.status = "status must be Active or Closed";
+  if (stage && !STAGES.includes(stage)) errors.stage = `stage must be one of: ${STAGES.join(", ")}`;
+  if (processType && !PROCESS_TYPES.includes(processType)) errors.processType = `processType must be one of: ${PROCESS_TYPES.join(", ")}`;
+  if (supplierId && !WHOLE_NUMBER.test(supplierId)) errors.supplierId = "supplierId must be a whole number above 0";
+  if (from && !isDate(from)) errors.from = "from must be a date like 2026-01-31";
+  if (to && !isDate(to)) errors.to = "to must be a date like 2026-12-31";
+  if (displayStatus && !DISPLAY_STATUSES.includes(displayStatus)) errors.displayStatus = `displayStatus must be one of: ${DISPLAY_STATUSES.join(", ")}`;
+  if (draft && draft !== "mine") errors.draft = "draft must be mine";
+  if (limit && !WHOLE_NUMBER.test(limit)) errors.limit = "limit must be a whole number above 0";
+  if (Object.keys(errors).length) return { errors };
+
+  return {
+    filters: {
+      status, stage, processType, supplierId, search, from, to, limit, displayStatus,
+      // Drafts are only ever the current user's, so asking for Draft means ?draft=mine
+      draft: displayStatus === "Draft" ? "mine" : draft, userId: user?.Id,
+    },
+  };
+}
+
+// Columns of the exported NCR log, in order: [heading, value for one list summary]
+const EXPORT_COLUMNS = [
+  ["NCR no.", (ncr) => ncr.ncrNumber],
+  ["Supplier", (ncr) => ncr.supplier?.supName ?? "Not applicable (WIP)"],
+  ["Item", (ncr) => ncr.product ? `${ncr.product.prodSAPNumber} - ${ncr.product.prodDescription}` : ""],
+  ["Defect", (ncr) => ncr.ncrDefectDescription],
+  ["Status", (ncr) => ncr.displayStatus],
+  ["Created", (ncr) => csvDateTime(ncr.ncrCreatedAt)],
+  ["Last updated", (ncr) => csvDateTime(ncr.ncrUpdatedAt)],
+  ["Link", (ncr, siteUrl) => `${siteUrl}/pages/ncr-details.html?id=${ncr.Id}`],
+];
+
 export default async function ncrRoutes(app) {
   app.get("/api/ncrs", async (request, reply) => {
-    const { status, stage, processType, supplierId, search, from, to, limit, draft, displayStatus } = request.query;
+    const { errors, filters } = readListFilters(request.query, request.currentUser);
+    if (errors) return reply.code(400).send(fail(errors));
+    return ok(await listNcrs(filters));
+  });
 
-    const errors = {};
-    if (status && !STATUSES.includes(status)) errors.status = "status must be Active or Closed";
-    if (stage && !STAGES.includes(stage)) errors.stage = `stage must be one of: ${STAGES.join(", ")}`;
-    if (processType && !PROCESS_TYPES.includes(processType)) errors.processType = `processType must be one of: ${PROCESS_TYPES.join(", ")}`;
-    if (supplierId && !WHOLE_NUMBER.test(supplierId)) errors.supplierId = "supplierId must be a whole number above 0";
-    if (from && !isDate(from)) errors.from = "from must be a date like 2026-01-31";
-    if (to && !isDate(to)) errors.to = "to must be a date like 2026-12-31";
-    if (displayStatus && !DISPLAY_STATUSES.includes(displayStatus)) errors.displayStatus = `displayStatus must be one of: ${DISPLAY_STATUSES.join(", ")}`;
-    if (draft && draft !== "mine") errors.draft = "draft must be mine";
-    if (limit && !WHOLE_NUMBER.test(limit)) errors.limit = "limit must be a whole number above 0";
-    if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
+  // The filtered NCR log as a .csv file Excel opens (#442 B22). Same filters and rows as GET /api/ncrs.
+  // Fastify matches this fixed path before /api/ncrs/:id, so "export" is never read as an id.
+  app.get("/api/ncrs/export", async (request, reply) => {
+    const { errors, filters } = readListFilters(request.query, request.currentUser);
+    if (errors) return reply.code(400).send(fail(errors));
 
-    const rows = await listNcrs({ status, stage, processType, supplierId, search, from, to, limit, displayStatus,
-      // Drafts are only ever the current user's, so asking for Draft means ?draft=mine
-      draft: displayStatus === "Draft" ? "mine" : draft, userId: request.currentUser?.Id });
-    return ok(rows);
+    const rows = await listNcrs(filters);
+    // Full links so they work from inside Excel. Vercel's proxy says the real protocol in x-forwarded-proto.
+    const protocol = String(request.headers["x-forwarded-proto"] ?? request.protocol).split(",")[0].trim();
+    const siteUrl = `${protocol}://${request.host}`;
+    const csv = toCsv(
+      EXPORT_COLUMNS.map(([heading]) => heading),
+      rows.map((ncr) => EXPORT_COLUMNS.map(([, value]) => value(ncr, siteUrl))),
+    );
+
+    return reply
+      .header("Content-Type", "text/csv; charset=utf-8")
+      .header("Content-Disposition", `attachment; filename="ncr-log-${todayInOntario()}.csv"`)
+      .header("Cache-Control", "no-store")
+      .send(csv);
   });
 
   app.get("/api/ncrs/:id", async (request, reply) => {
