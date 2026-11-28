@@ -3,17 +3,20 @@
 import { ok, fail } from "../lib/respond.js";
 import { del } from "@vercel/blob";
 import { query, transaction } from "../db/index.js";
-import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr, closeNcr, MAX_CLOSE_REASON } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr, closeNcr, cancelNcr, MAX_CLOSE_REASON } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
-import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage } from "../lib/workflow.js";
+import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage, displayStatus as workOutDisplayStatus } from "../lib/workflow.js";
 import { insertNotification, getGroupId } from "../db/notification-repo.js";
-import { requireRoles } from "../lib/access.js";
+import { requireRoles, hasRole } from "../lib/access.js";
 
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 // The sections the server can save and submit so far
 const BUILT_SECTIONS = ["quality", "engineering"];
 const STATUSES = ["Active", "Closed"];
+// The cancel reason is kept whole on the NCR (ncrCancelReason VARCHAR(500))
+const MIN_CANCEL_REASON = 10;
+const MAX_CANCEL_REASON = 500;
 const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
 const DISPOSITIONS = ["Use As Is", "Repair", "Rework", "Scrap"];
 const WHOLE_NUMBER = /^[1-9]\d*$/;
@@ -268,7 +271,11 @@ export default async function ncrRoutes(app) {
     const result = await closeNcr(id, { replace: replace === true, reason: reason?.trim(), userId: request.currentUser.Id });
     if (!result.ok) {
       if (result.code === "notFound") return notFound(reply, id);
-      const message = result.code === "draft" ? "A draft cannot be closed, delete it instead" : "This NCR is already Closed";
+      const message = {
+        draft: "A draft cannot be closed, delete it instead",
+        cancelled: "This NCR is Cancelled, so it cannot be closed",
+        closed: "This NCR is already Closed",
+      }[result.code];
       return reply.code(400).send(fail({ _form: message }));
     }
 
@@ -281,6 +288,36 @@ export default async function ncrRoutes(app) {
         ? (await read(result.replacementId)) ?? { Id: result.replacementId }
         : null,
     });
+  });
+
+  // Cancel: Administrators only, Active NCRs only, with a required reason (docs/api-contract.md, #478 B23)
+  app.post("/api/ncrs/:id/cancel", async (request, reply) => {
+    if (!hasRole(request.currentUser, ["Administrator"])) {
+      return reply.code(403).send(fail({ _form: "Only an administrator can cancel an NCR" }));
+    }
+
+    const { id } = request.params;
+    const { reason } = request.body ?? {};
+    const trimmed = typeof reason === "string" ? reason.trim() : "";
+    const errors = {};
+    if (reason != null && typeof reason !== "string") errors.reason = "Must be text";
+    else if (!trimmed) errors.reason = "Enter the reason for cancelling";
+    else if (trimmed.length < MIN_CANCEL_REASON) errors.reason = `Must be at least ${MIN_CANCEL_REASON} characters`;
+    else if (trimmed.length > MAX_CANCEL_REASON) errors.reason = `Must be ${MAX_CANCEL_REASON} characters or fewer`;
+    if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
+
+    const result = await cancelNcr(id, { reason: trimmed, userId: request.currentUser.Id });
+    if (!result.ok) {
+      if (result.code === "notFound") return notFound(reply, id);
+      const message = {
+        draft: "A draft cannot be cancelled, delete it instead",
+        cancelled: "This NCR is already Cancelled",
+        closed: "This NCR is Closed, so it cannot be cancelled",
+      }[result.code];
+      return reply.code(400).send(fail({ _form: message }));
+    }
+
+    return ok(await getNcrDetail(id));
   });
 
   // Delete: only the creator can delete, and only while the NCR is still a draft
@@ -319,7 +356,7 @@ export default async function ncrRoutes(app) {
       return reply.code(400).send(fail({ _form: `Saving the ${section} section is not built yet` }));
     }
     if (ncr.ncrStatus === "Closed") {
-      return reply.code(400).send(fail({ _form: "This NCR is Closed, so it cannot be changed" }));
+      return reply.code(400).send(fail({ _form: `This NCR is ${workOutDisplayStatus(ncr)}, so it cannot be changed` }));
     }
 
     // ?draft=true saves a half-finished section: blank fields are left as they were
@@ -379,7 +416,7 @@ export default async function ncrRoutes(app) {
 
     const fromStage = await getNcrStage(id);
     if (ncr.ncrStatus === "Closed") {
-      return reply.code(400).send(fail({ _form: "This NCR is Closed, so it cannot be submitted" }));
+      return reply.code(400).send(fail({ _form: `This NCR is ${workOutDisplayStatus(ncr)}, so it cannot be submitted` }));
     }
     if (fromStage !== SECTION_STAGE[section]) {
       return reply.code(400).send(fail({ _form: `This NCR is at the ${fromStage} stage, so the ${section} section cannot be submitted` }));

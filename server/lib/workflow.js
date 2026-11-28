@@ -38,10 +38,12 @@ export const STAGE_DISPLAY_STATUS = {
   "Quality Close-out": "Awaiting Quality close-out",
 };
 
-export const DISPLAY_STATUSES = ["Draft", ...Object.values(STAGE_DISPLAY_STATUS), "Closed"];
+export const DISPLAY_STATUSES = ["Draft", ...Object.values(STAGE_DISPLAY_STATUS), "Closed", "Cancelled"];
 
-// ncr needs ncrIsDraft (1 / 0), ncrStatus and ncrStage. Closed wins, then Draft, then the stage.
+// ncr needs ncrIsDraft (1 / 0), ncrStatus, ncrStage and ncrCancelReason. Cancelled (a Closed NCR an
+// Administrator cancelled) wins, then Closed, then Draft, then the stage.
 export function displayStatus(ncr) {
+  if (ncr.ncrStatus === "Closed" && ncr.ncrCancelReason != null) return "Cancelled";
   if (ncr.ncrStatus === "Closed") return "Closed";
   if (ncr.ncrIsDraft) return "Draft";
   return STAGE_DISPLAY_STATUS[ncr.ncrStage] ?? STAGE_DISPLAY_STATUS.Quality;

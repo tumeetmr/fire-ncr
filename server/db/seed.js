@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { query, transaction } from "./index.js";
 import { hashPassword } from "../lib/password.js";
+import { cancelledAction } from "../lib/audit.js";
 
 // Run by hand with: npm run seed (creates the tables if they are missing, then loads the sample data once)
 
@@ -73,6 +74,9 @@ const memberships = [
 // == docs/how-we-work.md (development database only).
 const DEV_PASSWORD = "admin123";
 const loginEmails = users.map((user) => user[2]);
+
+// == The seeded Cancelled NCR (2026-025): the whole reason goes on the NCR, the shortened one in its history row
+const CANCEL_REASON_025 = "Raised against the wrong purchase order; the parts were never received from this supplier.";
 
 // == NCR TEMPLATES
 const ncrs = [
@@ -315,12 +319,24 @@ const ncrs = [
             { age: 1, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
         ],
     },
+    {
+        // Cancelled by an Administrator (B23): Closed with a cancel reason, the stage stays where it stopped
+        number: "2026-025", age: 11, process: "Supplier or Rec-Insp", supplier: "Welland Polymers", product: "600132",
+        po: "PO-44890", sales: "SO-10288", received: 60, defective: 4,
+        defect: "Four UHMW wear strips are 3 mm under the ordered thickness.", marked: 1, engineering: 0, qualityUser: "quality@firencr.com", status: "Closed",
+        cancelReason: CANCEL_REASON_025,
+        events: [
+            { age: 11, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
+            { age: 10, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Operations" },
+            { age: 9, user: "tumee@firencr.com", action: cancelledAction(CANCEL_REASON_025), from: "Operations", fromStatus: "Active", toStatus: "Closed" },
+        ],
+    },
 ];
 
 // == ENGINEERING SECTIONS, keyed by NCR number. Worked out from each NCR's history:
 // == "Section completed" out of Engineering (or Closed straight from it) = a finished section that passes the submit rules
 // == (steps for Repair/Rework, Updated Rev. when the drawing changes). An NCR still at Engineering only has a saved draft.
-// == 2026-008, 013 and 017 do not need Engineering, and 010, 012, 021 and 022 are waiting at Engineering with nothing started, so those have no row. daysAgo is when the engineer signed it.
+// == 2026-008, 013, 017 and 025 do not need Engineering, and 010, 012, 021 and 022 are waiting at Engineering with nothing started, so those have no row. daysAgo is when the engineer signed it.
 const ENGINEER = "engineering@firencr.com";
 const engineering = {
     "2026-001": { draft: true, disposition: "Rework", steps: "Re-drill the mounting holes to the drawing position and ream to size.", daysAgo: 18 },
@@ -437,8 +453,8 @@ export async function seedDatabase() {
                     ncrPOProductionNo, ncrSalesOrderNo, ncrQuantityReceived, ncrQuantityDefective,
                     ncrDefectDescription, ncrItemMarked, ncrEngineeringRequired, ncrQualityUserId,
                     ncrQualityDate, ncrStatus, ncrArchivedDate, ncrReplacementId,
-                    ncrCreatedAt, ncrCreatedByUserId, ncrUpdatedAt, ncrUpdatedByUserId
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NULL, NULL, $16, $17, $18, $19)
+                    ncrCreatedAt, ncrCreatedByUserId, ncrUpdatedAt, ncrUpdatedByUserId, ncrCancelReason
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NULL, NULL, $16, $17, $18, $19, $20)
                 RETURNING Id
             `, [
                 ncr.number,
@@ -460,6 +476,7 @@ export async function seedDatabase() {
                 createdByUserId,
                 updatedAt,
                 await userId(lastEvent.user),
+                ncr.cancelReason ?? null,
             ]);
             idsByNumber.set(ncr.number, ncrId);
 

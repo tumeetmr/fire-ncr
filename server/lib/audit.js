@@ -11,9 +11,18 @@ export const ACTIONS = {
   sectionCompleted: "Section completed",
   sentBack: "Sent back",
   closed: "Closed",
+  cancelled: "Cancelled",
   attachmentAdded: "Attachment added",
   attachmentRemoved: "Attachment removed",
 };
+
+// hstAction is VARCHAR(50). The history text for a cancel is "Cancelled: " plus the reason, cut to fit
+// with "…" when it is longer (the whole reason is kept on the NCR in ncrCancelReason)
+const MAX_ACTION = 50;
+export function cancelledAction(reason) {
+  const text = `${ACTIONS.cancelled}: ${reason}`;
+  return text.length <= MAX_ACTION ? text : `${text.slice(0, MAX_ACTION - 1).trimEnd()}…`;
+}
 
 // run is optional: pass the function from transaction() to save the row inside it
 export function appendHistory({ ncrId, userId, action, fromStage, toStage, fromStatus, toStatus }, run) {

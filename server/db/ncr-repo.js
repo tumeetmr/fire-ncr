@@ -1,6 +1,6 @@
 import { query, transaction } from "./index.js";
 import { listHistoryForNCR } from "./history-repo.js";
-import { appendHistory, ACTIONS } from "../lib/audit.js";
+import { appendHistory, ACTIONS, cancelledAction } from "../lib/audit.js";
 import { displayStatus as workOutDisplayStatus, STAGE_DISPLAY_STATUS } from "../lib/workflow.js";
 
 // == Access Methods for NCR DB
@@ -49,8 +49,10 @@ export async function listNcrs({ status, stage, processType, supplierId, search,
     else where.push("ncr.ncrIsDraft = 0");
     if (status) where.push(`ncr.ncrStatus = ${param(status)}`);
     if (stage) where.push(`${STAGE_SQL} = ${param(stage)}`);
-    // displayStatus: Draft is the draft flag, Closed is the status, "With ..." is an Active NCR at that stage
-    if (displayStatus === "Closed") where.push("ncr.ncrStatus = 'Closed'");
+    // displayStatus: Draft is the draft flag, Closed is the status, Cancelled is a Closed NCR with a cancel
+    // reason (so Closed leaves those out), "With ..." is an Active NCR at that stage
+    if (displayStatus === "Closed") where.push("ncr.ncrStatus = 'Closed' AND ncr.ncrCancelReason IS NULL");
+    else if (displayStatus === "Cancelled") where.push("ncr.ncrStatus = 'Closed' AND ncr.ncrCancelReason IS NOT NULL");
     else if (displayStatus && displayStatus !== "Draft") {
         const wanted = Object.keys(STAGE_DISPLAY_STATUS).find((name) => STAGE_DISPLAY_STATUS[name] === displayStatus);
         where.push(`ncr.ncrStatus = 'Active' AND ${STAGE_SQL} = ${param(wanted)}`);
@@ -66,7 +68,7 @@ export async function listNcrs({ status, stage, processType, supplierId, search,
                      OR product.prodDescription ILIKE ${q} OR ncr.ncrPOProductionNo ILIKE ${q} OR ncr.ncrSalesOrderNo ILIKE ${q})`);
     }
 
-    const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ncr.ncrIsDraft, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,
+    const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ncr.ncrIsDraft, ncr.ncrCancelReason, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,
                         supplier.Id AS supId, supplier.supName,
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
                         ncr.ncrPOProductionNo, ncr.ncrSalesOrderNo, ncr.ncrQuantityReceived, ncr.ncrQuantityDefective,
@@ -279,7 +281,7 @@ export const MAX_CLOSE_REASON = 42;
 
 // == Closes an Active NCR and, when replace is true, opens a copy of its Quality fields as a new NCR (at Quality stage).
 // == Everything is one transaction. Returns { ok: true, replacementId } (null when not replaced),
-// == or { ok: false, code } where code is "notFound", "draft" or "closed".
+// == or { ok: false, code } where code is "notFound", "draft", "cancelled" or "closed".
 export async function closeNcr(id, { replace = false, reason, userId } = {}) {
     if (!validId(id)) return { ok: false, code: "notFound" };
 
@@ -291,7 +293,7 @@ export async function closeNcr(id, { replace = false, reason, userId } = {}) {
         const old = (await run(`SELECT ncr.*, ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = $1 FOR UPDATE`, [Number(id)]))[0];
         if (!old) return { ok: false, code: "notFound" };
         if (old.ncrIsDraft) return { ok: false, code: "draft" };
-        if (old.ncrStatus === "Closed") return { ok: false, code: "closed" };
+        if (old.ncrStatus === "Closed") return { ok: false, code: old.ncrCancelReason != null ? "cancelled" : "closed" };
 
         const now = new Date().toISOString();
         let replacementId = null;
@@ -337,6 +339,32 @@ export async function closeNcr(id, { replace = false, reason, userId } = {}) {
         }
 
         return { ok: true, replacementId };
+    });
+}
+
+// == Cancels an Active NCR (Administrators only; the route checks). Option B from #449 D18: the NCR becomes
+// == Closed with ncrCancelReason set, so the client's two statuses stay and "Cancelled" is a worked-out label.
+// == The stage stays where it stopped. One transaction. Returns { ok: true } or { ok: false, code } where
+// == code is "notFound", "draft", "cancelled" or "closed".
+export async function cancelNcr(id, { reason, userId } = {}) {
+    if (!validId(id)) return { ok: false, code: "notFound" };
+
+    return transaction(async (run) => {
+        // FOR UPDATE makes a second cancel (or a close) of the same NCR wait, then see it is Closed
+        const old = (await run(`SELECT ncr.*, ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = $1 FOR UPDATE`, [Number(id)]))[0];
+        if (!old) return { ok: false, code: "notFound" };
+        if (old.ncrIsDraft) return { ok: false, code: "draft" };
+        if (old.ncrStatus === "Closed") return { ok: false, code: old.ncrCancelReason != null ? "cancelled" : "closed" };
+
+        const now = new Date().toISOString();
+        await run(`UPDATE ncr SET ncrStatus = 'Closed', ncrCancelReason = $1, ncrUpdatedAt = $2, ncrUpdatedByUserId = $3
+                   WHERE Id = $4`, [reason, now, userId, old.Id]);
+        // "Cancelled: " plus the reason, shortened to fit hstAction; the full reason is on the NCR
+        await appendHistory({
+            ncrId: old.Id, userId, action: cancelledAction(reason),
+            fromStage: old.ncrStage, fromStatus: old.ncrStatus, toStatus: "Closed",
+        }, run);
+        return { ok: true };
     });
 }
 

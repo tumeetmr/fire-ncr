@@ -73,6 +73,9 @@ CREATE TABLE IF NOT EXISTS ncr (
     ncrQualityUserId INTEGER,
     ncrQualityDate DATE,
     ncrStatus TEXT NOT NULL DEFAULT 'Active' CHECK (ncrStatus IN ('Active', 'Closed')),
+    -- Set when an Administrator cancels the NCR (B23). A cancelled NCR is Closed with this reason;
+    -- "Cancelled" is a label the server works out, not a third status (see docs/data-model.md)
+    ncrCancelReason VARCHAR(500),
     -- 1 = saved as a draft and Quality not submitted yet. Not a third status (see docs/data-model.md)
     ncrIsDraft SMALLINT NOT NULL DEFAULT 0 CHECK (ncrIsDraft IN (0, 1)),
     ncrArchivedDate TIMESTAMPTZ,
@@ -81,6 +84,7 @@ CREATE TABLE IF NOT EXISTS ncr (
     ncrCreatedByUserId INTEGER NOT NULL,
     ncrUpdatedAt TIMESTAMPTZ NOT NULL,
     ncrUpdatedByUserId INTEGER NOT NULL,
+    CONSTRAINT ncr_cancel_only_when_closed CHECK (ncrCancelReason IS NULL OR ncrStatus = 'Closed'),
     CONSTRAINT ncr_supplier_matches_process CHECK (
         ncrIsDraft = 1
         OR (ncrProcessType = 'WIP (Production Order)' AND ncrSupplierId IS NULL)
@@ -107,6 +111,11 @@ ALTER TABLE ncr ALTER COLUMN ncrDefectDescription DROP NOT NULL;
 ALTER TABLE ncr ALTER COLUMN ncrItemMarked DROP NOT NULL;
 ALTER TABLE ncr ALTER COLUMN ncrQualityUserId DROP NOT NULL;
 ALTER TABLE ncr ALTER COLUMN ncrQualityDate DROP NOT NULL;
+
+-- Databases made before the Cancelled label (B23) need the column and its check (no-ops when already done)
+ALTER TABLE ncr ADD COLUMN IF NOT EXISTS ncrCancelReason VARCHAR(500);
+ALTER TABLE ncr DROP CONSTRAINT IF EXISTS ncr_cancel_only_when_closed;
+ALTER TABLE ncr ADD CONSTRAINT ncr_cancel_only_when_closed CHECK (ncrCancelReason IS NULL OR ncrStatus = 'Closed');
 
 -- The old supplier/process check had no name and no draft exception: swap it for the named one
 DO $$

@@ -97,12 +97,13 @@ read it and filter by it, but you cannot send it.
 `displayStatus` is the one label to show as an NCR's **Status**. The server works
 it out (it is not a column, and you cannot send it). It is in every item of
 `GET /api/ncrs` and in `GET /api/ncrs/:id`. `ncrStatus` and `ncrStage` stay as
-they are. "Draft" is only a label, **not** a third status: the only statuses
-are still `Active` and `Closed`.
+they are. "Draft" and "Cancelled" are only labels, **not** extra statuses: the
+only statuses are still `Active` and `Closed`.
 
 | `displayStatus` | When |
 |---|---|
-| `Closed` | `ncrStatus` is `Closed`. |
+| `Cancelled` | `ncrStatus` is `Closed` and `ncrCancelReason` is set (an Administrator cancelled it, see `POST /api/ncrs/:id/cancel`). |
+| `Closed` | `ncrStatus` is `Closed` and it was not cancelled. |
 | `Draft` | `ncrIsDraft` is `1` (checked after Closed). |
 | `With Quality` | Active, stage `Quality`. |
 | `With Engineering` | Active, stage `Engineering`. |
@@ -149,6 +150,8 @@ it.
 | `GET` | `/api/ncrs/:id` | Get one NCR with its engineering section and history. |
 | `POST` | `/api/ncrs` | Create a new NCR from the quality section, or save it as a draft (`"draft": true`). |
 | `DELETE` | `/api/ncrs/:id` | Delete a draft. Only its creator can, and only while it is a draft. |
+| `POST` | `/api/ncrs/:id/close` | Close an Active NCR, optionally opening a replacement. |
+| `POST` | `/api/ncrs/:id/cancel` | Cancel an Active NCR. Administrators only, a reason is required. |
 | `PATCH` | `/api/ncrs/:id/sections/:section` | Edit a section. `quality` is checked; other sections save as drafts with no checking. |
 | `POST` | `/api/ncrs/:id/sections/:section/submit` | Finish a section. Checked; refused if fields are missing. |
 | `GET` | `/api/ncrs/:id/attachments` | Get the pictures and documents on one NCR. |
@@ -171,7 +174,7 @@ out any filter you do not need. Filters combine with AND.
 
 | Filter | Example | What it does |
 |---|---|---|
-| `status` | `?status=Closed` | `Active` or `Closed`. |
+| `status` | `?status=Closed` | `Active` or `Closed`. `Closed` includes cancelled NCRs; use `displayStatus` to tell them apart. |
 | `stage` | `?stage=Engineering` | Only NCRs at this stage. |
 | `displayStatus` | `?displayStatus=With%20Engineering` | Only NCRs with this display status (the values are in *Display status* above). `Draft` also means `draft=mine`. |
 | `search` | `?search=acme` | Matches any part of the NCR number, supplier name, product SAP number, product description, PO / Prod. No. or Sales Order No. Upper and lower case are treated the same. |
@@ -859,6 +862,7 @@ empty) are not counted.
   "data": {
     "activeCount": 17,
     "closedCount": 31,
+    "cancelledCount": 2,
     "byStage": {
       "Quality": 2,
       "Engineering": 9,
@@ -871,11 +875,14 @@ empty) are not counted.
 }
 ```
 
+- `closedCount` leaves out cancelled NCRs; they are counted in `cancelledCount`
+  only, so `activeCount + closedCount + cancelledCount` is every NCR.
 - `byStage` counts **active** NCRs only, so its numbers add up to `activeCount`.
   Every stage is always included, even when its count is `0`.
 - `averageTurnaroundDays` is the average of (closed date − `ncrCreatedAt`) in
   days, rounded to 1 decimal, over closed NCRs only. The closed date is the
   `hstTimestamp` of the history row where `hstToStatus` is `Closed`.
+  Cancelled NCRs are left out (they were never finished).
   It is `null` when there are no closed NCRs yet (the page shows a dash).
 
 ### Errors
@@ -1036,9 +1043,40 @@ open question 2.
 
 `200`. `data` is `{ "closed": <whole old NCR>, "replacement": <whole new NCR or null> }`.
 
-`400` with `_form` if the NCR is already `Closed` or is still a draft (delete
-drafts instead). `400` with `replace` or `reason` if they are the wrong type or
-`reason` is over 42 characters. `404` if it does not exist.
+`400` with `_form` if the NCR is already `Closed` or `Cancelled`, or is still a
+draft (delete drafts instead). `400` with `replace` or `reason` if they are the
+wrong type or `reason` is over 42 characters. `404` if it does not exist.
+
+### POST /api/ncrs/:id/cancel
+
+Cancels an Active NCR (#478 B23, feedback: *only an admin can change the status
+to "Cancelled"*). **Administrators only.** This is option B from #449 D18
+question 7: there is still no third status. A cancelled NCR is `Closed` with
+`ncrCancelReason` set, and `displayStatus` reads `Cancelled`.
+
+```json
+{ "reason": "Duplicate of NCR 2026-022, raised twice by mistake." }
+```
+
+- `reason` is required, 10 to 500 characters after trimming. It is kept whole
+  in `ncrCancelReason`.
+- Sets `ncrStatus` to `Closed` and `ncrCancelReason`, and adds a history row
+  whose `hstAction` is `Cancelled: ` plus the reason, shortened with `…` to fit
+  50 characters (`hstFromStage` the stage it stopped at, `hstFromStatus`
+  `Active`, `hstToStatus` `Closed`). The full reason is in `ncrCancelReason`.
+  The stage does not move. No notification is sent.
+- After that the NCR cannot be saved, submitted, closed or have its
+  attachments changed, the same as a Closed NCR (the `_form` message says
+  *Cancelled*).
+
+`200`. `data` is the whole NCR, the same shape as `GET /api/ncrs/:id`.
+
+| Code | When |
+|---|---|
+| `403` | The user is not in the Administrator group: `_form` is `Only an administrator can cancel an NCR`. |
+| `400` | `reason` missing, not text, under 10 or over 500 characters (`reason`). |
+| `400` | The NCR is a draft (delete it instead), already `Closed`, or already `Cancelled` (`_form`). |
+| `404` | The NCR does not exist. |
 
 ### Report page
 
