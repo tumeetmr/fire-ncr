@@ -135,7 +135,7 @@ it.
 | Page | File | Endpoints it calls | Owner |
 |---|---|---|---|
 | Dashboard | `index.html` | `GET /api/stats`, `GET /api/ncrs?limit=5` | |
-| NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/ncrs?draft=mine` (the user's drafts, for My drafts), `GET /api/lookups` (for the filter dropdowns) | |
+| NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/ncrs?draft=mine` (the user's drafts, for My drafts), `GET /api/lookups` (for the filter dropdowns), `GET /api/ncrs/export` (Export CSV) | |
 | New NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
 | NCR details | `pages/ncr-details.html` | `GET /api/ncrs/:id` | |
 | Edit NCR | `pages/ncr-edit.html` | `GET /api/ncrs/:id`, `GET /api/lookups`, `PATCH /api/ncrs/:id/sections/:section`, `POST /api/ncrs/:id/sections/:section/submit` | |
@@ -147,6 +147,7 @@ it.
 | Method | Address | What it does |
 |---|---|---|
 | `GET` | `/api/ncrs` | Get the list of NCRs, optionally filtered. |
+| `GET` | `/api/ncrs/export` | Download the filtered NCR log as a `.csv` file Excel opens. |
 | `GET` | `/api/ncrs/:id` | Get one NCR with its engineering section and history. |
 | `POST` | `/api/ncrs` | Create a new NCR from the quality section, or save it as a draft (`"draft": true`). |
 | `DELETE` | `/api/ncrs/:id` | Delete a draft. Only its creator can, and only while it is a draft. |
@@ -177,7 +178,7 @@ out any filter you do not need. Filters combine with AND.
 | `status` | `?status=Closed` | `Active` or `Closed`. `Closed` includes cancelled NCRs; use `displayStatus` to tell them apart. |
 | `stage` | `?stage=Engineering` | Only NCRs at this stage. |
 | `displayStatus` | `?displayStatus=With%20Engineering` | Only NCRs with this display status (the values are in *Display status* above). `Draft` also means `draft=mine`. |
-| `search` | `?search=acme` | Matches any part of the NCR number, supplier name, product SAP number, product description, PO / Prod. No. or Sales Order No. Upper and lower case are treated the same. |
+| `search` | `?search=acme` | Matches any part of the NCR number, supplier name, product SAP number, product description, PO / Prod. No., Sales Order No. or defect description. Upper and lower case are treated the same. |
 | `supplierId` | `?supplierId=3` | Only NCRs for this supplier (`Supplier.Id`). |
 | `processType` | `?processType=WIP%20(Production%20Order)` | `Supplier or Rec-Insp` or `WIP (Production Order)`. |
 | `from` | `?from=2026-01-01` | `ncrQualityDate` on or after this date. |
@@ -248,6 +249,45 @@ it is still active.
 ```
 
 ---
+
+## GET /api/ncrs/export
+
+Download the NCR log as a file Excel opens (#442 B22, client: *export the
+tracking log directly into Excel*). The dashboard's **Export CSV** button calls
+it with the filters on screen. PDF stays the browser print route (report page).
+
+### What you send
+
+The **same filters as `GET /api/ncrs`**, checked the same way (a wrong filter
+gives the same `400`). The rows are the same rows `GET /api/ncrs` would return,
+newest first. Example: `GET /api/ncrs/export?status=Active&search=acme`
+
+### What comes back
+
+`200` with a file, **not** the usual `{ ok, data }` JSON:
+
+- `Content-Type: text/csv; charset=utf-8`
+- `Content-Disposition: attachment; filename="ncr-log-YYYY-MM-DD.csv"` (today in Ontario)
+
+| Column | Value |
+|---|---|
+| NCR no. | `ncrNumber` |
+| Supplier | `supName`, or `Not applicable (WIP)` |
+| Item | `prodSAPNumber - prodDescription`, empty for a draft with no product |
+| Defect | `ncrDefectDescription` |
+| Status | `displayStatus` |
+| Created | `ncrCreatedAt`, as `YYYY-MM-DD HH:MM` Ontario time |
+| Last updated | `ncrUpdatedAt`, same form |
+| Link | Full address of the NCR's details page |
+
+- The file starts with a UTF-8 byte order mark so Excel shows accents.
+- Every cell is quoted. A cell starting with `=`, `+`, `-` or `@` gets a `'`
+  in front so Excel shows it as text and never runs it as a formula.
+- No matches gives a file with only the header row, not an error.
+
+**Decision:** `.csv`, not `.xlsx`. Excel opens it directly and it needs no new
+dependency; a real `.xlsx` (formatting, several sheets) can come later if the
+client asks.
 
 ## GET /api/ncrs/:id
 

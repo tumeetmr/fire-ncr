@@ -1,10 +1,9 @@
 import { listNcrs, getLookups } from "../services/ncr-service.js";
-import { formatDate } from "../utils/formatters.js";
 import { initSegmented, setFilterCount } from "../components/segmented.js";
 import { initSearch } from "../components/search.js";
 import { getCurrentUser } from "../services/auth-service.js";
 import { createTableControls } from "../components/table-controls.js";
-import { buildNcrRow, stageInfo, DISPLAY_STATUSES } from "../components/ncr-log-row.js";
+import { buildNcrRow, DISPLAY_STATUSES } from "../components/ncr-log-row.js";
 import { confirmDeleteDraft } from "../components/draft-prompt.js";
 import { DRAFTS_CHANGED } from "../components/draft-autosave.js";
 import { showToast, showPendingToast } from "../components/notifications.js";
@@ -231,29 +230,34 @@ function clearFilters() {
     updateQueueUrl("active");
 }
 
-// == Export CSV: every row that matches the filters, not only the page on screen
+// == Export CSV: every row that matches the filters, not only the page on screen.
+// The server builds the file (GET /api/ncrs/export, #442 B22); this turns the log's filters into its filters.
 
-// A cell that starts with = + - or @ would run as a formula in Excel, so put a ' in front
-function csvCell(value) {
-    let text = String(value ?? "");
-    if (/^[=+\-@]/.test(text)) text = `'${text}`;
-    return `"${text.replaceAll('"', '""')}"`;
+// Each queue button as GET /api/ncrs filters (QUEUES above is the same rule, worked out in the browser)
+const QUEUE_EXPORT_FILTERS = {
+    drafts: { draft: "mine" },
+    mine: { status: "Active", stage: MY_STAGE },
+    active: { status: "Active" },
+    engineering: { status: "Active", stage: "Engineering" },
+    complete: { status: "Closed" },
+    closed: { status: "Closed" }
+};
+
+function exportUrl() {
+    const { queue, search, supplierId, status } = table.getFilters();
+    const filters = { ...(QUEUE_EXPORT_FILTERS[queue] ?? {}) };
+    if (search) filters.search = search;
+    if (supplierId) filters.supplierId = supplierId;
+    if (status) filters.displayStatus = status;
+    return "/api/ncrs/export?" + new URLSearchParams(filters);
 }
 
+// A plain link: the browser downloads the file the server sends (the sign-in cookie goes with it)
 exportButton.addEventListener("click", () => {
-    const header = ["NCR no.", "Supplier", "Item", "SAP number", "Defect", "Quantity defective", "Quantity received", "Stage", "Status", "Created"];
-    const lines = table.getFiltered().map(ncr => [
-        ncr.ncrNumber, ncr.supplier?.supName ?? "WIP (Production Order)", ncr.product?.prodDescription, ncr.product?.prodSAPNumber,
-        ncr.ncrDefectDescription, ncr.ncrQuantityDefective, ncr.ncrQuantityReceived,
-        stageInfo(ncr).label, ncr.displayStatus, formatDate(ncr.ncrQualityDate)
-    ]);
-
-    const csv = [header, ...lines].map(line => line.map(csvCell).join(",")).join("\r\n");
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
-    link.download = `ncr-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.href = exportUrl();
+    link.download = "";
     link.click();
-    URL.revokeObjectURL(link.href);
 });
 
 // == Load

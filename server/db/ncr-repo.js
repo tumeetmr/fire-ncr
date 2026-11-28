@@ -65,7 +65,8 @@ export async function listNcrs({ status, stage, processType, supplierId, search,
         // ILIKE ignores upper/lower case (plain LIKE does not in Postgres). ncrNumber is CHAR, so cast to text
         const q = param(`%${search}%`);
         where.push(`(ncr.ncrNumber::text ILIKE ${q} OR supplier.supName ILIKE ${q} OR product.prodSAPNumber ILIKE ${q}
-                     OR product.prodDescription ILIKE ${q} OR ncr.ncrPOProductionNo ILIKE ${q} OR ncr.ncrSalesOrderNo ILIKE ${q})`);
+                     OR product.prodDescription ILIKE ${q} OR ncr.ncrPOProductionNo ILIKE ${q} OR ncr.ncrSalesOrderNo ILIKE ${q}
+                     OR ncr.ncrDefectDescription ILIKE ${q})`);
     }
 
     const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ncr.ncrIsDraft, ncr.ncrCancelReason, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,

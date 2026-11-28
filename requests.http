@@ -290,3 +290,9 @@ PATCH http://localhost:3000/api/notifications/1/read
 
 ### Failure case: a notice that does not exist gives a 404
 PATCH http://localhost:3000/api/notifications/9999/read
+
+### B22: export the NCR log as a .csv for Excel (same filters as GET /api/ncrs) — 200, a file
+GET http://localhost:3000/api/ncrs/export?status=Active
+
+### B22 failure case: a wrong filter gives the same 400 as the list
+GET http://localhost:3000/api/ncrs/export?status=Open
