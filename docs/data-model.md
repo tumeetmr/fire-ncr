@@ -83,6 +83,7 @@ form (section 1/ on page 1) plus the audit columns.
 | ncrIsDraft | bit | Yes | `1` while the NCR is a saved draft (Quality not submitted yet), else `0`. Default `0`. Set on draft create, cleared when Quality is submitted. A draft is still `Active` at the `Quality` stage: this is how "draft" works without a third status. See rule 6. |
 | ncrArchivedDate | datetime | No | Set when the NCR is compressed and archived (client: every 5 years). Empty until then. |
 | ncrReplacementId | int | No | FK → `NCR.Id`. When a closed NCR is replaced, points to the new NCR. |
+| ncrCancelReason | varchar(500) | No | Set when an Administrator cancels the NCR (`POST /api/ncrs/:id/cancel`, #478). Only allowed while `ncrStatus` is `Closed` (check `ncr_cancel_only_when_closed`). Empty for every other NCR. See rule 7. |
 | ncrCreatedAt | datetime | Yes | **Audit — missing from the ERD, see below.** Set by the server on insert. Never changes. |
 | ncrCreatedByUserId | int | Yes | **Audit — missing from the ERD.** FK → `User.Id`. Who created the NCR. |
 | ncrUpdatedAt | datetime | Yes | **Audit — missing from the ERD.** Set by the server on every save. Equals `ncrCreatedAt` on insert. |
@@ -232,7 +233,7 @@ turnaround time). (The issue calls this `ncr_history`.)
 | Id | int | Yes | PK, auto-increment. |
 | hstNCRId | int | Yes | FK → `NCR.Id`. |
 | hstUserId | int | Yes | FK → `User.Id`. Who did it. |
-| hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Section completed`, `Sent back`, `Closed`, `Attachment added`, `Attachment removed`. |
+| hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Section completed`, `Sent back`, `Closed`, `Cancelled: <reason>`, `Attachment added`, `Attachment removed`. |
 | hstFromStage | enum `ncr_stage` | No | Stage before the action. Only filled when the NCR moved to another group. |
 | hstToStage | enum `ncr_stage` | No | Stage after the action. |
 | hstFromStatus | enum `ncr_status` | No | Status before the action. Only filled when the status changed. |
@@ -426,3 +427,10 @@ the data model is reviewed and submitted there):
    Quality checks every field again and sets `ncrIsDraft = 0`. Only the creator
    can delete an NCR, and only while it is a draft. Drafts are left out of the
    list and the dashboard numbers unless asked for with `?draft=mine`.
+7. **Cancelled.** Only an Administrator can cancel an NCR, and only while it is
+   Active (not a draft). Cancelling sets `ncrStatus` to `Closed` and fills
+   `ncrCancelReason`, so rule 2 still holds: "Cancelled" is a label the server
+   works out (`displayStatus`), like "Draft". The history row is `Cancelled: `
+   plus the reason (shortened with `…` to fit `hstAction`; the full reason is in
+   `ncrCancelReason`) and the stage stays where it stopped. Decided in #449 D18 (question 7,
+   option B); built in #478 B23.

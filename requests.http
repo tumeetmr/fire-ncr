@@ -234,6 +234,45 @@ Content-Type: application/json
 
 {}
 
+### Login as an Administrator first (cancel is admin only)
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "usrEmail": "tumee@firencr.com", "password": "admin123" }
+
+### Cancel an NCR as an Administrator — 200, ncrStatus Closed, displayStatus Cancelled, last history row "Cancelled: Duplicate of NCR 2026-022, raised twic…" (use an Active Id; change 23)
+POST http://localhost:3000/api/ncrs/23/cancel
+Content-Type: application/json
+
+{ "reason": "Duplicate of NCR 2026-022, raised twice by mistake." }
+
+### Failure case: no reason gives a 400 with reason
+POST http://localhost:3000/api/ncrs/24/cancel
+Content-Type: application/json
+
+{}
+
+### Failure case: cancelling a Closed NCR gives a 400 (2026-002 is Closed in the seed data)
+POST http://localhost:3000/api/ncrs/2/cancel
+Content-Type: application/json
+
+{ "reason": "Trying to cancel a closed NCR" }
+
+### Only the cancelled NCRs — 200
+GET http://localhost:3000/api/ncrs?displayStatus=Cancelled
+
+### Login as Engineering, then try to cancel
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "usrEmail": "engineering@firencr.com", "password": "admin123" }
+
+### Failure case: a non-admin cancelling gives a 403 "Only an administrator can cancel an NCR"
+POST http://localhost:3000/api/ncrs/24/cancel
+Content-Type: application/json
+
+{ "reason": "An engineer trying to cancel" }
+
 ### Notices for Engineering — 200, newest first (submit a Quality section first to make one)
 GET http://localhost:3000/api/notifications?group=Engineering
 

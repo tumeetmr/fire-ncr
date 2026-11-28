@@ -8,7 +8,7 @@ import { isClosedEarly } from "./ncr-stages.js";
 export const STAGE_ORDER = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
 
 // The values of displayStatus the server sends (server/lib/workflow.js), in the order the Status column sorts
-export const DISPLAY_STATUSES = ["Draft", "With Quality", "With Engineering", "With Operations", "With Purchasing", "Awaiting Quality close-out", "Closed"];
+export const DISPLAY_STATUSES = ["Draft", "With Quality", "With Engineering", "With Operations", "With Purchasing", "Awaiting Quality close-out", "Closed", "Cancelled"];
 
 const STATUS_CHIP_COLOUR = { Draft: "amber", "Awaiting Quality close-out": "amber", Closed: "green" };
 

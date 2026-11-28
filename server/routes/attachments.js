@@ -14,6 +14,7 @@ import { getNcrById } from "../db/ncr-repo.js";
 import { listAttachmentsForNCR, getAttachment, insertAttachment, deleteAttachment } from "../db/attachment-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { maxLength } from "../lib/validation.js";
+import { displayStatus } from "../lib/workflow.js";
 
 // Vercel refuses a function request body over 4.5 MB, so the limit stays under it
 export const MAX_BYTES = 4 * 1024 * 1024;
@@ -156,7 +157,7 @@ export default async function attachmentRoutes(app) {
     const ncr = await getNcrById(id);
     if (!ncr) return notFound(reply, id);
     if (ncr.ncrStatus === "Closed") {
-      return reply.code(400).send(fail({ _form: "This NCR is Closed, so its attachments cannot be changed" }));
+      return reply.code(400).send(fail({ _form: `This NCR is ${displayStatus(ncr)}, so its attachments cannot be changed` }));
     }
 
     // A video link is JSON ({ attLocation, attDescription }); a file is the raw body
@@ -222,7 +223,7 @@ export default async function attachmentRoutes(app) {
     const ncr = await getNcrById(id);
     if (!ncr) return notFound(reply, id);
     if (ncr.ncrStatus === "Closed") {
-      return reply.code(400).send(fail({ _form: "This NCR is Closed, so its attachments cannot be changed" }));
+      return reply.code(400).send(fail({ _form: `This NCR is ${displayStatus(ncr)}, so its attachments cannot be changed` }));
     }
     const attachment = await getAttachment(ncr.Id, attachmentId);
     if (!attachment) return reply.code(404).send(fail({ _form: `Attachment ${attachmentId} was not found on NCR ${id}` }));

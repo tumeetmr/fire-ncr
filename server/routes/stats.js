@@ -7,6 +7,7 @@ export default async function statsRoutes(app) {
     return ok({
       activeCount: counts.Active,
       closedCount: counts.Closed,
+      cancelledCount: counts.Cancelled,
       byStage: await countActiveByStage(),
       averageTurnaroundDays: await averageTurnaroundDays(),
     });

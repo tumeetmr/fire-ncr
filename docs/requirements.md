@@ -74,6 +74,7 @@ sections filled in.
 Mostly Prototype 1 (Quality section).
 
 • The system must only use two statuses which are Active and Closed. (Client Q&A)
+• Only an Administrator may cancel an NCR. A cancelled NCR is stored as Closed with a required reason and is shown as "Cancelled", so the two-status rule above still holds. (Instructor progress feedback 2026-11-15, decided in #449 D18 question 7 option B, built in #478)
 • A failed re-inspection must close the current NCR and open a new linked one. (NCR Form Page 1 & 2 / Client Q&A)
 • Each department must only edit its own designated section. (NCR Form Page 1 / Client Q&A)
 • The Purchase Order (PO) or Production Number field must accept manual entry. (NCR Form Page 1 / Client Q&A)
