@@ -32,6 +32,8 @@
                         <span id="ncr-stage" class="chip" hidden></span>
                     </div>
                     <p class="ncr-header__link" id="ncr-replacement" hidden></p>
+                    <!-- The full reason an Administrator gave for cancelling (the history keeps a shortened copy) -->
+                    <p class="ncr-header__link" id="ncr-cancel-reason" hidden></p>
                 <dl class="ncr-header__meta" id="ncr-meta" hidden>
                     <div><dt>Supplier</dt><dd data-meta="supplier"></dd></div>
                     <div><dt>PO</dt><dd class="mono" data-meta="po"></dd></div>
@@ -48,6 +50,11 @@
                     <!-- Close the current NCR and create a replacement -->
                     <button type="button" class="btn btn--primary" id="close-replace-ncr-btn" hidden>
                         Close and start a new NCR
+                    </button>
+                    <!-- Administrators only (ncr-details.js checks the role and the status). Red and on its
+                         own row so it is not mixed up with Close, or with the form's Cancel link. -->
+                    <button type="button" class="btn btn--danger ncr-header__cancel" id="cancel-ncr-btn" hidden>
+                        Cancel this NCR
                     </button>
                 </div>
             </header>
@@ -335,6 +342,45 @@
                 </button>
                 <button type="submit" class="btn btn--primary" id="confirm-close-ncr-btn">
                     Confirm
+                </button>
+            </footer>
+        </form>
+    </dialog>
+    <!-- Confirmation window for cancelling an NCR (Administrators only) -->
+    <dialog id="cancel-ncr-modal" class="modal" aria-labelledby="cancel-ncr-modal-title" aria-describedby="cancel-ncr-modal-description">
+        <form id="cancel-ncr-form" class="modal__panel" method="dialog" novalidate>
+            <header class="modal__head">
+                <h2 id="cancel-ncr-modal-title" class="modal__title">Cancel this NCR?</h2>
+            </header>
+            <div class="modal__body">
+                <p id="cancel-ncr-modal-description">
+                    This stops the NCR for everyone and cannot be undone.
+                </p>
+
+                <div class="field is-required" id="cancel-ncr-field">
+                    <label class="label" for="cancel-ncr-reason">
+                        Reason <span class="label__star" aria-hidden="true">*</span>
+                    </label>
+                    <textarea class="textarea is-required"
+                              id="cancel-ncr-reason"
+                              name="reason"
+                              rows="3"
+                              minlength="10"
+                              maxlength="500"
+                              required
+                              autofocus
+                              aria-describedby="f-cancel-reason-help"></textarea>
+                    <p class="hint" id="f-cancel-reason-help">10 to 500 characters. Everyone can read it on this NCR.</p>
+                </div>
+                <!-- Errors show here: the toast sits behind an open dialog -->
+                <p id="cancel-ncr-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <footer class="modal__foot">
+                <button type="button" class="btn btn--secondary" data-modal-close>
+                    Go back
+                </button>
+                <button type="submit" class="btn btn--danger" id="confirm-cancel-ncr-btn">
+                    Cancel this NCR
                 </button>
             </footer>
         </form>

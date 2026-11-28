@@ -87,6 +87,11 @@
         flex: 1;
     }
 
+    /* Cancel this NCR (Administrators): its own row, apart from the Close buttons */
+    .ncr-header__actions > .ncr-header__cancel {
+        flex: 1 0 100%;
+    }
+
     /* Explains why an action is off; takes its own row under the buttons */
     .ncr-header__actions > .helper-text {
         flex: 1 0 100%;

@@ -13,8 +13,10 @@ const STAGE_CHIP = {
 // Status chip + stage chip. The status chip is #ncr-status on every page.
 export function renderHeaderChips(ncr) {
     const status = document.querySelector("#ncr-status");
-    status.textContent = ncr.ncrStatus || "Unknown";
-    status.className = "chip " + (ncr.ncrStatus === "Closed" ? "chip--green" : "chip--blue");
+    // A cancelled NCR is Closed with a cancel reason; the chip says so in words (displayStatus)
+    const cancelled = ncr.displayStatus === "Cancelled";
+    status.textContent = cancelled ? "Cancelled" : ncr.ncrStatus || "Unknown";
+    status.className = "chip " + (cancelled ? "chip--grey" : ncr.ncrStatus === "Closed" ? "chip--green" : "chip--blue");
 
     const stage = document.querySelector("#ncr-stage");
     stage.textContent = ncr.ncrStage || "";
