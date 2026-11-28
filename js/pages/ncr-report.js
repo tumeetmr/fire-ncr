@@ -89,6 +89,8 @@ async function loadReport() {
         pending.hidden = !engineeringRequired || Boolean(engineering);
         engineeringContent.hidden = !engineeringRequired || !engineering;
         if (engineeringRequired && engineering) {
+            setValue("engineerUser", engineering.engineerUser && formatUserName(engineering.engineerUser));
+            setValue("engDate", engineering.engDate && formatDate(engineering.engDate));
             setChoice("engDisposition", engineering.engDisposition);
             setValue("engDispositionSteps", engineering.engDispositionSteps);
             setChoice("engCustomerNotify", yesNoValue(engineering.engCustomerNotify));
@@ -96,8 +98,6 @@ async function loadReport() {
             setValue("engOriginalRev", engineering.engOriginalRev);
             setValue("engUpdatedRev", engineering.engUpdatedRev);
             setValue("engRevisionDate", engineering.engRevisionDate && formatDate(engineering.engRevisionDate));
-            setValue("engineerUser", engineering.engineerUser && formatUserName(engineering.engineerUser));
-            setValue("engDate", engineering.engDate && formatDate(engineering.engDate));
         }
 
         document.title = fileName;

@@ -329,16 +329,17 @@ async function loadNcr() {
         // "Open full report" needs this NCR's id in the URL
         const openReportLink = document.querySelector("#open-report-link");
         if (openReportLink) openReportLink.href = `/pages/ncr-report.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
+        // Same order as the Engineering form's two boxes (#475): engineer first, then disposition
         const engineeringFields = engineering ? [
+            ["Engineer", engineering.engineerUser && formatUserName(engineering.engineerUser)],
+            ["Engineering date", engineering.engDate && formatDate(engineering.engDate)],
             ["Disposition", engineering.engDisposition],
             ["Disposition steps", engineering.engDispositionSteps],
             ["Customer notification", yesNo(engineering.engCustomerNotify)],
             ["Drawing update", yesNo(engineering.engDrawingUpdate)],
             ["Original revision", engineering.engOriginalRev],
             ["Updated revision", engineering.engUpdatedRev],
-            ["Revision date", engineering.engRevisionDate && formatDate(engineering.engRevisionDate)],
-            ["Engineer", engineering.engineerUser && formatUserName(engineering.engineerUser)],
-            ["Engineering date", engineering.engDate && formatDate(engineering.engDate)]
+            ["Revision date", engineering.engRevisionDate && formatDate(engineering.engRevisionDate)]
         ] : [];
 
         // Engineering status: Not Required, Not Started, Draft (still at Engineering) or Complete

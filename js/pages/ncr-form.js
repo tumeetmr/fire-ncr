@@ -148,6 +148,10 @@ function showErrors(form, errors) {
         else general.push(message);
     }
 
+    // List problems in screen order, whatever order the client or server sent them in
+    fieldProblems.sort((a, b) =>
+        a.target.compareDocumentPosition(b.target) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+
     // A collapsed section hides its errors: open it before focus moves to the summary
     stageCardsOf(form).forEach((card) => {
         if (card.querySelector(".has-error")) setStageCardOpen(card, true);
@@ -354,11 +358,35 @@ const QUALITY_FIELDS = [
     { name: "ncrQualityDate", label: "Date", type: "date", required: true }
 ];
 
+/* Engineering is two boxes, in the paper form's order (#475):
+   "engineer" = who is filling it in, "disposition" = what is decided and what
+   the customer must be told. The order here is the screen, tab and error order. */
+const ENGINEERING_GROUPS = [
+    { key: "engineer", legend: "Engineer information", intro: "Who is completing the Engineering review, and when." },
+    { key: "disposition", legend: "Customer information and disposition", intro: "What is done with the item and what the customer must be told." }
+];
+
 const ENGINEERING_FIELDS = [
+    {
+        name: "engEngineerUserId",
+        label: "Engineer",
+        type: "select",
+        group: "engineer",
+        required: true,
+        placeholder: "Select an engineer"
+    },
+    {
+        name: "engDate",
+        label: "Engineering Date",
+        type: "date",
+        group: "engineer",
+        required: true
+    },
     {
         name: "engDisposition",
         label: "Disposition",
         type: "choice",
+        group: "disposition",
         required: true,
         options: [
             { value: "Use As Is", label: "Use As Is" },
@@ -371,6 +399,7 @@ const ENGINEERING_FIELDS = [
         name: "engDispositionSteps",
         label: "Disposition Steps",
         type: "textarea",
+        group: "disposition",
         rows: 8,
         required: false,
         placeholder: "Describe the steps required for the disposition."
@@ -379,6 +408,7 @@ const ENGINEERING_FIELDS = [
         name: "engCustomerNotify",
         label: "Customer Notification",
         type: "choice",
+        group: "disposition",
         required: false,
         options: YES_NO
     },
@@ -386,18 +416,21 @@ const ENGINEERING_FIELDS = [
         name: "engDrawingUpdate",
         label: "Drawing Update Required",
         type: "choice",
+        group: "disposition",
         required: false,
         options: YES_NO
     },
     {
         name: "engOriginalRev",
         label: "Original Revision",
+        group: "disposition",
         required: false,
         placeholder: "Enter original revision"
     },
     {
         name: "engUpdatedRev",
         label: "Updated Revision",
+        group: "disposition",
         required: false,
         placeholder: "Enter updated revision"
     },
@@ -405,20 +438,8 @@ const ENGINEERING_FIELDS = [
         name: "engRevisionDate",
         label: "Revision Date",
         type: "date",
+        group: "disposition",
         required: false
-    },
-    {
-        name: "engEngineerUserId",
-        label: "Engineer",
-        type: "select",
-        required: true,
-        placeholder: "Select an engineer"
-    },
-    {
-        name: "engDate",
-        label: "Engineering Date",
-        type: "date",
-        required: true
     }
 ];
 
@@ -958,7 +979,8 @@ const ENGINEERING_FIELDS = [
         initJumpLinks(document.querySelector(".jump-row"));
         initCollapseAll(document.querySelector("[data-collapse-all]"), stageCards);
         const section = form?.querySelector('[data-section="quality"] .field-grid');
-        const engineeringSection = form?.querySelector('[data-section="engineering"] .field-grid');
+        // The whole Engineering body: its two boxes each hold a .field-grid
+        const engineeringSection = form?.querySelector('[data-section="engineering"]');
         const qualityCard = form?.querySelector('[data-section="quality"]')?.closest(".stage-card");
         const engineeringCard = form?.querySelector('[data-section="engineering"]')?.closest(".stage-card");
 
@@ -977,6 +999,33 @@ const ENGINEERING_FIELDS = [
             card.querySelectorAll("a.btn").forEach((link) => { link.hidden = true; });
         }
 
+        /* One Engineering box: a <fieldset> so a screen reader announces the
+           legend on entering it, with a short intro and its own field grid. */
+        function buildEngineeringBox(group) {
+            const box = document.createElement("fieldset");
+            box.className = "form-box";
+            box.dataset.engineeringGroup = group.key;
+
+            const legend = document.createElement("legend");
+            legend.className = "form-box__legend";
+            legend.textContent = group.legend;
+
+            const intro = document.createElement("p");
+            intro.className = "form-box__intro helper-text";
+            intro.textContent = group.intro;
+
+            const grid = document.createElement("div");
+            grid.className = "field-grid field-grid--wide";
+            grid.append(...ENGINEERING_FIELDS.filter((f) => f.group === group.key).map((f) => {
+                if (f.type === "choice") return buildChoicePair(f);
+                if (f.type === "select") return buildSearchablePicker(f);
+                return buildField(f);
+            }));
+
+            box.append(legend, intro, grid);
+            return box;
+        }
+
         if (!section) return;
 
         const syncFormHelp = initFormHelp(form);
@@ -991,11 +1040,8 @@ const ENGINEERING_FIELDS = [
 
         // The create page has no Engineering card, so everything Engineering is optional here
         if (engineeringSection) {
-            engineeringSection.append(...ENGINEERING_FIELDS.map((f) => {
-                if (f.type === "choice") return buildChoicePair(f);
-                if (f.type === "select") return buildSearchablePicker(f);
-                return buildField(f);
-            }));
+            // One box per group; every field keeps its name, so autosave and the server are unchanged
+            engineeringSection.append(...ENGINEERING_GROUPS.map(buildEngineeringBox));
             initChoiceGroups(engineeringSection);
 
             // Show, hide and require the conditional fields as the answers change
@@ -1256,7 +1302,7 @@ const ENGINEERING_FIELDS = [
             const engineeringDraft = readDraft(engineeringDraftKey);
             if (engineeringDraft && stageState(ncr, 1) === "current") {
                 showDraftNotice(
-                    engineeringSection,
+                    engineeringSection.querySelector(".form-box"), // above Box 1, inside the body
                     engineeringDraft,
                     () => { fillEngineering(form, engineeringDraft.data, null, pickers); },
                     engineeringDraftKey

@@ -96,6 +96,9 @@
                             <p class="report-page__not-required" data-engineering-pending hidden>Engineering section not completed</p>
                             <div data-engineering-content>
                                 <dl class="report-page__facts report-page__facts--form">
+                                    <!-- Same order as the Engineering form's two boxes (#475) -->
+                                    <div><dt>Engineer's name</dt><dd data-report-field="engineerUser"></dd></div>
+                                    <div><dt>Date</dt><dd data-report-field="engDate"></dd></div>
                                     <div class="report-page__fact--full"><dt>Review by CF Engineering — Disposition</dt><dd class="report-page__choices" data-report-choice="engDisposition">
                                         <span data-value="Use As Is">☐ Use As Is</span>
                                         <span data-value="Repair">☐ Repair</span>
@@ -114,8 +117,6 @@
                                     <div><dt>Original revision number</dt><dd data-report-field="engOriginalRev"></dd></div>
                                     <div><dt>Updated revision number</dt><dd data-report-field="engUpdatedRev"></dd></div>
                                     <div><dt>Revision date</dt><dd data-report-field="engRevisionDate"></dd></div>
-                                    <div><dt>Engineer's name</dt><dd data-report-field="engineerUser"></dd></div>
-                                    <div><dt>Date</dt><dd data-report-field="engDate"></dd></div>
                                 </dl>
                             </div>
                         </section>

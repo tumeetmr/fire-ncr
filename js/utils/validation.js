@@ -37,7 +37,7 @@ const REQUIRED_FIELDS = {
         "ncrItemMarked", "ncrQualityUserId", "ncrQualityDate"
     ],
     // engDispositionSteps and engUpdatedRev depend on other answers, so they are checked separately
-    engineering: ["engDisposition", "engEngineerUserId", "engDate"]
+    engineering: ["engEngineerUserId", "engDate", "engDisposition"]
 };
 
 const LABELS = {
