@@ -11,18 +11,54 @@ const STATES = {
 
 /* Collapse. The header's .stage-card__toggle button sets aria-expanded and
    hides the elements named in its aria-controls (the body and the footer).
-   The state lives in the DOM, so it is kept for this page visit only. */
+   The state lives in the DOM, so it is kept for this page visit only.
+   The button says Collapse / Expand unless it has data-open-text and
+   data-closed-text (a finished Quality says Hide Quality / Show Quality).
+   A filled [data-collapsed-summary] in the card shows only while it is closed. */
 export function setStageCardOpen(card, open) {
     const toggle = card.querySelector(".stage-card__toggle");
     if (!toggle) return;
     toggle.setAttribute("aria-expanded", String(open));
     const text = toggle.querySelector("[data-toggle-text]");
-    if (text) text.textContent = open ? "Collapse" : "Expand";
+    if (text) {
+        text.textContent = open
+            ? toggle.dataset.openText ?? "Collapse"
+            : toggle.dataset.closedText ?? "Expand";
+    }
     for (const id of toggle.getAttribute("aria-controls").split(" ")) {
         const part = document.getElementById(id);
         if (part) part.hidden = !open;
     }
+    const summary = card.querySelector("[data-collapsed-summary]");
+    if (summary) summary.hidden = open || !summary.textContent.trim();
     card.dispatchEvent(new CustomEvent("stagecardtoggle"));
+}
+
+/* A finished stage starts minimized to its summary bar: the summary items are
+   joined with a separator, and the button gets its own Show / Hide words.
+   The fields stay in the page (hidden, so out of the tab order). */
+export function minimizeStageCard(card, { items, openText, closedText }) {
+    const toggle = card.querySelector(".stage-card__toggle");
+    const summary = card.querySelector("[data-collapsed-summary]");
+    if (!toggle) return;
+    if (openText) toggle.dataset.openText = openText;
+    if (closedText) toggle.dataset.closedText = closedText;
+    if (summary) {
+        summary.replaceChildren();
+        items.filter(Boolean).forEach((item, index) => {
+            if (index) {
+                const dot = document.createElement("span");
+                dot.className = "stage-card__summary-sep";
+                dot.setAttribute("aria-hidden", "true");
+                dot.textContent = "·";
+                summary.append(dot);
+            }
+            const part = document.createElement("span");
+            part.textContent = item;
+            summary.append(part);
+        });
+    }
+    setStageCardOpen(card, false);
 }
 
 export function initStageCardToggle(card) {

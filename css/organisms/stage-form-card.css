@@ -102,6 +102,41 @@
     font-weight: var(--font-weight-semibold);
 }
 
+/* N26 summary bar: one line under the title while a finished stage is
+   minimized (NCR 2026-012 · Supplier · PO; the Done chip beside the title
+   says the status in words). It wraps on a narrow screen rather than
+   scrolling sideways.
+   <p class="stage-card__summary" data-collapsed-summary hidden>
+       <span>NCR 2026-012</span><span class="stage-card__summary-sep" aria-hidden="true">·</span><span>PO 4500012</span>
+   </p> */
+.stage-card__summary {
+    display: flex;
+    flex: 1 1 60%; /* wide enough to start a second row under the title, with room left for the Help switch */
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    min-width: 0;
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+.stage-card__summary[hidden] {
+    display: none;
+}
+
+/* Keep the minimized bar to one line: the Help legend waits until it is open
+   again (the Help switch itself stays) */
+.stage-card:has(.stage-card__toggle[aria-expanded="false"]) .form-help-legend {
+    display: none;
+}
+
+/* ...and the Help switch shares the summary's row instead of taking its own */
+.stage-card:has(.stage-card__toggle[aria-expanded="false"]) .form-help-controls {
+    flex: 0 0 auto;
+    margin-top: 0;
+}
+
 .stage-card__form-id {
     color: var(--muted);
     font-size: var(--font-size-sm);
