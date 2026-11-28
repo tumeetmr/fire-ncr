@@ -1,6 +1,6 @@
 import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
 import { stageState } from "../components/ncr-stages.js";
-import { setStageCardState, setStageCardOpen, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
+import { setStageCardState, setStageCardOpen, minimizeStageCard, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
 import { formatUserName, formatDateTime } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { showToast, showToastNextPage, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
@@ -1185,6 +1185,22 @@ const ENGINEERING_FIELDS = [
 
             // Remove the Quality Cancel link once Quality is finished
             document.getElementById("cancel-link").hidden = qualityLocked;
+
+            /* N26: a finished Quality starts minimized to a one-line bar, so
+               Engineering is on screen without scrolling. Show Quality opens the
+               read-only fields; the choice holds until the page is reloaded.
+               The Done chip beside the title says the status in words. */
+            if (stageState(ncr, 0) === "done" && qualityCard) {
+                minimizeStageCard(qualityCard, {
+                    items: [
+                        `NCR ${ncr.ncrNumber}`,
+                        ncr.supplier ? ncr.supplier.supName : "WIP (no supplier)",
+                        ncr.ncrPOProductionNo ? `PO ${ncr.ncrPOProductionNo}` : "No PO"
+                    ],
+                    openText: "Hide Quality",
+                    closedText: "Show Quality"
+                });
+            }
 
             renderHeaderChips(ncr);
             renderHeaderMeta(ncr);
