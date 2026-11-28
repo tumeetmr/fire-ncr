@@ -1,4 +1,4 @@
-import { getNcrById, closeNcr } from "../services/ncr-service.js";
+import { getNcrById, closeNcr, cancelNcr } from "../services/ncr-service.js";
 import { getCurrentUser } from "../services/auth-service.js";
 import { hasRole } from "../services/access.js";
 import { showToast, showToastNextPage, showPendingToast } from "../components/notifications.js";
@@ -50,6 +50,21 @@ const closeNcrError = document.querySelector("#close-ncr-error");
 const replacementElement = document.querySelector("#ncr-replacement");
 const confirmCloseNcrButton = document.querySelector("#confirm-close-ncr-btn");
 const trackerElement = document.querySelector("#stage-tracker");
+// Elements for cancelling an NCR (Administrators only)
+const cancelNcrButton = document.querySelector("#cancel-ncr-btn");
+const cancelNcrModal = document.querySelector("#cancel-ncr-modal");
+const cancelNcrForm = document.querySelector("#cancel-ncr-form");
+const cancelNcrField = document.querySelector("#cancel-ncr-field");
+const cancelNcrReason = document.querySelector("#cancel-ncr-reason");
+const cancelNcrError = document.querySelector("#cancel-ncr-error");
+const confirmCancelNcrButton = document.querySelector("#confirm-cancel-ncr-btn");
+const cancelReasonElement = document.querySelector("#ncr-cancel-reason");
+// Same limits as POST /api/ncrs/:id/cancel (server/routes/ncrs.js)
+const MIN_CANCEL_REASON = 10;
+const MAX_CANCEL_REASON = 500;
+
+// The NCR number, kept for the toast after cancelling
+let loadedNcrNumber = "";
 
 // Chip colour for each Engineering status
 const ENGINEERING_STATUS_CHIPS = {
@@ -265,6 +280,7 @@ async function loadNcr() {
         showHistoryDuration(ncr, historyItems);
 
         // Update the page heading, breadcrumb, and browser tab title
+        loadedNcrNumber = ncr.ncrNumber;
         numberElement.textContent = `NCR ${ncr.ncrNumber}`;
         document.querySelector("#report-ncr-number").textContent = `NCR ${ncr.ncrNumber}`;
         breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
@@ -351,6 +367,12 @@ async function loadNcr() {
             replacementElement.hidden = false;
         }
 
+        // A cancelled NCR shows the Administrator's full reason (the history keeps a shortened copy)
+        if (ncr.displayStatus === "Cancelled" && ncr.ncrCancelReason) {
+            cancelReasonElement.textContent = `Cancelled: ${ncr.ncrCancelReason}`;
+            cancelReasonElement.hidden = false;
+        }
+
         // Edit opens the edit form for this NCR; a Closed NCR can't be edited
         if (ncr.ncrStatus !== "Closed") {
             editLink.href = `/pages/ncr-edit.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
@@ -366,6 +388,15 @@ async function loadNcr() {
         // Show the Engineering button only to Engineers and Administrators.
         // A failed sign-in lookup just leaves the button hidden.
         const user = await getCurrentUser().catch(() => null);
+
+        // Cancel this NCR: Administrators only, Active NCRs that are not drafts. Hiding it is only
+        // for a good experience; the server checks the role and the status again.
+        cancelNcrButton.hidden = !(
+            hasRole(user, ["Administrator"]) &&
+            ncr.ncrStatus === "Active" &&
+            Number(ncr.ncrIsDraft) !== 1
+        );
+
         if (
             hasRole(user, ["Engineering", "Administrator"]) &&
             ncr.ncrEngineeringRequired &&
@@ -482,6 +513,78 @@ closeNcrForm.addEventListener("submit", async (event) => {
         showCloseError("An unexpected error occurred while closing the NCR.");
     } finally {
         confirmCloseNcrButton.disabled = false;
+    }
+});
+
+// == Cancel this NCR (Administrators only, POST /api/ncrs/:id/cancel)
+
+// Show a problem inside the cancel modal. onReason marks the Reason box as the cause.
+function showCancelError(message, { onReason = false } = {}) {
+    cancelNcrError.textContent = message;
+    cancelNcrError.hidden = false;
+    cancelNcrField.classList.toggle("has-error", onReason);
+    if (onReason) {
+        cancelNcrReason.setAttribute("aria-invalid", "true");
+        cancelNcrReason.setAttribute("aria-describedby", "f-cancel-reason-help cancel-ncr-error");
+        cancelNcrReason.focus();
+    }
+}
+
+function clearCancelError() {
+    cancelNcrError.hidden = true;
+    cancelNcrError.textContent = "";
+    cancelNcrField.classList.remove("has-error");
+    cancelNcrReason.removeAttribute("aria-invalid");
+    cancelNcrReason.setAttribute("aria-describedby", "f-cancel-reason-help");
+}
+
+// The same checks as the server, so most mistakes are caught before sending
+function cancelReasonProblem(reason) {
+    if (!reason) return "Enter the reason for cancelling";
+    if (reason.length < MIN_CANCEL_REASON) return `Must be at least ${MIN_CANCEL_REASON} characters`;
+    if (reason.length > MAX_CANCEL_REASON) return `Must be ${MAX_CANCEL_REASON} characters or fewer`;
+    return null;
+}
+
+cancelNcrButton.addEventListener("click", () => {
+    cancelNcrReason.value = "";
+    clearCancelError();
+    openModal(cancelNcrModal, { opener: cancelNcrButton });
+});
+
+cancelNcrForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const reason = cancelNcrReason.value.trim();
+    const problem = cancelReasonProblem(reason);
+    if (problem) {
+        showCancelError(problem, { onReason: true });
+        return;
+    }
+
+    clearCancelError();
+    confirmCancelNcrButton.disabled = true;
+
+    try {
+        const result = await cancelNcr(id, { reason });
+
+        if (!result.ok) {
+            const errors = result.errors || {};
+            if (errors.reason) showCancelError(errors.reason, { onReason: true });
+            else showCancelError(Object.values(errors).join(" ") || "The NCR could not be cancelled.");
+            return;
+        }
+
+        closeModal();
+
+        // The page reloads to show the Cancelled NCR, so show the message there
+        showToastNextPage(loadedNcrNumber ? `NCR ${loadedNcrNumber} cancelled.` : "NCR cancelled.");
+        window.location.reload();
+    } catch (error) {
+        console.error(error);
+        showCancelError("An unexpected error occurred while cancelling the NCR.");
+    } finally {
+        confirmCancelNcrButton.disabled = false;
     }
 });
 
