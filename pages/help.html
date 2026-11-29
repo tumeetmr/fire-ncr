@@ -8,45 +8,343 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/pages/help.css">
     <script type="module" src="../js/app.js"></script>
+    <script type="module" src="../js/pages/help.js"></script>
 </head>
 <body>
-    <main id="main">
+    <!-- The help centre. Each topic is an <article data-help-article> inside a
+         <section data-help-section>; the contents list links to every article and
+         js/pages/help.js filters both with the search box. Keep the words plain:
+         short sentences, one action per step, the button names in bold. -->
+    <main id="main" class="help">
+        <nav class="help-nav" aria-label="Help topics">
+            <form class="search help-nav__search" role="search" data-search>
+                <label class="sr-only" for="help-search">Search help</label>
+                <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                <input class="search__input" id="help-search" type="search" placeholder="Search help" autocomplete="off">
+                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+            </form>
 
-        <h1>Quick Guide to NCRs at Crossfire</h1>
+            <!-- Phones: the topic list folds away behind this button -->
+            <button type="button" class="help-nav__toggle" aria-expanded="false" aria-controls="help-nav-lists">
+                Browse topics
+                <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+            </button>
 
-            <h2>What an NCR is and when to raise one</h2>
-                <p>An <strong>NCR (Non-Conformance Report)</strong> tracks a problem when a part, material, or process does not meet requirements. Raise an NCR as soon as you find a defect, a safety issue, or a deviation from the agreed plan.</p>
+            <div class="help-nav__lists" id="help-nav-lists">
+                <p class="help-nav__group">Getting started</p>
+                <ul>
+                    <li><a href="#what-is-an-ncr">What is an NCR?</a></li>
+                    <li><a href="#your-account">Your account and group</a></li>
+                    <li><a href="#finding-your-way">Finding your way around</a></li>
+                </ul>
+                <p class="help-nav__group">Quality</p>
+                <ul>
+                    <li><a href="#start-an-ncr">Start a new NCR</a></li>
+                    <li><a href="#fill-in-quality">Fill in the Quality section</a></li>
+                    <li><a href="#send-quality">Send it to the next team</a></li>
+                    <li><a href="#drafts">Drafts and autosave</a></li>
+                </ul>
+                <p class="help-nav__group">Engineering</p>
+                <ul>
+                    <li><a href="#engineering-queue">Find NCRs waiting for you</a></li>
+                    <li><a href="#engineering-review">Complete the Engineering review</a></li>
+                </ul>
+                <p class="help-nav__group">Working with NCRs</p>
+                <ul>
+                    <li><a href="#find-an-ncr">Find an NCR</a></li>
+                    <li><a href="#ncr-page">Read an NCR page</a></li>
+                    <li><a href="#attach-files">Attach photos and files</a></li>
+                    <li><a href="#print-report">Print or save a report</a></li>
+                    <li><a href="#close-an-ncr">Close or cancel an NCR</a></li>
+                    <li><a href="#statuses">What each status means</a></li>
+                </ul>
+                <p class="help-nav__group">Suppliers and products</p>
+                <ul>
+                    <li><a href="#catalog">Look up and add products</a></li>
+                </ul>
+                <p class="help-nav__group">Questions</p>
+                <ul>
+                    <li><a href="#faq">Common questions</a></li>
+                    <li><a href="#contact">Get more help</a></li>
+                </ul>
+            </div>
+        </nav>
 
-            <h2>The five stages of an NCR</h2>
-                <p>An NCR moves through five main stages to get resolved. <strong>In this version of the guide, only the Quality section is filled in below.</strong></p>
+        <div class="help-content">
+            <header class="help-hero">
+                <h1 class="help-hero__title">Help and guides</h1>
+                <p class="help-hero__lead">Short, step-by-step answers for everyday work in Fire-NCR. Pick a topic below, or search for what you need.</p>
+            </header>
+
+            <ul class="help-cards" aria-label="Popular topics">
+                <li>
+                    <a class="help-card" href="#getting-started">
+                        <span class="help-card__icon" aria-hidden="true"><svg class="icon icon--lg" focusable="false"><use href="/assets/icons/sprite.svg#icon-help"></use></svg></span>
+                        <span class="help-card__text"><strong>Getting started</strong><span>New here? Start with the basics</span></span>
+                    </a>
+                </li>
+                <li>
+                    <a class="help-card" href="#quality">
+                        <span class="help-card__icon" aria-hidden="true"><svg class="icon icon--lg" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg></span>
+                        <span class="help-card__text"><strong>Raise an NCR</strong><span>Report a problem and send it on</span></span>
+                    </a>
+                </li>
+                <li>
+                    <a class="help-card" href="#engineering">
+                        <span class="help-card__icon" aria-hidden="true"><svg class="icon icon--lg" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg></span>
+                        <span class="help-card__text"><strong>Engineering review</strong><span>Decide what happens to the part</span></span>
+                    </a>
+                </li>
+                <li>
+                    <a class="help-card" href="#working-with-ncrs">
+                        <span class="help-card__icon" aria-hidden="true"><svg class="icon icon--lg" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg></span>
+                        <span class="help-card__text"><strong>Find and share</strong><span>Search, attach files, print reports</span></span>
+                    </a>
+                </li>
+            </ul>
+
+            <p class="help-empty" role="status" hidden></p>
+
+            <!-- == Getting started -->
+            <section class="help-section" id="getting-started" data-help-section aria-labelledby="getting-started-title">
+                <h2 class="help-section__title" id="getting-started-title">Getting started</h2>
+
+                <article class="help-article" id="what-is-an-ncr" data-help-article aria-labelledby="what-is-an-ncr-title">
+                    <h3 id="what-is-an-ncr-title">What is an NCR?</h3>
+                    <p>An <strong>NCR (Non-Conformance Report)</strong> records a part or material that does not meet its requirements: what is wrong, how many are affected and what will be done about it.</p>
+                    <p>Each NCR moves through five stages, one team at a time:</p>
+                    <ol class="help-stages">
+                        <li><strong>Quality</strong> finds the problem and describes it.</li>
+                        <li><strong>Engineering</strong> decides what to do with the part (only when Quality asks for it).</li>
+                        <li><strong>Operations</strong> carries out the decision.</li>
+                        <li><strong>Procurement</strong> handles anything with the supplier.</li>
+                        <li><strong>Quality close-out</strong> checks the work and closes the NCR.</li>
+                    </ol>
+                    <p>The row of steps at the top of every NCR shows which stage it is at.</p>
+                </article>
+
+                <article class="help-article" id="your-account" data-help-article aria-labelledby="your-account-title">
+                    <h3 id="your-account-title">Your account and group</h3>
+                    <p>Sign in with your work email and password. Your <strong>group</strong> (Quality, Engineering, Operations, Procurement or Administrator) decides which sections you can fill in.</p>
                     <ul>
-                        <li><strong>Quality:</strong> The team identifies the problem, documents the details, and logs the issue.</li>
-                        <li><strong>Engineering:</strong> The technical team reviews the issue and decides on a fix.</li>
-                        <li><strong>Operations:</strong> The team on the floor executes the chosen fix.</li>
-                        <li><strong>Procurement:</strong> The purchasing team handles any material returns or vendor credits.</li>
-                        <li><strong>Quality Close-out:</strong> The quality team verifies the fix is done and closes the report.</li>
+                        <li>To see your name, email and group, select your initials in the top-right corner.</li>
+                        <li>To sign out, select your initials, then <strong>Sign out</strong>.</li>
                     </ul>
+                    <div class="notice notice--info">
+                        <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-info"></use></svg>
+                        <div class="notice__body"><p class="notice__text">If your account says <strong>Read-only</strong>, you can look at NCRs but not change them. Ask an Administrator to add you to your team's group.</p></div>
+                    </div>
+                </article>
 
-            <h2>How to create an NCR</h2>
-                <p>To start a new report, fill out the required fields. You must fill in the <strong>Item Name</strong>, <strong>Defect Description</strong>, and <strong>Location Found</strong>. You do not need to type an NCR number. The system automatically creates a unique <strong>NCR number for you</strong> once you save.</p>
+                <article class="help-article" id="finding-your-way" data-help-article aria-labelledby="finding-your-way-title">
+                    <h3 id="finding-your-way-title">Finding your way around</h3>
+                    <dl class="help-terms">
+                        <div><dt>NCR log</dt><dd>The list of every NCR. It opens on <strong>My queue</strong>: the NCRs waiting for your team.</dd></div>
+                        <div><dt>New NCR</dt><dd>Starts a new report.</dd></div>
+                        <div><dt>Suppliers and products</dt><dd>The lists the form picks from.</dd></div>
+                        <div><dt>The bell</dt><dd>Tells you when an NCR has reached your team.</dd></div>
+                    </dl>
+                    <p>On a phone, these links are in the bar at the bottom of the screen and in the menu (☰) at the top.</p>
+                </article>
+            </section>
 
-            <h2>How to find an old NCR</h2>
-                <p>You can locate past reports using the main list view. Use the <strong>search bar</strong> to type in keywords or numbers. Use <strong>filters</strong> to narrow down the list by date or stage. Click the column headers to use <strong>sorting</strong> to order the list from newest to oldest.</p>
+            <!-- == Quality -->
+            <section class="help-section" id="quality" data-help-section aria-labelledby="quality-title">
+                <h2 class="help-section__title" id="quality-title">Quality</h2>
 
-            <h2>How to edit an NCR</h2>
-                <p>Open the report you want to change. Click the <strong>Edit button</strong> at the top of the screen. Make your updates in the text fields. Click <strong>Save</strong> when you are finished to apply your changes.</p>
+                <article class="help-article" id="start-an-ncr" data-help-article aria-labelledby="start-an-ncr-title">
+                    <h3 id="start-an-ncr-title">Start a new NCR</h3>
+                    <ol class="help-steps">
+                        <li>Select <strong>New NCR</strong>.</li>
+                        <li>If you have unfinished drafts, you can pick one to carry on, or select <strong>Start a new NCR</strong>.</li>
+                        <li>The form opens with a new NCR number already given to it. Fill it in at your own pace: it saves as you type.</li>
+                    </ol>
+                </article>
 
-            <h2>What Active and Closed mean</h2>
-                <p>The status tells you the current state of the report:</p>
+                <article class="help-article" id="fill-in-quality" data-help-article aria-labelledby="fill-in-quality-title">
+                    <h3 id="fill-in-quality-title">Fill in the Quality section</h3>
+                    <p>Each field is marked <strong>Required</strong>, <strong>Optional</strong> or <strong>Read-only</strong>. A few fields are worth knowing about:</p>
+                    <dl class="help-terms">
+                        <div><dt>Identify Process Applicable</dt><dd>Choose <strong>WIP (Production Order)</strong> for parts made in-house. There is then no supplier to pick.</dd></div>
+                        <div><dt>Supplier, item and people</dt><dd>Start typing a name or SAP number and pick it from the list.</dd></div>
+                        <div><dt>Quantity Defective</dt><dd>Cannot be more than Quantity Received.</dd></div>
+                        <div><dt>Engineering required</dt><dd>Choose <strong>No</strong> if Engineering does not need to review it. The NCR then goes straight to Operations.</dd></div>
+                    </dl>
+                    <p>The <strong>Before you send</strong> box on the right lists anything still missing. Select an item to jump to that field.</p>
+                    <div class="notice notice--info">
+                        <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-info"></use></svg>
+                        <div class="notice__body"><p class="notice__text">Know the form well? Switch <strong>Help</strong> off above the form to hide the hints.</p></div>
+                    </div>
+                </article>
+
+                <article class="help-article" id="send-quality" data-help-article aria-labelledby="send-quality-title">
+                    <h3 id="send-quality-title">Send it to the next team</h3>
+                    <ol class="help-steps">
+                        <li>Check your answers. <strong>Before you send</strong> says <em>Ready to send</em> when nothing is missing.</li>
+                        <li>Tick <strong>I have checked this section and I am ready to send it on</strong>.</li>
+                        <li>Select <strong>Send to Engineering</strong> (or <strong>Send to Operations</strong> when Engineering is not required).</li>
+                    </ol>
+                    <p>The next team gets a notification. Your section is then locked so it cannot be changed by mistake.</p>
+                </article>
+
+                <article class="help-article" id="drafts" data-help-article aria-labelledby="drafts-title">
+                    <h3 id="drafts-title">Drafts and autosave</h3>
                     <ul>
-                        <li><strong>Active:</strong> The issue is still being investigated, fixed, or reviewed.</li>
-                        <li><strong>Closed:</strong> The fix is complete, verified, and no further action is needed.</li>
+                        <li>Your work saves by itself a moment after you stop typing. <strong>Save draft</strong> saves straight away.</li>
+                        <li>Find your unfinished NCRs under <strong>My drafts</strong> in the NCR log, then select <strong>Continue</strong>.</li>
+                        <li>To delete a draft you no longer need, select the bin icon next to it, or <strong>Delete draft</strong> on the form. Only the person who started a draft can delete it, and only before it is sent.</li>
                     </ul>
+                </article>
+            </section>
 
-            <h2>Who to contact</h2>
-                <p>For help with this tool, contact the <strong>Quality Assurance Help Desk</strong> at extension 4455.</p>
+            <!-- == Engineering -->
+            <section class="help-section" id="engineering" data-help-section aria-labelledby="engineering-title">
+                <h2 class="help-section__title" id="engineering-title">Engineering</h2>
 
+                <article class="help-article" id="engineering-queue" data-help-article aria-labelledby="engineering-queue-title">
+                    <h3 id="engineering-queue-title">Find NCRs waiting for you</h3>
+                    <ul>
+                        <li>The bell shows a number when an NCR reaches Engineering. Select a notification to open the NCR.</li>
+                        <li>In the NCR log, <strong>My queue</strong> and <strong>Awaiting Engineering</strong> list the NCRs that need you.</li>
+                    </ul>
+                </article>
+
+                <article class="help-article" id="engineering-review" data-help-article aria-labelledby="engineering-review-title">
+                    <h3 id="engineering-review-title">Complete the Engineering review</h3>
+                    <ol class="help-steps">
+                        <li>Open the NCR and select <strong>Start Engineering</strong> (or <strong>Continue Engineering</strong>).</li>
+                        <li>Under <strong>Engineer information</strong>, choose yourself and the date.</li>
+                        <li>Under <strong>Customer information and disposition</strong>, choose what happens to the part: Use As Is, Repair, Rework or Scrap.</li>
+                        <li>Select <strong>Send to Operations</strong>.</li>
+                    </ol>
+                    <p>Some fields appear only when they apply:</p>
+                    <ul>
+                        <li><strong>Disposition Steps</strong> are needed for Repair or Rework.</li>
+                        <li><strong>Updated Revision</strong> is needed when the drawing changes.</li>
+                    </ul>
+                </article>
+            </section>
+
+            <!-- == Working with NCRs -->
+            <section class="help-section" id="working-with-ncrs" data-help-section aria-labelledby="working-with-ncrs-title">
+                <h2 class="help-section__title" id="working-with-ncrs-title">Working with NCRs</h2>
+
+                <article class="help-article" id="find-an-ncr" data-help-article aria-labelledby="find-an-ncr-title">
+                    <h3 id="find-an-ncr-title">Find an NCR</h3>
+                    <ul>
+                        <li>Choose a view at the top of the NCR log: <strong>My queue</strong>, <strong>My drafts</strong>, <strong>All active</strong>, <strong>Awaiting Engineering</strong> or <strong>Complete</strong>.</li>
+                        <li>Type in the search box to find an NCR by number, supplier, SAP number or words from the defect.</li>
+                        <li>Narrow the list by supplier or status, and select a column heading to sort by it.</li>
+                        <li><strong>Export CSV</strong> downloads the list you are looking at, ready to open in Excel.</li>
+                    </ul>
+                </article>
+
+                <article class="help-article" id="ncr-page" data-help-article aria-labelledby="ncr-page-title">
+                    <h3 id="ncr-page-title">Read an NCR page</h3>
+                    <dl class="help-terms">
+                        <div><dt>The steps along the top</dt><dd>Show where the NCR is. Select Quality or Engineering to jump to that section.</dd></div>
+                        <div><dt>Form</dt><dd>Everything each team has filled in.</dd></div>
+                        <div><dt>Files</dt><dd>Photos, documents and video links.</dd></div>
+                        <div><dt>Activity</dt><dd>Who did what, and when.</dd></div>
+                        <div><dt>Report</dt><dd>A printable copy.</dd></div>
+                        <div><dt>At a glance</dt><dd>The box on the right with the key facts: status, how long it has been open and how many parts are affected.</dd></div>
+                    </dl>
+                </article>
+
+                <article class="help-article" id="attach-files" data-help-article aria-labelledby="attach-files-title">
+                    <h3 id="attach-files-title">Attach photos and files</h3>
+                    <ol class="help-steps">
+                        <li>Open the NCR and select the <strong>Files</strong> tab.</li>
+                        <li>Drag files onto the box, or select <strong>choose files</strong>.</li>
+                        <li>For a video, paste its YouTube or Vimeo link and select <strong>Add link</strong>.</li>
+                    </ol>
+                    <p>You can add photos (JPEG, PNG, GIF, WebP), PDF, Word and Excel files, up to 4 MB each. Files cannot be changed once an NCR is closed.</p>
+                </article>
+
+                <article class="help-article" id="print-report" data-help-article aria-labelledby="print-report-title">
+                    <h3 id="print-report-title">Print or save a report</h3>
+                    <ol class="help-steps">
+                        <li>Open the NCR and select the <strong>Report</strong> tab.</li>
+                        <li>Choose <strong>Full</strong> for everything, or <strong>Supplier</strong> for a copy to send to the supplier.</li>
+                        <li>Select <strong>Print or save PDF</strong>. To save a file, choose <strong>Save as PDF</strong> in the print window.</li>
+                    </ol>
+                </article>
+
+                <article class="help-article" id="close-an-ncr" data-help-article aria-labelledby="close-an-ncr-title">
+                    <h3 id="close-an-ncr-title">Close or cancel an NCR</h3>
+                    <ul>
+                        <li><strong>Close NCR</strong>, at the top of the NCR page, ends it. You can add a short reason.</li>
+                        <li><strong>Close and start a new NCR</strong>, in the <strong>⋯</strong> menu, closes it and opens a new one with the same Quality details. Use it when the details were wrong.</li>
+                        <li><strong>Cancel this NCR</strong>, also in the <strong>⋯</strong> menu, is for Administrators only. It needs a reason that everyone can read.</li>
+                    </ul>
+                    <div class="notice notice--warning">
+                        <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>
+                        <div class="notice__body"><p class="notice__text">Closing and cancelling cannot be undone.</p></div>
+                    </div>
+                </article>
+
+                <article class="help-article" id="statuses" data-help-article aria-labelledby="statuses-title">
+                    <h3 id="statuses-title">What each status means</h3>
+                    <dl class="help-terms">
+                        <div><dt><span class="chip chip--amber">Draft</span></dt><dd>Started but not sent yet. Only the person who started it sees it.</dd></div>
+                        <div><dt><span class="chip chip--grey">With Quality</span></dt><dd>Waiting at that team. The same goes for With Engineering, With Operations and With Purchasing.</dd></div>
+                        <div><dt><span class="chip chip--amber">Awaiting Quality close-out</span></dt><dd>The work is done; Quality needs to check it and close it.</dd></div>
+                        <div><dt><span class="chip chip--green">Closed</span></dt><dd>Finished. Nothing more can be changed.</dd></div>
+                        <div><dt><span class="chip chip--grey">Cancelled</span></dt><dd>Stopped by an Administrator. The NCR page shows the reason.</dd></div>
+                    </dl>
+                </article>
+            </section>
+
+            <!-- == Suppliers and products -->
+            <section class="help-section" id="suppliers" data-help-section aria-labelledby="suppliers-title">
+                <h2 class="help-section__title" id="suppliers-title">Suppliers and products</h2>
+
+                <article class="help-article" id="catalog" data-help-article aria-labelledby="catalog-title">
+                    <h3 id="catalog-title">Look up and add products</h3>
+                    <ul>
+                        <li>Open <strong>Suppliers and products</strong> to see everything the NCR form can pick from, and how many NCRs each has.</li>
+                        <li>To add a product, select <strong>Add product</strong> and enter its SAP number and description.</li>
+                        <li>Type the SAP number exactly as it appears, leading zeros included (004512 and 4512 are different products). You are told straight away if it is already in the list.</li>
+                    </ul>
+                </article>
+            </section>
+
+            <!-- == Questions -->
+            <section class="help-section" id="questions" data-help-section aria-labelledby="questions-title">
+                <h2 class="help-section__title" id="questions-title">Questions</h2>
+
+                <article class="help-article" id="faq" data-help-article aria-labelledby="faq-title">
+                    <h3 id="faq-title">Common questions</h3>
+                    <details class="help-faq">
+                        <summary>Why can't I change a section?</summary>
+                        <p>A section can only be changed while the NCR is at that stage, and only by that team. Once a section is sent it is locked, so the next team knows it will not change.</p>
+                    </details>
+                    <details class="help-faq">
+                        <summary>I closed the page. Is my work lost?</summary>
+                        <p>No. Your work saves as you type. Open <strong>My drafts</strong> in the NCR log and select <strong>Continue</strong>. If the connection dropped, the page keeps a copy on your device and offers to restore it next time.</p>
+                    </details>
+                    <details class="help-faq">
+                        <summary>Engineering says "Not required". Is that a problem?</summary>
+                        <p>No. Quality chose that Engineering does not need to review this NCR, so it went straight to Operations.</p>
+                    </details>
+                    <details class="help-faq">
+                        <summary>Why is the Send button greyed out?</summary>
+                        <p>Tick <strong>I have checked this section and I am ready to send it on</strong> first. If anything is still missing, <strong>Before you send</strong> lists it.</p>
+                    </details>
+                    <details class="help-faq">
+                        <summary>I can't find a supplier or product in the list.</summary>
+                        <p>Check it in <strong>Suppliers and products</strong>. A missing product can be added there; ask an Administrator about a missing supplier.</p>
+                    </details>
+                </article>
+
+                <article class="help-article" id="contact" data-help-article aria-labelledby="contact-title">
+                    <h3 id="contact-title">Get more help</h3>
+                    <p>Still stuck? Contact the <strong>Quality Assurance Help Desk</strong> at extension <strong>4455</strong>.</p>
+                </article>
+            </section>
+        </div>
     </main>
 </body>
 </html>
