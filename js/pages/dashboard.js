@@ -1,16 +1,17 @@
+// The NCR log: queue buttons, search, filters, sorting, paging and CSV export.
 import { listNcrs, getLookups } from "../services/ncr-service.js";
-import { initSegmented, setFilterCount } from "../components/segmented.js";
-import { initSearch } from "../components/search.js";
 import { getCurrentUser } from "../services/auth-service.js";
+import { initSegmented, setFilterCount, setPressed } from "../components/segmented.js";
+import { initSearch } from "../components/search.js";
 import { createTableControls } from "../components/table-controls.js";
-import { buildNcrRow, DISPLAY_STATUSES } from "../components/ncr-log-row.js";
+import { buildNcrRow } from "../components/ncr-log-row.js";
 import { confirmDeleteDraft } from "../components/draft-prompt.js";
 import { DRAFTS_CHANGED } from "../components/draft-autosave.js";
 import { showToast, showPendingToast } from "../components/notifications.js";
-
-// No sign-in yet (Prototype 1 is the Quality Rep only), the same placeholder
-// person as the app header. "My queue" is the active NCRs waiting on their stage.
-const MY_STAGE = "Quality";
+import { DISPLAY_STATUSES, stagesForUser } from "../utils/workflow.js";
+import { ncrLabel } from "../utils/formatters.js";
+import { button } from "../utils/dom.js";
+import { NEW_NCR_URL } from "../utils/paths.js";
 
 const queueFilter = document.querySelector("#queue-filter");
 const searchForm = document.querySelector("#log-search");
@@ -20,73 +21,76 @@ const statusSelect = document.querySelector("#status-select");
 const sortSelect = document.querySelector("#sort-select");
 const exportButton = document.querySelector("#export-csv");
 
-initSegmented();
-initSearch();
+// The stages the signed-in user works on; "My queue" is the active NCRs waiting at one of them
+let myStages = [];
 
-// Drafts come from their own request (?draft=mine) and are only in "My drafts"
+const isSubmitted = (ncr) => !ncr.ncrIsDraft && ncr.ncrStatus === "Active";
+
+// Each queue button, as a rule in the browser and as GET /api/ncrs filters for the export.
+// Drafts come from their own request (?draft=mine) and only show in "My drafts".
 const QUEUES = {
-    drafts: ncr =>
-        Boolean(ncr.ncrIsDraft),
-
-    mine: ncr =>
-        !ncr.ncrIsDraft &&
-        ncr.ncrStatus === "Active" &&
-        ncr.ncrStage === MY_STAGE,
-
-    active: ncr =>
-        !ncr.ncrIsDraft &&
-        ncr.ncrStatus === "Active",
-
-    engineering: ncr =>
-        !ncr.ncrIsDraft &&
-        ncr.ncrStatus === "Active" &&
-        ncr.ncrStage === "Engineering",
-
-    complete: ncr =>
-        ncr.ncrStatus === "Closed",
-
-    // Backwards compatibility with existing links
-    closed: ncr =>
-        ncr.ncrStatus === "Closed"
+    mine: {
+        matches: (ncr) => isSubmitted(ncr) && myStages.includes(ncr.ncrStage),
+        exportFilters: () => ({ status: "Active", stage: myStages.join(",") })
+    },
+    drafts: {
+        matches: (ncr) => Boolean(ncr.ncrIsDraft),
+        exportFilters: () => ({ draft: "mine" })
+    },
+    active: {
+        matches: isSubmitted,
+        exportFilters: () => ({ status: "Active" })
+    },
+    engineering: {
+        matches: (ncr) => isSubmitted(ncr) && ncr.ncrStage === "Engineering",
+        exportFilters: () => ({ status: "Active", stage: "Engineering" })
+    },
+    complete: {
+        matches: (ncr) => ncr.ncrStatus === "Closed",
+        exportFilters: () => ({ status: "Closed" })
+    }
 };
-
-function messageButton(text, onClick) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn btn--secondary";
-    button.textContent = text;
-    button.addEventListener("click", onClick);
-    return button;
-}
+// Old links used ?view=closed
+const QUEUE_ALIASES = { closed: "complete" };
 
 // Every NCR the log loaded (drafts included), so a delete can redraw without asking the server again
 let allRows = [];
 
-// Put focus on the page heading, so a keyboard or screen reader user is not left on a row that is gone
+// After a row is removed, focus goes to the heading, so a keyboard user is not left on nothing
 function focusHeading() {
     const heading = document.querySelector("#main h1");
-    if (!heading) return;
     heading.tabIndex = -1;
     heading.focus();
 }
 
-// Delete one of the user's drafts from the log, with the same confirm as the edit page
 async function deleteDraftFromLog(ncr, opener) {
     const result = await confirmDeleteDraft(ncr, { opener });
-    // Keep draft: the modal already put focus back on the Delete button
     if (result.cancelled) return;
     if (!result.ok) {
         showToast(result.message, "error");
         return;
     }
 
-    allRows = allRows.filter(row => row.Id !== ncr.Id);
-    updateCounts(allRows);
+    allRows = allRows.filter((row) => row.Id !== ncr.Id);
+    updateCounts();
     table.setRows(allRows);
-    // Tell the navigation how many drafts are left
-    document.dispatchEvent(new CustomEvent(DRAFTS_CHANGED, { detail: { count: allRows.filter(QUEUES.drafts).length } }));
-    showToast(`Draft ${ncr.ncrNumber ?? ncr.Id} deleted`, "success");
+    document.dispatchEvent(new CustomEvent(DRAFTS_CHANGED, { detail: { count: allRows.filter(QUEUES.drafts.matches).length } }));
+    showToast(`Draft ${ncrLabel(ncr)} deleted`, "success");
     focusHeading();
+}
+
+function searchText(ncr) {
+    return [ncr.ncrNumber, ncr.supplier?.supName, ncr.product?.prodSAPNumber, ncr.product?.prodDescription,
+        ncr.ncrPOProductionNo, ncr.ncrSalesOrderNo, ncr.ncrDefectDescription].join(" ").toLowerCase();
+}
+
+function emptyMessage() {
+    if (table.getFilters().queue === "drafts") return ["You have no drafts."];
+    const createLink = document.createElement("a");
+    createLink.href = NEW_NCR_URL;
+    createLink.textContent = "Create one";
+    createLink.dataset.roles = "Quality,Administrator"; // hidden for groups that cannot create one
+    return ["No NCRs yet. ", createLink];
 }
 
 const table = createTableControls({
@@ -96,283 +100,145 @@ const table = createTableControls({
     columns: 6,
     sort: { key: "created", dir: "desc" },
     sorters: {
-        number: ncr => ncr.ncrNumber,
-        supplier: ncr => ncr.supplier?.supName ?? "",
-        status: ncr => DISPLAY_STATUSES.indexOf(ncr.displayStatus),
+        number: (ncr) => ncr.ncrNumber,
+        supplier: (ncr) => ncr.supplier?.supName ?? "",
+        status: (ncr) => DISPLAY_STATUSES.indexOf(ncr.displayStatus),
         // Same day: the one raised later comes first when newest is on top (a draft may have no date yet)
-        created: ncr => `${ncr.ncrQualityDate ?? ""} ${ncr.ncrCreatedAt}`
+        created: (ncr) => `${ncr.ncrQualityDate ?? ""} ${ncr.ncrCreatedAt}`
     },
     matches(ncr, { queue, search, supplierId, status }) {
-        if (!QUEUES[queue]?.(ncr)) return false;
+        if (!QUEUES[queue]?.matches(ncr)) return false;
         if (supplierId && String(ncr.supplier?.Id) !== supplierId) return false;
         if (status && ncr.displayStatus !== status) return false;
-        if (search) {
-            const haystack = [ncr.ncrNumber, ncr.supplier?.supName, ncr.product?.prodSAPNumber, ncr.product?.prodDescription,
-                ncr.ncrPOProductionNo, ncr.ncrSalesOrderNo, ncr.ncrDefectDescription].join(" ").toLowerCase();
-            if (!haystack.includes(search.toLowerCase())) return false;
-        }
-        return true;
+        return !search || searchText(ncr).includes(search.toLowerCase());
     },
-    renderRow: ncr => buildNcrRow(ncr, { myStage: MY_STAGE, onDeleteDraft: deleteDraftFromLog }),
+    renderRow: (ncr) => buildNcrRow(ncr, { onDeleteDraft: deleteDraftFromLog }),
     states: {
         loading: () => ["Loading NCRs…"],
-        empty: () => {
-            if (table.getFilters().queue === "drafts") return ["You have no drafts. Start an NCR and choose Save draft to keep it here."];
-            const createLink = document.createElement("a");
-            createLink.href = "/pages/ncr-create.html";
-            createLink.textContent = "Create one";
-            return ["No NCRs yet. ", createLink];
-        },
-        noMatches: () => [table.getFilters().queue === "drafts" ? "No drafts match your filters. " : "No NCRs match your filters. ", messageButton("Clear filters", clearFilters)],
-        error: () => ["Could not load NCRs. ", messageButton("Retry", loadLog)]
+        empty: emptyMessage,
+        noMatches: () => ["No NCRs match your filters. ", button("Clear filters", "btn btn--secondary", clearFilters)],
+        error: () => ["Could not load NCRs. ", button("Retry", "btn btn--secondary", loadLog)]
     },
     onChange: syncControls
 });
 
-// Keep the phone's "Sort by" list in step with the table headers
+// Keep the phone's "Sort by" list and the Export button in step with the table
 function syncControls() {
     const { key, dir } = table.getSort();
-    sortSelect.value = [...sortSelect.options].some(o => o.value === `${key}-${dir}`) ? `${key}-${dir}` : "";
+    const value = `${key}-${dir}`;
+    sortSelect.value = [...sortSelect.options].some((option) => option.value === value) ? value : "";
     exportButton.disabled = table.getFiltered().length === 0;
 }
 
-// The numbers on the three buttons count every NCR, whatever else is filtered
-function updateCounts(ncrs) {
-    for (const button of queueFilter.querySelectorAll(".segmented__btn")) {
-        const filter = QUEUES[button.dataset.value];
-
-        if (filter) {
-            setFilterCount(button, ncrs.filter(filter).length);
-        }
-    }
-
-    // Update Engineering statistic if the element exists
-    const engineeringCount = ncrs.filter(QUEUES.engineering).length;
-    const stat = document.querySelector("#engineering-stat-value");
-
-    if (stat) {
-        stat.textContent = engineeringCount;
+// The numbers on the queue buttons count every NCR, whatever else is filtered
+function updateCounts() {
+    for (const queueButton of queueFilter.querySelectorAll(".segmented__btn")) {
+        const queue = QUEUES[queueButton.dataset.value];
+        if (queue) setFilterCount(queueButton, allRows.filter(queue.matches).length);
     }
 }
 
-function fillSelect(select, items, getValue, getText) {
-    select.append(...items.map(item => new Option(getText(item), getValue(item))));
+// Keep the chosen queue in the address, so a refresh or a shared link opens the same view
+function selectQueue(queue) {
+    setPressed(queueFilter, queue);
+    table.setFilters({ queue });
+    const params = new URLSearchParams(window.location.search);
+    params.set("view", queue);
+    history.replaceState(null, "", `${window.location.pathname}?${params}`);
 }
 
-async function loadLookups() {
-    const res = await getLookups();
-    if (!res.ok) return;
-
-    const same = value => value;
-    fillSelect(supplierSelect, res.data.suppliers, s => s.Id, s => s.supName);
-    fillSelect(statusSelect, DISPLAY_STATUSES, same, same);
+function clearFilters() {
+    searchInput.value = "";
+    searchInput.dispatchEvent(new Event("input")); // hides the clear button
+    supplierSelect.value = "";
+    statusSelect.value = "";
+    table.setFilters({ search: "", supplierId: "", status: "" });
+    selectQueue("active");
 }
 
 // == Filters. The table redraws itself on each change and goes back to page 1.
 
-queueFilter.addEventListener("filterchange", event => {
-    const queue = event.detail.value;
-
-    if (!QUEUES[queue]) return;
-
-    table.setFilters({ queue });
-
-    updateQueueUrl(queue);
+queueFilter.addEventListener("filterchange", (event) => {
+    if (QUEUES[event.detail.value]) selectQueue(event.detail.value);
 });
 
-// Existing filters
-searchForm.addEventListener("search", event =>
-    table.setFilters({ search: event.detail.query })
-);
+// Search as you type; Enter, Esc and the clear button arrive as "search"
+const applySearch = () => table.setFilters({ search: searchInput.value.trim() });
+searchInput.addEventListener("input", applySearch);
+searchForm.addEventListener("search", applySearch);
 
-// Search as you type
-searchInput.addEventListener("input", () =>
-    table.setFilters({ search: searchInput.value.trim() })
-);
-
-supplierSelect.addEventListener("change", () =>
-    table.setFilters({ supplierId: supplierSelect.value })
-);
-
-statusSelect.addEventListener("change", () =>
-    table.setFilters({ status: statusSelect.value })
-);
-
+supplierSelect.addEventListener("change", () => table.setFilters({ supplierId: supplierSelect.value }));
+statusSelect.addEventListener("change", () => table.setFilters({ status: statusSelect.value }));
 sortSelect.addEventListener("change", () => {
     const [key, dir] = sortSelect.value.split("-");
     table.setSort(key, dir);
 });
 
-function clearFilters() {
-    searchInput.value = "";
-    searchInput.dispatchEvent(new Event("input")); // Hide the clear button
-
-    supplierSelect.value = "";
-    statusSelect.value = "";
-
-    // Reset all filters and show All active
-    table.setFilters({
-        queue: "active",
-        search: "",
-        supplierId: "",
-        status: ""
-    });
-
-    // Highlight the All active button
-    for (const button of queueFilter.querySelectorAll(".segmented__btn")) {
-        button.setAttribute(
-            "aria-pressed",
-            String(button.dataset.value === "active")
-        );
-    }
-
-    // Update the URL to reflect the selected filter
-    updateQueueUrl("active");
-}
-
 // == Export CSV: every row that matches the filters, not only the page on screen.
-// The server builds the file (GET /api/ncrs/export, #442 B22); this turns the log's filters into its filters.
-
-// Each queue button as GET /api/ncrs filters (QUEUES above is the same rule, worked out in the browser)
-const QUEUE_EXPORT_FILTERS = {
-    drafts: { draft: "mine" },
-    mine: { status: "Active", stage: MY_STAGE },
-    active: { status: "Active" },
-    engineering: { status: "Active", stage: "Engineering" },
-    complete: { status: "Closed" },
-    closed: { status: "Closed" }
-};
-
-function exportUrl() {
+// The server builds the file (GET /api/ncrs/export); a plain link download sends the sign-in cookie.
+exportButton.addEventListener("click", () => {
     const { queue, search, supplierId, status } = table.getFilters();
-    const filters = { ...(QUEUE_EXPORT_FILTERS[queue] ?? {}) };
+    const filters = QUEUES[queue].exportFilters();
     if (search) filters.search = search;
     if (supplierId) filters.supplierId = supplierId;
     if (status) filters.displayStatus = status;
-    return "/api/ncrs/export?" + new URLSearchParams(filters);
-}
 
-// A plain link: the browser downloads the file the server sends (the sign-in cookie goes with it)
-exportButton.addEventListener("click", () => {
     const link = document.createElement("a");
-    link.href = exportUrl();
+    link.href = `/api/ncrs/export?${new URLSearchParams(filters)}`;
     link.download = "";
     link.click();
 });
 
 // == Load
 
+async function loadLookups() {
+    const res = await getLookups();
+    if (!res.ok) return;
+    supplierSelect.append(...res.data.suppliers.map((s) => new Option(s.supName, s.Id)));
+    statusSelect.append(...DISPLAY_STATUSES.map((status) => new Option(status, status)));
+}
+
 async function loadLog() {
     table.showState("loading");
-
     // The log leaves drafts out, so they are asked for on their own and joined to it here
     const [log, drafts] = await Promise.all([listNcrs(), listNcrs({ draft: "mine" })]);
-
     if (!log.ok || !drafts.ok) {
         table.showState("error");
         return;
     }
 
-    const rows = [...log.data, ...drafts.data];
-    allRows = rows;
-    const res = { data: rows };
-
-    updateCounts(rows);
-
-    // If My queue is empty, switch to All active
-    if (startQueue === "mine" && !res.data.some(QUEUES.mine)) {
-        startQueue = "active";
-
-        table.setFilters({ queue: "active" });
-
-        setActiveQueueButton("active");
-        updateQueueUrl("active");
-    }
-
-    table.setRows(res.data);
+    allRows = [...log.data, ...drafts.data];
+    updateCounts();
+    // An empty My queue opens on All active instead
+    if (table.getFilters().queue === "mine" && !allRows.some(QUEUES.mine.matches)) selectQueue("active");
+    table.setRows(allRows);
 }
 
-// == Initial queue and URL handling
-
-let startQueue = "mine";
-
-const incomingSearch =
-    new URLSearchParams(window.location.search)
-        .get("search")?.trim() ?? "";
-
-// Check whether the user belongs to Engineering
-async function isEngineeringUser() {
-    const user = await getCurrentUser();
-
-    return Array.isArray(user?.groups) &&
-        user.groups.includes("Engineering");
+// The queue to open on: the one in the address, All active for a search, otherwise My queue
+function startQueue(params) {
+    const view = QUEUE_ALIASES[params.get("view")] ?? params.get("view");
+    if (QUEUES[view]) return view;
+    return params.get("search") ? "active" : "mine";
 }
 
-// Highlight the selected segmented button
-function setActiveQueueButton(queue) {
-    for (const button of queueFilter.querySelectorAll(".segmented__btn")) {
-        button.setAttribute(
-            "aria-pressed",
-            String(button.dataset.value === queue)
-        );
-    }
-}
-
-// Keep the selected queue in the URL
-function updateQueueUrl(queue) {
+async function init() {
     const params = new URLSearchParams(window.location.search);
+    const search = params.get("search")?.trim() ?? "";
+    myStages = stagesForUser(await getCurrentUser());
 
-    params.set("view", queue);
+    initSegmented();
+    initSearch();
+    searchInput.value = search;
+    searchInput.dispatchEvent(new Event("input"));
 
-    history.replaceState(
-        {},
-        "",
-        `${window.location.pathname}?${params.toString()}`
-    );
-}
-
-// Initialize the NCR log
-async function initializeLog() {
-    const params = new URLSearchParams(window.location.search);
-
-    const requestedView = params.get("view");
-
-    // Explicit URL filters take priority
-    if (requestedView && QUEUES[requestedView]) {
-        startQueue = requestedView;
-    }
-    // Searches default to All active
-    else if (incomingSearch) {
-        startQueue = "active";
-    }
-    // Engineering users default to Awaiting Engineering
-    else if (await isEngineeringUser()) {
-        startQueue = "engineering";
-    }
-    // Everyone else defaults to My queue
-    else {
-        startQueue = "mine";
-    }
-
-    searchInput.value = incomingSearch;
-
-    setActiveQueueButton(startQueue);
-
-    table.setFilters({
-        queue: startQueue,
-        search: incomingSearch,
-        supplierId: "",
-        status: ""
-    });
-
-    table.showState("loading");
+    const queue = startQueue(params);
+    setPressed(queueFilter, queue);
+    table.setFilters({ queue, search, supplierId: "", status: "" });
 
     await loadLog();
-
     await loadLookups();
 }
 
-// Start the page
 // Arriving after a draft was deleted on the edit page: the toast shows, and focus goes to the heading
 if (showPendingToast()) focusHeading();
-initializeLog();
+init();
