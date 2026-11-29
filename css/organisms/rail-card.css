@@ -1,6 +1,6 @@
 /* C-042 Right rail cards. One card style for the column beside the form, with
-   a variant for each kind of card. The field legend, workflow routing and
-   recent activity are built; the others are placeholders that keep their
+   a variant for each kind of card. At a glance, Before you send and recent
+   activity are built; the others are placeholders that keep their
    place in the rail until their stage is built.
 
    <section class="rail-card rail-card--legend" aria-labelledby="rail-legend-title">
@@ -8,14 +8,18 @@
        <div class="rail-card__body">...</div>
    </section>
 
-   Variants: rail-card--legend, --routing, --activity, and the placeholders
+   Variants: rail-card--legend, --summary, --checklist, --activity, and the placeholders
    --sla (turnaround), --disposition, --signatures, --cad, --return.
    A placeholder holds <p class="rail-card__empty">…</p> in its body.
 
    Field legend:     <ul class="rail-legend"><li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required">Required</span> Must be filled in</span></li>…</ul>
                      The words are the legend; the swatch is only a sample of the field fill.
-   Workflow routing: <ol class="rail-routing"> built by renderRouting() in js/components/ncr-stages.js
-   Recent activity:  <ul class="rail-activity"><li><time datetime="…">Oct 14, 9:30 AM</time><span>Created by Jordan Lee</span></li>…</ul> */
+   At a glance:      <dl class="kv" id="rail-summary"> built by renderSummary() in js/components/rail-cards.js
+   Before you send:  built by initSendChecklist(): <p class="rail-checklist__lead"> and <ul class="rail-checklist">
+                     of field links, or <p class="rail-checklist__ready"> when nothing is missing
+   Recent activity:  <ul class="rail-activity"><li><time datetime="…">Oct 14, 9:30 AM</time><span>Updated 3 times by Jordan Lee</span></li>…</ul>
+                     built by renderActivity(); optional <button class="rail-card__link rail-card__more">See all activity</button>
+   A text button inside a card (a field in the checklist, "3 files"): <button class="rail-card__link">. */
 .rail-card {
     margin: 0 0 var(--space-3);
     border: var(--border-width) solid var(--line-strong);
@@ -99,54 +103,6 @@
 }
 
 /* Workflow routing: the stages as a short vertical list */
-.rail-routing {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.rail-routing__step {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.rail-routing .stage-num {
-    --stage-num-size: 24px;
-    font-size: var(--font-size-sm);
-}
-
-.rail-routing__name {
-    flex: 1;
-    min-width: 0;
-}
-
-.rail-routing__state {
-    color: var(--muted);
-}
-
-.rail-routing__step--current .rail-routing__name {
-    font-weight: var(--font-weight-bold);
-}
-
-.rail-routing__step--current .rail-routing__state {
-    color: var(--blue-strong);
-    font-weight: var(--font-weight-bold);
-}
-
-.rail-routing__step--done .rail-routing__state {
-    color: var(--green);
-}
-
-.rail-routing__step--upcoming .rail-routing__name,
-.rail-routing__step--unreached .rail-routing__name,
-.rail-routing__step--stopped .rail-routing__name,
-.rail-routing__step--skipped .rail-routing__name {
-    color: var(--muted);
-}
-
 /* Recent activity: newest first, the time above what happened */
 .rail-activity {
     display: grid;
@@ -166,3 +122,53 @@
     .rail-activity time {
         color: var(--muted);
     }
+
+/* A text button inside a card: looks like a link, keeps a button's keyboard behaviour */
+.rail-card__link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--blue-strong);
+    font: inherit;
+    font-weight: var(--font-weight-medium);
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+    .rail-card__link:hover {
+        color: var(--navy);
+    }
+
+.rail-card__more {
+    margin-top: var(--space-3);
+}
+
+/* At a glance: the key-value list is a little tighter in the rail */
+.rail-card--summary .kv__row {
+    padding: var(--space-1) 0;
+}
+
+/* Before you send */
+.rail-checklist__lead {
+    margin: 0 0 var(--space-2);
+    color: var(--ink);
+    font-weight: var(--font-weight-semibold);
+}
+
+.rail-checklist {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-left: var(--space-4);
+}
+
+.rail-checklist__ready {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--green);
+    font-weight: var(--font-weight-semibold);
+}
