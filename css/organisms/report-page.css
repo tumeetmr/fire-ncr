@@ -24,7 +24,7 @@
 .report-page__title {
     margin: var(--space-3) 0 0;
     color: var(--navy);
-    font-size: 24px;
+    font-size: var(--font-size-xl);
 }
 
 .report-page__identifiers {

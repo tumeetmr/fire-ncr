@@ -1,11 +1,10 @@
 import { query } from "./index.js";
 import { STAGE_SQL } from "./ncr-repo.js";
+import { STAGES } from "../lib/workflow.js";
 
 
 // == Access Methods for the dashboard numbers (GET /api/stats)
 // == All counting happens in SQL. Archived NCRs are never counted
-
-const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
 
 // == Gets how many NCRs are Active, Closed and Cancelled. A Cancelled NCR is stored as Closed with a
 // == cancel reason (B23), and is counted only as Cancelled so the three numbers add up to the total

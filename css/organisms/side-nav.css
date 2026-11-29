@@ -7,7 +7,7 @@
            <span class="side-nav__title">Menu</span>
            <button type="button" class="icon-btn" data-drawer-close aria-label="Close menu">...</button>
        </div>
-       <a class="side-nav__cta" href="/pages/ncr-create.html">New NCR</a>
+       <a class="side-nav__cta" href="/pages/ncr-edit.html?new">New NCR</a>
        <a class="side-nav__link" href="/pages/dashboard.html" aria-current="page">Dashboard</a>
        <p class="side-nav__label">Support</p>
        <a class="side-nav__link" href="/pages/help.html">Help</a>
@@ -196,9 +196,3 @@ button.side-nav__link {
     cursor: pointer;
 }
 
-.side-nav__user {
-    margin: 0;
-    padding: var(--space-1) var(--space-3);
-    color: var(--muted);
-    font-size: var(--font-size-sm);
-}

@@ -1,48 +1,93 @@
+/* C-029 Upload zone. A drop area with a "choose files" link inside the
+   sentence, and a row to add a video link under it. Behaviour:
+   js/components/upload-zone.js (drag and drop, the link form, errors).
+
+   <div class="upload-zone">
+       <div class="upload-zone__drop">
+           <svg class="icon icon--lg upload-zone__icon" ...upload...></svg>
+           <div class="upload-zone__text">
+               <strong>Drop files here or <label class="upload-zone__label" for="file-input">choose files</label></strong>
+               <span class="upload-zone__hint">PDF, JPG or PNG · up to 4 MB</span>
+           </div>
+           <input class="upload-zone__input" id="file-input" type="file" multiple>
+       </div>
+       <form class="upload-zone__link-form">
+           <label class="sr-only" for="video-link">Video link</label>
+           <div class="input-group"><input class="input upload-zone__link-input" id="video-link" type="url">...link icon...</div>
+           <button class="btn btn--secondary" type="submit">Add link</button>
+       </form>
+       <p class="upload-zone__error" role="alert" hidden></p>
+   </div> */
 .upload-zone {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-3);
+}
+
+.upload-zone[hidden] {
+    display: none;
+}
+
+.upload-zone__drop {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     padding: var(--space-4);
     border: 2px dashed var(--line-strong);
     border-radius: var(--radius-lg);
-    background: var(--page);
-    text-align: center;
+    background: var(--surface);
     transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.upload-zone.is-drag-over {
+    .upload-zone__drop:hover {
+        border-color: var(--blue);
+    }
+
+.upload-zone.is-drag-over .upload-zone__drop {
     border-color: var(--blue-strong);
     background: var(--soft);
 }
 
+/* The icon in a soft round tile */
 .upload-zone__icon {
-    margin-inline: auto;
+    flex: none;
+    box-sizing: content-box;
+    padding: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--soft);
     color: var(--blue-strong);
 }
 
+.upload-zone__text {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+/* "choose files" reads as a link inside the sentence; the label opens the file picker */
 .upload-zone__label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--touch-target);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius);
-    background: var(--navy);
-    color: var(--on-navy);
-    font-weight: var(--font-weight-semibold);
+    color: var(--blue-strong);
+    text-decoration: underline;
+    text-underline-offset: 2px;
     cursor: pointer;
 }
 
-.upload-zone__label:hover {
-    background: var(--navy-deep);
-}
+    .upload-zone__label:hover {
+        color: var(--navy);
+    }
 
+/* The file input is hidden but still focusable; its focus shows on the drop area */
 .upload-zone__input {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
-    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
     white-space: nowrap;
+}
+
+.upload-zone__drop:focus-within {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .upload-zone__hint,
@@ -63,11 +108,14 @@
     display: grid;
     grid-template-columns: 1fr auto;
     gap: var(--space-2);
-    margin-top: var(--space-2);
-    text-align: left;
 }
 
 @media (max-width: 600px) {
+    .upload-zone__drop {
+        flex-direction: column;
+        text-align: center;
+    }
+
     .upload-zone__link-form {
         grid-template-columns: 1fr;
     }

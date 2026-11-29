@@ -41,6 +41,9 @@
 @import url("./molecules/file-row.css");
 @import url("./molecules/draft-row.css");
 @import url("./molecules/upload-zone.css");
+@import url("./molecules/menu.css");
+@import url("./molecules/searchable-picker.css");
+@import url("./molecules/form-box.css");
 
 /* 3 Organisms: e.g. @import url("./organisms/data-table.css"); */
 @import url("./organisms/app-header.css");

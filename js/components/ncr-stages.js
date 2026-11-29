@@ -1,11 +1,13 @@
-/* The NCR workflow stages and where one NCR is in them. Used by the stepper
-   and the workflow routing rail card on the details, create and edit pages. */
+/* Where one NCR is in the workflow, and the stepper that shows it
+   (css/molecules/stepper.css) under the header card. */
+import { STAGES } from "../utils/workflow.js";
+import { icon } from "../utils/icons.js";
+import { el } from "../utils/dom.js";
 
-// The stages in workflow order, spelled exactly as the API sends ncrStage
-export const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
+export { STAGES };
 
-// The words shown under each step, so the state is not only shown by colour
-const STATE_TEXT = {
+// The words for each state, so the state is never shown by colour alone
+export const STATE_TEXT = {
     done: "Done",
     current: "Current",
     upcoming: "Locked",
@@ -14,7 +16,6 @@ const STATE_TEXT = {
     unreached: "Not reached"
 };
 
-// The stepper modifier for each state
 const STEP_CLASS = {
     done: "stepper__step--done",
     current: "stepper__step--active",
@@ -24,105 +25,72 @@ const STEP_CLASS = {
     unreached: "stepper__step--locked"
 };
 
-// The stage number atom modifier for each state ({n} is the step number)
-const STAGE_NUM_CLASS = {
-    done: "stage-num--done",
-    current: "stage-num--n{n}",
-    upcoming: "stage-num--locked",
-    skipped: "stage-num--skipped",
-    stopped: "stage-num--skipped",
-    unreached: "stage-num--locked"
-};
-
 // A closed NCR that never reached Quality Close-out (closed as wrong data, or replaced)
 export function isClosedEarly(ncr) {
     return ncr.ncrStatus === "Closed" && ncr.ncrStage !== "Quality Close-out";
 }
 
-// Work out whether one step is done, current, upcoming or skipped
+// done, current, upcoming, skipped, stopped or unreached, for the stage at this index
 export function stageState(ncr, index) {
     // Engineering is skipped when Quality said it is not needed (0 from the database)
-    if (STAGES[index] === "Engineering" && Number(ncr.ncrEngineeringRequired) === 0) {
-        return "skipped";
-    }
+    if (STAGES[index] === "Engineering" && Number(ncr.ncrEngineeringRequired) === 0) return "skipped";
 
     if (ncr.ncrStatus === "Closed") {
-        // Closed part-way (wrong data, replaced): the steps after the stage it stopped at were never reached
-        if (isClosedEarly(ncr)) {
-            const stoppedAt = STAGES.indexOf(ncr.ncrStage);
-            if (index < stoppedAt) return "done";
-            return index === stoppedAt ? "stopped" : "unreached";
-        }
-        // Closed after Quality close-out: every step is finished
-        return "done";
+        if (!isClosedEarly(ncr)) return "done";
+        // Closed part-way: the steps after the stage it stopped at were never reached
+        const stoppedAt = STAGES.indexOf(ncr.ncrStage);
+        if (index < stoppedAt) return "done";
+        return index === stoppedAt ? "stopped" : "unreached";
     }
 
-    // Compare this step's position with the NCR's current stage
     const currentIndex = STAGES.indexOf(ncr.ncrStage);
     if (currentIndex === -1 || index > currentIndex) return "upcoming";
     return index < currentIndex ? "done" : "current";
 }
 
-// The stage number atom for one state: green tick when done, grey lock when
-// upcoming, dashed when skipped, otherwise the stage colour with its number.
-// The name and state are written beside it, so screen readers skip the circle.
+// The stage number atom: a tick when done, a lock when not reached, a dash when
+// skipped, otherwise the number. The words beside it say the state, so it is aria-hidden.
 function buildMarker(state, index) {
-    const marker = document.createElement("span");
-    marker.className = "stage-num " + STAGE_NUM_CLASS[state].replace("{n}", index + 1);
+    const marker = el("span", "stage-num");
     marker.setAttribute("aria-hidden", "true");
-    if (state === "done" || state === "upcoming" || state === "unreached") {
-        marker.innerHTML = `<svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-${state === "done" ? "check" : "lock"}"></use></svg>`;
+
+    if (state === "done") {
+        marker.classList.add("stage-num--done");
+        marker.append(icon("check", ""));
+    } else if (state === "upcoming" || state === "unreached") {
+        marker.classList.add("stage-num--locked");
+        marker.append(icon("lock", ""));
+    } else if (state === "skipped" || state === "stopped") {
+        marker.classList.add("stage-num--skipped");
+        marker.textContent = "–";
     } else {
-        marker.textContent = state === "skipped" || state === "stopped" ? "–" : String(index + 1);
+        marker.classList.add(`stage-num--n${index + 1}`);
+        marker.textContent = String(index + 1);
     }
     return marker;
 }
 
-// Build the five-step stepper inside the container
-export function renderStepper(container, ncr) {
-    const list = document.createElement("ol");
-    list.className = "stepper";
+/* The five-step stepper. links maps a stage index to the id of the card that
+   shows it ({ 0: "stage-card" }): those steps become links that jump to the
+   card (see initJumpLinks in js/components/stage-card.js). */
+export function renderStepper(container, ncr, links = {}) {
+    const list = el("ol", "stepper");
     list.setAttribute("aria-label", "NCR progress");
 
     STAGES.forEach((stage, index) => {
         const state = stageState(ncr, index);
-        const item = document.createElement("li");
-
-        item.className = `stepper__step ${STEP_CLASS[state]}`;
+        const item = el("li", `stepper__step ${STEP_CLASS[state]}`);
         if (state === "current") item.setAttribute("aria-current", "step");
 
-        const name = document.createElement("span");
-        name.className = "stepper__name";
-        name.textContent = stage;
-
-        const stateLabel = document.createElement("span");
-        stateLabel.className = "stepper__state";
-        stateLabel.textContent = STATE_TEXT[state];
-
-        item.append(buildMarker(state, index), name, stateLabel);
-        list.appendChild(item);
+        const target = links[index];
+        const body = target ? el("a", "stepper__link") : item;
+        if (target) {
+            body.href = `#${target}`;
+            item.classList.add("stepper__step--link");
+            item.append(body);
+        }
+        body.append(buildMarker(state, index), el("span", "stepper__name", stage), el("span", "stepper__state", STATE_TEXT[state]));
+        list.append(item);
     });
     container.replaceChildren(list);
-}
-
-// Build the workflow routing rail card's list: the same stages and states,
-// as a short vertical list
-export function renderRouting(list, ncr) {
-    list.replaceChildren(...STAGES.map((stage, index) => {
-        const state = stageState(ncr, index);
-        const item = document.createElement("li");
-        item.className = `rail-routing__step rail-routing__step--${state}`;
-        if (state === "current") item.setAttribute("aria-current", "step");
-
-        const name = document.createElement("span");
-        name.className = "rail-routing__name";
-        name.textContent = stage;
-
-        const stateLabel = document.createElement("span");
-        stateLabel.className = "rail-routing__state";
-        stateLabel.textContent = STATE_TEXT[state];
-
-        item.append(buildMarker(state, index), name, stateLabel);
-        return item;
-    }));
 }

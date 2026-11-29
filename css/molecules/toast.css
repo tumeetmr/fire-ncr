@@ -70,7 +70,7 @@
     border: none;
     background: none;
     color: var(--muted);
-    font-size: 1.25rem;
+    font-size: var(--font-size-lg);
     cursor: pointer;
 }
 

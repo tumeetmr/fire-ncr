@@ -4,7 +4,7 @@
 
    <main id="main" class="dashboard-page">
        <header class="dashboard-page__header">
-           <div><h1>NCR log</h1><p class="dashboard-page__lead">...</p></div>
+           <h1>NCR log</h1>
            <button type="button" class="btn btn--secondary">Export CSV</button>
        </header>
        <div class="dashboard-page__toolbar" role="group" aria-label="Filter the NCR log">
@@ -34,21 +34,8 @@
         margin: 0;
     }
 
-.dashboard-page__lead {
-    margin: var(--space-1) 0 0;
-    color: var(--muted);
-    font-size: var(--font-size-md);
-}
 
-.dashboard-page__stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-}
 
-    .dashboard-page__stats > .stat-card {
-        flex: 0 1 14rem;
-    }
 
 .dashboard-page__toolbar {
     display: grid;

@@ -1,5 +1,7 @@
 import { get, request } from "../services/api-client.js";
 import { trapFocus } from "./focus-trap.js";
+import { el } from "../utils/dom.js";
+import { ncrDetailsUrl } from "../utils/paths.js";
 
 export function setNotificationCount(button, count) {
     button.querySelector(".icon-btn__badge")?.remove();
@@ -38,16 +40,10 @@ function timeAgo(value) {
     return "Recently";
 }
 
-function createElement(tag, className, text) {
-    const element = document.createElement(tag);
-    if (className) element.className = className;
-    if (text !== undefined) element.textContent = text;
-    return element;
-}
 
 function setPanelMessage(panel, message, state = "info") {
     const content = panel.querySelector("[data-notification-content]");
-    const notice = createElement("p", `notification-panel__message notification-panel__message--${state}`, message);
+    const notice = el("p", `notification-panel__message notification-panel__message--${state}`, message);
     notice.setAttribute("role", state === "error" ? "alert" : "status");
     content.replaceChildren(notice);
 }
@@ -59,23 +55,23 @@ function renderNotices(panel, notices, onChoose, groups) {
         return;
     }
 
-    const list = createElement("ul", "notification-panel__list");
+    const list = el("ul", "notification-panel__list");
     list.setAttribute("aria-label", "Unread notifications");
 
     for (const notice of notices) {
-        const item = createElement("li", "notification-panel__item");
-        const link = createElement("a", "notification-panel__link");
-        link.href = `/pages/ncr-details.html?id=${encodeURIComponent(notice.ncr.Id)}`;
+        const item = el("li", "notification-panel__item");
+        const link = el("a", "notification-panel__link");
+        link.href = ncrDetailsUrl(notice.ncr.Id);
         link.dataset.notificationId = String(notice.Id);
 
-        const message = createElement("span", "notification-panel__text", notice.notMessage);
-        const meta = createElement("span", "notification-panel__meta");
+        const message = el("span", "notification-panel__text", notice.notMessage);
+        const meta = el("span", "notification-panel__meta");
         meta.append(
-            createElement("span", "notification-panel__ncr", notice.ncr.ncrNumber),
-            createElement("time", "notification-panel__time", timeAgo(notice.notCreatedAt))
+            el("span", "notification-panel__ncr", notice.ncr.ncrNumber),
+            el("time", "notification-panel__time", timeAgo(notice.notCreatedAt))
         );
         const authorName = [notice.createdBy?.usrFirstName, notice.createdBy?.usrLastName].filter(Boolean).join(" ");
-        if (authorName) meta.append(createElement("span", "notification-panel__author", `From ${authorName}`));
+        if (authorName) meta.append(el("span", "notification-panel__author", `From ${authorName}`));
 
         link.append(message, meta);
         link.addEventListener("click", event => {

@@ -278,7 +278,7 @@
     }
 
     .hero__title {
-        font-size: 44px;
+        font-size: var(--font-size-3xl);
     }
 
     .flow {

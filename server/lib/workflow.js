@@ -4,6 +4,9 @@
 // See "What moves where" under POST /api/ncrs/:id/sections/:section/submit in docs/api-contract.md
 
 export const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
+export const STATUSES = ["Active", "Closed"];
+export const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
+export const DISPOSITIONS = ["Use As Is", "Repair", "Rework", "Scrap"];
 
 // Which stage each section belongs to
 export const SECTION_STAGE = {

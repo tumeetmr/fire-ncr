@@ -4,6 +4,7 @@
 // again anyway. Keep all three in step. Checks that need the database (Supplier
 // does not exist, Product does not exist, must be a real, active user) are left
 // to the server.
+import { PROCESS_TYPES } from "./workflow.js";
 
 export const isRequired = (v) =>
     v !== null && v !== undefined && String(v).trim() !== "";
@@ -27,7 +28,7 @@ export function quantitiesAreValid(received, defective) {
     return d <= r;
 }
 
-const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
+const PROCESS_TYPE_VALUES = Object.values(PROCESS_TYPES);
 
 const REQUIRED_FIELDS = {
     // ncrSupplierId depends on ncrProcessType, so it is checked separately
@@ -82,12 +83,12 @@ export function validateSection(section, data) {
         for (const field of ["ncrItemMarked", "ncrEngineeringRequired"]) {
             if (!errors[field] && data[field] != null && typeof data[field] !== "boolean") errors[field] = "Must be true or false";
         }
-        if (!errors.ncrProcessType && !PROCESS_TYPES.includes(data.ncrProcessType)) {
-            errors.ncrProcessType = `Identify Process Applicable must be one of: ${PROCESS_TYPES.join(", ")}`;
+        if (!errors.ncrProcessType && !PROCESS_TYPE_VALUES.includes(data.ncrProcessType)) {
+            errors.ncrProcessType = `Identify Process Applicable must be one of: ${PROCESS_TYPE_VALUES.join(", ")}`;
         }
-        if (data.ncrProcessType === "Supplier or Rec-Insp" && !isRequired(data.ncrSupplierId)) {
+        if (data.ncrProcessType === PROCESS_TYPES.supplier && !isRequired(data.ncrSupplierId)) {
             errors.ncrSupplierId = "Supplier Name is required";
-        } else if (data.ncrProcessType === "WIP (Production Order)" && data.ncrSupplierId != null) {
+        } else if (data.ncrProcessType === PROCESS_TYPES.wip && data.ncrSupplierId != null) {
             errors.ncrSupplierId = "Supplier must be empty for WIP (Production Order)";
         }
         if (!errors.ncrQualityDate && !isDate(String(data.ncrQualityDate))) errors.ncrQualityDate = "Date must be like 2026-01-31";

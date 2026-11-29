@@ -43,10 +43,6 @@
     display: none;
 }
 
-/* The heading takes focus from the Jump to row; keep it clear of the sticky header */
-.stage-card__title {
-    scroll-margin-top: calc(var(--topbar-height) + var(--space-3));
-}
 
 .stage-card__toggle {
     display: flex;
@@ -81,6 +77,7 @@
 
 .stage-card__toggle-text {
     margin-left: auto;
+    white-space: nowrap;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-normal);
 }
@@ -111,7 +108,6 @@
    </p> */
 .stage-card__summary {
     display: flex;
-    flex: 1 1 60%; /* wide enough to start a second row under the title, with room left for the Help switch */
     flex-wrap: wrap;
     gap: 0 var(--space-2);
     min-width: 0;
@@ -125,16 +121,17 @@
     display: none;
 }
 
-/* Keep the minimized bar to one line: the Help legend waits until it is open
-   again (the Help switch itself stays) */
-.stage-card:has(.stage-card__toggle[aria-expanded="false"]) .form-help-legend {
-    display: none;
+/* Minimized (a finished stage, closed): the title row stays as it is and the
+   summary moves to its own line under the title, lined up with it. The form ID
+   waits until the card is opened again. */
+.stage-card:has(.stage-card__toggle[aria-expanded="false"]) .stage-card__summary {
+    flex-basis: 100%;
+    order: 1;
+    padding-left: calc(var(--stage-num-size, 32px) + var(--space-3));
 }
 
-/* ...and the Help switch shares the summary's row instead of taking its own */
-.stage-card:has(.stage-card__toggle[aria-expanded="false"]) .form-help-controls {
-    flex: 0 0 auto;
-    margin-top: 0;
+.stage-card:has(.stage-card__toggle[aria-expanded="false"]) .stage-card__form-id {
+    display: none;
 }
 
 .stage-card__form-id {
@@ -161,10 +158,24 @@
     color: var(--field-readonly-text);
 }
 
+/* Skipped (a stage this NCR does not need): dashed and quiet, like the stepper's skipped step */
 .stage-card[data-state="skipped"] {
-    border-color: var(--line);
-    background: var(--field-readonly);
-    color: var(--field-readonly-text);
+    border-style: dashed;
+    border-color: var(--muted);
+    background: transparent;
+    color: var(--muted);
+}
+
+/* A card with nothing to open has no Collapse / Expand words or arrow */
+.stage-card__toggle:disabled .stage-card__toggle-text,
+.stage-card__toggle:disabled .stage-card__toggle-icon {
+    display: none;
+}
+
+/* The one sentence a card shows when it has no fields yet, or never will */
+.stage-card__empty {
+    margin: 0;
+    color: var(--muted);
 }
 
 /* Two columns on a wide screen, one when narrow, with no media query.
@@ -175,25 +186,23 @@
     gap: var(--space-3);
 }
 
-/* Jump to row above the stage cards. Wraps on a narrow screen so no button is
-   hidden; the buttons are .btn, so each is at least 44px high. */
-.jump-row {
+/* The toolbar above the stage cards: page controls on the left, the small
+   Collapse all / Expand all on the right.
+   <div class="stage-cards__toolbar">
+       <div class="form-help-controls">...Help switch and legend (form pages only)...</div>
+       <button type="button" class="btn btn--ghost btn--sm" data-collapse-all>
+           <svg class="icon icon--sm" ...chevron...></svg><span data-collapse-all-text>Collapse all</span>
+       </button>
+   </div> */
+.stage-cards__toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin-bottom: var(--space-3);
+    justify-content: space-between;
+    gap: var(--space-2);
 }
 
-.collapse-all {
-    margin: 0 0 var(--space-3);
-}
-
-.jump-row__label {
-    font-weight: var(--font-weight-semibold);
-}
-
-.jump-row__status {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-normal);
+/* With nothing on the left, Collapse all stays on the right */
+.stage-cards__toolbar > [data-collapse-all] {
+    margin-left: auto;
 }

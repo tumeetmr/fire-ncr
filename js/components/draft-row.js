@@ -2,20 +2,12 @@
 //
 //   const row = buildDraftRow(draft, { onContinue, onDelete });
 //
-// Shows the NCR number, what it is about and when it was last saved, with
-// Continue and Delete buttons. Delete asks "Are you sure?" inside the row, so
-// the dialog around it stays the only modal. onDelete(draft) resolves to
-// { ok, message }; the row shows the message when the delete fails.
-import { formatDateTime } from "../utils/formatters.js";
-
-function makeButton(label, className, onClick) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = className;
-    button.textContent = label;
-    button.addEventListener("click", onClick);
-    return button;
-}
+// The NCR number, what it is about and when it was last saved, with Continue and
+// a trash button. Delete asks "Are you sure?" inside the row, so the dialog around
+// it stays the only modal. onDelete(draft) resolves to { ok, message }.
+import { formatDateTime, ncrLabel } from "../utils/formatters.js";
+import { el, button } from "../utils/dom.js";
+import { icon } from "../utils/icons.js";
 
 function describe(draft) {
     const supplier = draft.supplier?.supName;
@@ -24,35 +16,25 @@ function describe(draft) {
     return supplier || product || draft.ncrDefectDescription || "Details not entered yet";
 }
 
-function textElement(tag, className, text) {
-    const element = document.createElement(tag);
-    element.className = className;
-    element.textContent = text;
-    return element;
-}
-
 export function buildDraftRow(draft, { onContinue, onDelete }) {
-    const label = `NCR ${draft.ncrNumber ?? draft.Id}`;
+    const label = ncrLabel(draft);
+    const row = el("article", "draft-row");
 
-    const row = document.createElement("article");
-    row.className = "draft-row";
-
-    const details = document.createElement("div");
-    details.className = "draft-row__details";
+    const details = el("div", "draft-row__details");
     details.append(
-        textElement("h3", "draft-row__number", label),
-        textElement("p", "draft-row__description", describe(draft)),
-        textElement("p", "draft-row__saved", `Last saved ${formatDateTime(draft.ncrUpdatedAt ?? draft.ncrCreatedAt)}`)
+        el("h3", "draft-row__number", label),
+        el("p", "draft-row__description", describe(draft)),
+        el("p", "draft-row__saved", `Saved ${formatDateTime(draft.ncrUpdatedAt ?? draft.ncrCreatedAt)}`)
     );
 
-    const actions = document.createElement("div");
-    actions.className = "draft-row__actions";
-    const message = document.createElement("div");
-    message.className = "draft-row__message";
+    const actions = el("div", "draft-row__actions");
+    const message = el("div", "draft-row__message");
 
-    const continueButton = makeButton("Continue", "btn btn--primary btn--sm", () => onContinue(draft));
-    const deleteButton = makeButton("Delete", "btn btn--danger btn--sm", () => askToDelete());
+    const continueButton = button("Continue", "btn btn--secondary btn--sm", () => onContinue(draft));
+    continueButton.setAttribute("aria-label", `Continue draft ${label}`);
+    const deleteButton = button("", "icon-btn icon-btn--danger", askToDelete);
     deleteButton.setAttribute("aria-label", `Delete draft ${label}`);
+    deleteButton.append(icon("trash"));
     actions.append(continueButton, deleteButton);
 
     function showActions() {
@@ -61,13 +43,8 @@ export function buildDraftRow(draft, { onContinue, onDelete }) {
     }
 
     function showError(text) {
-        const notice = document.createElement("div");
-        notice.className = "notice notice--error";
+        const notice = el("p", "draft-row__error", text);
         notice.setAttribute("role", "alert");
-        const body = document.createElement("div");
-        body.className = "notice__body";
-        body.append(textElement("p", "notice__text", text));
-        notice.append(body);
         message.replaceChildren(notice);
     }
 
@@ -75,18 +52,18 @@ export function buildDraftRow(draft, { onContinue, onDelete }) {
         message.replaceChildren();
         row.classList.add("is-confirming");
 
-        const question = textElement("p", "draft-row__confirm", `Delete draft ${label}? This cannot be undone.`);
+        const question = el("p", "draft-row__confirm", `Delete ${label}? This cannot be undone.`);
         question.setAttribute("role", "alert");
 
-        const cancel = makeButton("Cancel", "btn btn--secondary btn--sm", () => {
+        const cancel = button("Cancel", "btn btn--secondary btn--sm", () => {
             showActions();
             deleteButton.focus();
         });
-        const confirm = makeButton("Yes, delete", "btn btn--danger btn--sm", async () => {
+        const confirm = button("Delete", "btn btn--danger btn--sm", async () => {
             cancel.disabled = true;
             confirm.disabled = true;
             const result = await onDelete(draft);
-            // On success the list removes this row, so only a failure lands here.
+            // On success the list removes this row, so only a failure lands here
             if (result?.ok) return;
             cancel.disabled = false;
             confirm.disabled = false;

@@ -136,7 +136,7 @@ it.
 |---|---|---|---|
 | Dashboard | `index.html` | `GET /api/stats`, `GET /api/ncrs?limit=5` | |
 | NCR log (the dashboard) | `pages/dashboard.html` | `GET /api/ncrs` (the whole log; the page filters, sorts and pages it in the browser), `GET /api/ncrs?draft=mine` (the user's drafts, for My drafts), `GET /api/lookups` (for the filter dropdowns), `GET /api/ncrs/export` (Export CSV) | |
-| New NCR | `pages/ncr-create.html` | `GET /api/lookups`, `POST /api/ncrs` | |
+| New NCR | `pages/ncr-edit.html?new` (makes an empty draft, then edits it) | `POST /api/ncrs` with `{ "draft": true }` | |
 | NCR details | `pages/ncr-details.html` | `GET /api/ncrs/:id` | |
 | Edit NCR | `pages/ncr-edit.html` | `GET /api/ncrs/:id`, `GET /api/lookups`, `PATCH /api/ncrs/:id/sections/:section`, `POST /api/ncrs/:id/sections/:section/submit` | |
 
@@ -176,7 +176,7 @@ out any filter you do not need. Filters combine with AND.
 | Filter | Example | What it does |
 |---|---|---|
 | `status` | `?status=Closed` | `Active` or `Closed`. `Closed` includes cancelled NCRs; use `displayStatus` to tell them apart. |
-| `stage` | `?stage=Engineering` | Only NCRs at this stage. |
+| `stage` | `?stage=Engineering` or `?stage=Quality,Quality Close-out` | Only NCRs at this stage, or at any of the comma-separated stages. |
 | `displayStatus` | `?displayStatus=With%20Engineering` | Only NCRs with this display status (the values are in *Display status* above). `Draft` also means `draft=mine`. |
 | `search` | `?search=acme` | Matches any part of the NCR number, supplier name, product SAP number, product description, PO / Prod. No., Sales Order No. or defect description. Upper and lower case are treated the same. |
 | `supplierId` | `?supplierId=3` | Only NCRs for this supplier (`Supplier.Id`). |
@@ -1056,8 +1056,8 @@ transaction as the history row:
 | Section submitted | Notice goes to | Message |
 |---|---|---|
 | `quality` (Engineering required) | `Engineering` | `NCR 2026-012 is ready for Engineering` |
-| `quality` (Engineering not required) | `Operations` | `NCR 2026-012 is ready for Purchasing` |
-| `engineering` | `Operations` | `NCR 2026-012 is ready for Purchasing (Engineering: Rework)` |
+| `quality` (Engineering not required) | `Operations` | `NCR 2026-012 is ready for Operations` |
+| `engineering` | `Operations` | `NCR 2026-012 is ready for Operations (Engineering: Rework)` |
 
 `PATCH` (drafts and edits) never makes a notice.
 

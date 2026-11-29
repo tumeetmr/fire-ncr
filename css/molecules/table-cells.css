@@ -10,10 +10,11 @@
                              <span class="cell-main__detail">M8 hex bolt &middot; SAP 4001872</span></div>
    Stage progress bar    <div class="cell-stage"><ol class="progress-steps" aria-label="Stage 1 of 5">...</ol>
                              <span class="cell-stage__label">1 &middot; Quality</span></div>
-   Chips                 <div class="cell-chips"><span class="chip chip--blue">Your turn</span></div>
+   Chips                 <div class="cell-chips"><span class="chip chip--amber">Draft</span></div>
    Date                  <div class="cell-date">Sep 23, 2026</div>
    Action icon buttons   <div class="cell-actions"><a class="icon-btn" aria-label="Edit NCR 2026-014">...</a></div>
    Action link           <div class="cell-actions"><a class="cell-open" href="...">Open <span aria-hidden="true">&rarr;</span></a></div>
+   Delete in a row       <button type="button" class="icon-btn icon-btn--danger" aria-label="Delete draft NCR 2026-014" title="Delete draft">...trash...</button>
 
    Give each <td> a data-label with its column name; the card layout on
    phones shows it before the value. */

@@ -1,6 +1,5 @@
 /* Design tokens (C-001). Every component reads its colours, spacing and
-   type from here. Add a token here before using a new value anywhere else.
-   The old names at the bottom are aliases so existing pages keep working. */
+   type from here. Add a token here before using a new value anywhere else. */
 :root {
 
     /* Brand colours */
@@ -75,6 +74,7 @@
     --font-size-lg: 18px;
     --font-size-xl: 24px;
     --font-size-2xl: 32px;
+    --font-size-3xl: 44px;
 
     --font-weight-normal: 400;
     --font-weight-medium: 500;
@@ -102,20 +102,4 @@
 
     /* Phones zoom in on form fields with text smaller than 16px */
     --font-size-input: 16px;
-
-    /* Old names, kept as aliases until every page has moved to the new ones */
-    --sky: var(--blue);
-    --page-bg: var(--page);
-    --border: var(--line-strong);
-    --text: var(--ink);
-    --text-muted: var(--muted);
-    --quality: var(--stage-q);
-    --engineering: var(--stage-e);
-    --operations: var(--stage-o);
-    --procurement: var(--stage-p);
-    --closed: var(--stage-c);
-    --error: var(--red);
-    --success: var(--green);
-    --warning: var(--amber);
-    --font-family: var(--font-sans);
 }

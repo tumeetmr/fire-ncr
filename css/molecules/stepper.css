@@ -18,7 +18,10 @@
        </li>
        <li class="stepper__step stepper__step--locked">...</li>
        <li class="stepper__step stepper__step--skipped">...</li>
-   </ol> */
+   </ol>
+
+   A step whose stage has a card on the page is a link to that card: the step
+   gets .stepper__step--link and its content goes in <a class="stepper__link" href="#card-id">. */
 .stepper {
     display: flex;
     flex-wrap: wrap;
@@ -74,6 +77,31 @@
     color: var(--muted);
 }
 
+/* Linked step: the whole pill is the link, with a hover and a focus ring */
+.stepper__step--link {
+    padding: 0;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stepper__link {
+    display: inherit;
+    flex: 1;
+    flex-direction: inherit;
+    align-self: stretch;
+    align-items: center;
+    gap: inherit;
+    min-height: var(--touch-target);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border-radius: inherit;
+    color: inherit;
+    text-decoration: none;
+}
+
+.stepper__step--link:hover {
+    border-color: var(--blue-strong);
+    box-shadow: var(--shadow-sm);
+}
+
 /* Card */
 @media (min-width: 700px) {
     .stepper {
@@ -100,6 +128,15 @@
 
     .stepper__name {
         margin-top: var(--space-1);
+    }
+
+    .stepper__step--link {
+        padding: 0;
+    }
+
+    .stepper__link {
+        justify-content: flex-start;
+        padding: var(--space-3) var(--space-2);
     }
 
     .stepper__state {

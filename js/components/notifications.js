@@ -1,6 +1,5 @@
 // Markup and styles: css/molecules/toast.css and css/molecules/notice.css
-const SPRITE = "/assets/icons/sprite.svg";
-const SVG_NS = "http://www.w3.org/2000/svg";
+import { icon } from "../utils/icons.js";
 
 const toastContainer = (() => {
     let container = document.getElementById("toasts");
@@ -18,16 +17,6 @@ const toastContainer = (() => {
     return container;
 })();
 
-function buildIcon(name, sizeClass, extraClass) {
-    const svg = document.createElementNS(SVG_NS, "svg");
-    svg.setAttribute("class", `icon ${sizeClass} ${extraClass}`.trim());
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    const use = document.createElementNS(SVG_NS, "use");
-    use.setAttribute("href", `${SPRITE}#icon-${name}`);
-    svg.append(use);
-    return svg;
-}
 
 const isError = (type) => type === "error";
 
@@ -72,7 +61,7 @@ export function showToast(message, type) {
     closeButton.setAttribute("aria-label", "Close notification");
 
     toast.append(
-        buildIcon(isError(type) ? "alert" : "check", "icon--md", "toast__icon"),
+        icon(isError(type) ? "alert" : "check", "icon--md toast__icon"),
         messageElement,
         closeButton
     );
@@ -108,7 +97,7 @@ export function showInlineAlert(container, message, type = "info") {
     body.className = "notice__body";
     body.append(title, text);
 
-    notice.append(buildIcon(NOTICE_ICONS[type] ?? "info", "icon--md", "notice__icon"), body);
+    notice.append(icon(NOTICE_ICONS[type] ?? "info", "icon--md notice__icon"), body);
     container.appendChild(notice);
 
     return notice;
@@ -135,6 +124,6 @@ export function showSaveStatus(el, status, detail = "") {
 
     el.className = `save-status save-status--${config.type}`;
     el.setAttribute("role", config.role);
-    el.replaceChildren(buildIcon(config.icon, "icon--sm", ""), detail ? `${status} ${detail}` : status);
+    el.replaceChildren(icon(config.icon, "icon--sm"), detail ? `${status} ${detail}` : status);
     el.hidden = false;
 }

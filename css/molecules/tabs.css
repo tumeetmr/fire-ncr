@@ -23,33 +23,40 @@
     display: flex;
     width: 100%;
     box-sizing: border-box;
-    gap: var(--space-1);
+    gap: var(--space-4);
     overflow-x: auto;
     overflow-y: hidden;
-    background: var(--surface);
     border-bottom: var(--border-width) solid var(--line-strong);
 }
 
+/* Plain text tabs; the selected one is navy with a blue underline on the list's border */
 .tabs__tab {
     position: relative;
+    display: inline-flex;
     flex: none;
+    align-items: center;
+    gap: var(--space-2);
     min-height: var(--touch-target);
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--line-strong);
-    border-radius: var(--radius) var(--radius) 0 0;
-    background: var(--surface);
+    padding: var(--space-2) var(--space-1);
+    border: 0;
+    background: transparent;
     color: var(--muted);
     font: inherit;
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-medium);
     white-space: nowrap;
     cursor: pointer;
+    transition: color 0.15s ease;
 }
+
     .tabs__tab:focus:not(:focus-visible) {
         outline: none;
     }
 
-    /* The underline sits on the list's own border line */
+    .tabs__tab:focus-visible {
+        outline-offset: calc(-1 * var(--focus-ring-width));
+    }
+
     .tabs__tab::after {
         content: "";
         position: absolute;
@@ -57,25 +64,44 @@
         bottom: -1px;
         left: 0;
         height: 3px;
+        border-radius: 3px 3px 0 0;
         background: transparent;
+        transition: background-color 0.15s ease;
     }
 
     .tabs__tab:hover {
         color: var(--navy);
-        background: var(--blue-100);
-        border-color: var(--blue-strong);
     }
+
+        .tabs__tab:hover::after {
+            background: var(--line-strong);
+        }
 
     .tabs__tab[aria-selected="true"] {
         color: var(--navy);
-        font-weight: var(--font-weight-bold);
-        border-color: var(--blue-strong);
-        background: var(--surface);
+        font-weight: var(--font-weight-semibold);
     }
 
         .tabs__tab[aria-selected="true"]::after {
             background: var(--blue-strong);
         }
+
+/* A small count after the tab name (Files 3) */
+.tabs__count {
+    min-width: 20px;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--page);
+    color: var(--muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: 20px;
+    text-align: center;
+}
+
+.tabs__count:empty {
+    display: none;
+}
 
 .tabs__panel {
     padding-top: var(--space-3);
@@ -134,13 +160,3 @@
     }
 }
 
-.tabs__status {
-    display: inline-block;
-    margin-left: var(--space-2);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: var(--muted);
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-medium);
-}

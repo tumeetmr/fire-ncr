@@ -7,7 +7,10 @@
            <p class="draft-row__description">Supplier · Product</p>
            <p class="draft-row__saved">Last saved Nov 7, 2026</p>
        </div>
-       <div class="draft-row__actions">...buttons...</div>
+       <div class="draft-row__actions">
+           <button type="button" class="btn btn--secondary btn--sm">Continue</button>
+           <button type="button" class="icon-btn icon-btn--danger" aria-label="Delete draft NCR 2026-014">...trash...</button>
+       </div>
        <div class="draft-row__message"></div>
    </article>
 
@@ -19,14 +22,19 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
     border: var(--border-width) solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
+    transition: border-color 0.15s ease;
+}
+
+.draft-row:hover {
+    border-color: var(--line-strong);
 }
 
 .draft-row.is-confirming {
-    border-color: var(--error);
+    border-color: var(--red);
 }
 
 .draft-row__details {
@@ -84,8 +92,10 @@
     display: none;
 }
 
-.draft-row__message .notice {
-    margin-bottom: 0;
+.draft-row__error {
+    margin: 0;
+    color: var(--red);
+    font-size: var(--font-size-sm);
 }
 
 @media (max-width: 480px) {
@@ -100,6 +110,10 @@
 
     .draft-row__actions > .btn {
         flex: 1 1 0;
+    }
+
+    .draft-row:not(.is-confirming) .draft-row__actions {
+        justify-content: flex-start;
     }
 
     .draft-row__confirm {

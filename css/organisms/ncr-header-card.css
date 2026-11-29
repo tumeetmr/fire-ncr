@@ -17,11 +17,13 @@
        <div class="ncr-header__actions">
            <a class="btn btn--secondary" href="...">Edit</a>
            <button type="button" class="btn btn--primary">Close NCR</button>
+           <div class="menu" data-menu>...More actions (css/molecules/menu.css)...</div>
        </div>
    </header>
 
-   Phones: everything stacks and the actions share the width. From 700px: the
-   actions sit on the right. Leave out ncr-header__actions on a page with none. */
+   One row of actions: the main ones as buttons, the rare or risky ones in the
+   More actions menu. Phones: the actions sit under the title. From 700px: on
+   the right. Leave out ncr-header__actions on a page with none. */
 .ncr-header {
     display: flex;
     flex-direction: column;
@@ -80,25 +82,9 @@
 .ncr-header__actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
 }
-
-    .ncr-header__actions > * {
-        flex: 1;
-    }
-
-    /* Cancel this NCR (Administrators): its own row, apart from the Close buttons */
-    .ncr-header__actions > .ncr-header__cancel {
-        flex: 1 0 100%;
-    }
-
-    /* Explains why an action is off; takes its own row under the buttons */
-    .ncr-header__actions > .helper-text {
-        flex: 1 0 100%;
-        margin: 0;
-        color: var(--muted);
-        font-size: var(--font-size-sm);
-    }
 
 @media (min-width: 700px) {
     .ncr-header {
@@ -114,16 +100,7 @@
     .ncr-header__actions {
         flex: none;
         justify-content: flex-end;
-        max-width: 280px;
     }
-
-        .ncr-header__actions > * {
-            flex: none;
-        }
-
-        .ncr-header__actions > .helper-text {
-            text-align: right;
-        }
 }
 
 .ncr-header__link {

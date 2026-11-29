@@ -48,6 +48,16 @@
     background: var(--surface);
 }
 
+/* Red, for a delete in a row */
+.icon-btn--danger {
+    color: var(--red);
+}
+
+    .icon-btn--danger:hover,
+    .icon-btn--danger:active {
+        background: var(--red-soft);
+    }
+
 /* On the navy top bar: white icon, soft white hover, white focus ring */
 .icon-btn--on-dark {
     color: var(--on-navy);

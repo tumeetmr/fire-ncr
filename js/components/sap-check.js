@@ -15,6 +15,7 @@
 
    Upper and lower case and spaces around the number do not matter. Leading
    zeros do (004512 and 4512 are different numbers). */
+import { icon } from "../utils/icons.js";
 
 export const SAP_DUP_CODE = "ERR-SAP-DUP";
 
@@ -56,14 +57,7 @@ export function createSapCheck({ input, error, saveButton, getProducts }) {
     }
 
     function errorContent(text) {
-        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        icon.setAttribute("class", "icon icon--sm");
-        icon.setAttribute("aria-hidden", "true");
-        icon.setAttribute("focusable", "false");
-        const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-        use.setAttribute("href", "/assets/icons/sprite.svg#icon-alert");
-        icon.append(use);
-        return [icon, text];
+        return [icon("alert", "icon--sm"), text];
     }
 
     input.addEventListener("input", show);

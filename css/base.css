@@ -7,10 +7,14 @@
     box-sizing: border-box;
 }
 
-/* Stop phones from enlarging text on their own when rotated */
+/* Stop phones from enlarging text on their own when rotated.
+   Links to #ids, the skip link and scrollIntoView() glide instead of jumping,
+   and stop clear of the sticky top bar. Reduced motion (below) turns the glide off. */
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--topbar-height) + var(--space-3));
 }
 
 /* Set the default styles for the whole page */
