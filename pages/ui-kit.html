@@ -12,8 +12,6 @@
     <link rel="stylesheet" href="../css/print.css" media="print">
     <script type="module" src="../js/app.js"></script>
     <script type="module" src="../js/pages/ui-kit.js"></script>
-    <script type="module" src="../js/pages/report-preview.js"></script>
-    <script type="module" src="../js/pages/attachments-demo.js"></script>
 </head>
 <body>
     <main id="main" class="kit">
@@ -51,7 +49,7 @@
 
                 <section id="c-001-design-tokens" class="kit-component" aria-labelledby="c-001-title">
                     <h3 id="c-001-title">Design tokens <span class="kit-id mono">C-001</span></h3>
-                    <p>All tokens live in <code>css/variables.css</code>. Old names like <code>--sky</code>, <code>--text</code> and <code>--error</code> still work as aliases.</p>
+                    <p>All tokens live in <code>css/variables.css</code>.</p>
 
                     <h4>Brand</h4>
                     <ul class="kit-swatches">
@@ -579,7 +577,7 @@
                     <h3 id="c-005-button-title">Button <span class="kit-id mono">C-005</span></h3>
                     <p>In <code>css/atoms/button.css</code>. <code>.btn</code> plus one variant. Works on <code>&lt;button&gt;</code> and on <code>&lt;a&gt;</code>. Always at least 44px tall. Use one primary per page.</p>
                     <pre class="kit-code"><code>&lt;button type="button" class="btn btn--primary"&gt;Save&lt;/button&gt;
-&lt;a class="btn btn--secondary" href="/pages/ncr-create.html"&gt;New NCR&lt;/a&gt;</code></pre>
+&lt;a class="btn btn--secondary" href="/pages/ncr-edit.html?new"&gt;New NCR&lt;/a&gt;</code></pre>
 
                     <h4>Variants and states</h4>
                     <p>Hover, active and focus are forced on here with UI-kit-only classes so you can compare them; the first column is the live button, so hover and <kbd>Tab</kbd> to it too.</p>
@@ -1485,6 +1483,42 @@
                     </div>
                 </section>
 
+                <section id="c-062-dropdown-menu" class="kit-component" aria-labelledby="c-062-dropdown-menu-title">
+                    <h3 id="c-062-dropdown-menu-title">Dropdown menu <span class="kit-id mono">C-062</span></h3>
+                    <p>In <code>css/molecules/menu.css</code> and <code>js/components/menu.js</code>. A button that opens a short list of actions: the profile menu in the top bar and More actions on the NCR header. Down or Enter opens it, Up and Down move, Esc closes and returns to the button.</p>
+                    <div class="kit-demo">
+                        <div class="menu" data-menu>
+                            <button type="button" class="btn btn--secondary" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="kit-menu-demo">Actions <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg></button>
+                            <div class="menu__list menu__list--start" id="kit-menu-demo" role="menu" aria-label="Actions" hidden>
+                                <button type="button" class="menu__item" role="menuitem"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg>Rename</button>
+                                <button type="button" class="menu__item" role="menuitem"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg>Download</button>
+                                <div class="menu__sep" role="separator"></div>
+                                <button type="button" class="menu__item menu__item--danger" role="menuitem"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-trash"></use></svg>Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="c-063-searchable-picker" class="kit-component" aria-labelledby="c-063-searchable-picker-title">
+                    <h3 id="c-063-searchable-picker-title">Searchable picker <span class="kit-id mono">C-063</span></h3>
+                    <p>In <code>css/molecules/searchable-picker.css</code> and <code>js/components/searchable-picker.js</code>. A text box that filters a list as you type (the combobox pattern); the chosen Id goes in a hidden input with the field's name. Used for supplier, item and people on the NCR form.</p>
+                    <div class="kit-demo" data-kit-picker></div>
+                </section>
+
+                <section id="c-064-form-box" class="kit-component" aria-labelledby="c-064-form-box-title">
+                    <h3 id="c-064-form-box-title">Form box <span class="kit-id mono">C-064</span></h3>
+                    <p>In <code>css/molecules/form-box.css</code>. A titled group of fields inside a stage card, as a <code>&lt;fieldset&gt;</code> so the legend is read on entering it. Engineering is two of these.</p>
+                    <div class="kit-demo">
+                        <fieldset class="form-box">
+                            <legend class="form-box__legend">Engineer information</legend>
+                            <div class="field is-optional">
+                                <label class="label" for="kit-form-box-input">Engineer <span class="field-marker field-marker--optional">Optional</span></label>
+                                <input class="input" id="kit-form-box-input">
+                            </div>
+                        </fieldset>
+                    </div>
+                </section>
+
                 <section id="c-024-notice-callout" class="kit-component" aria-labelledby="c-024-notice-callout-title">
                     <h3 id="c-024-notice-callout-title">Notice / callout <span class="kit-id mono">C-024</span></h3>
                     <p>A message that sits in the page, <code>.notice</code> in <code>css/molecules/notice.css</code>. Each kind has an icon and a text heading as well as a colour. Use <code>role="alert"</code> for an error that appears after an action and <code>role="status"</code> for other messages that appear later; text that is there on load needs no role.</p>
@@ -1803,7 +1837,7 @@
                                             <td data-label="Name + detail"><div class="cell-main"><strong class="cell-main__title">Acme Fasteners Inc.</strong><span class="cell-main__detail">M8 hex bolt, zinc plated &middot; SAP 4001872</span></div></td>
                                             <td data-label="Text"><div class="cell-text">42 of 500<br>Thread pitch out of tolerance</div></td>
                                             <td data-label="Stage bar"><div class="cell-stage"><ol class="progress-steps" aria-label="Closed, all 5 stages done"><li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Operations, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 4, Procurement, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 5, Quality Close-out, done</span></li></ol><span class="cell-stage__label">Closed</span></div></td>
-                                            <td data-label="Chips"><div class="cell-chips"><span class="chip chip--amber">Awaiting sign-off</span><span class="chip chip--blue">Your turn</span></div></td>
+                                            <td data-label="Chips"><div class="cell-chips"><span class="chip chip--amber">Awaiting sign-off</span></div></td>
                                             <td data-label="Date"><div class="cell-date">Sep 23, 2026</div></td>
                                             <td><div class="cell-actions"><a class="icon-btn" href="#c-032-table-row-cell-types" aria-label="Edit NCR 2026-014"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg></a><a class="icon-btn" href="#c-032-table-row-cell-types" aria-label="Download NCR 2026-014"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg></a></div></td>
                                         </tr>
@@ -1905,26 +1939,32 @@
                                     <img src="/assets/images/crossfire-wordmark.png" alt="Crossfire" width="600" height="143">
                                 </span>
                                 <span class="app-header__brand-name">Fire-NCR</span>
-                                <span class="app-header__brand-tagline">Non-Conformance Reports</span>
                             </a>
-                            <form class="search app-header__search" role="search" data-search>
-                                <label class="sr-only" for="kit-header-badge-search">Search NCRs</label>
-                                <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
-                                <input class="search__input" id="kit-header-badge-search" type="search" name="q" placeholder="Search NCRs" autocomplete="off">
-                                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
-                            </form>
                             <div class="app-header__actions">
-                                <ul class="app-header__roles" aria-label="Your roles">
-                                    <li><span class="chip chip--on-dark">Quality</span></li>
-                                    <li><span class="chip chip--on-dark">Engineering</span></li>
-                                </ul>
                                 <button type="button" class="icon-btn icon-btn--on-dark" aria-label="Notifications, 3 new">
                                     <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg>
-                                <span class="icon-btn__badge" aria-hidden="true">3</span>
+                                    <span class="icon-btn__badge" aria-hidden="true">3</span>
                                 </button>
-                                <div class="app-header__user">
-                                    <span class="avatar"><span aria-hidden="true">QR</span><span class="sr-only">Quality Rep</span></span>
-                                    <span class="app-header__user-name" aria-hidden="true">Quality Rep</span>
+                                <div class="app-header__account">
+                                    <div class="menu" data-menu>
+                                        <button type="button" class="profile-btn" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="kit-profile-menu-badge">
+                                            <span class="avatar" aria-hidden="true">QR</span>
+                                            <span class="profile-btn__name">Quality Rep</span>
+                                            <span class="sr-only">, account menu</span>
+                                            <svg class="icon icon--sm profile-btn__chevron" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                        </button>
+                                        <div class="menu__list" id="kit-profile-menu-badge" hidden>
+                                            <div class="menu__header">
+                                                <span class="menu__header-name">Quality Rep</span>
+                                                <span class="menu__header-detail">quality.rep@example.com</span>
+                                                <ul class="profile-groups" aria-label="Your groups"><li><span class="chip chip--blue">Quality</span></li></ul>
+                                            </div>
+                                            <div class="menu__items" role="menu" aria-label="Account">
+                                                <a class="menu__item" role="menuitem" href="#c-036-app-header"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-help"></use></svg>Help</a>
+                                                <button type="button" class="menu__item" role="menuitem"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-logout"></use></svg>Sign out</button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </header>
@@ -1941,25 +1981,31 @@
                                     <img src="/assets/images/crossfire-wordmark.png" alt="Crossfire" width="600" height="143">
                                 </span>
                                 <span class="app-header__brand-name">Fire-NCR</span>
-                                <span class="app-header__brand-tagline">Non-Conformance Reports</span>
                             </a>
-                            <form class="search app-header__search" role="search" data-search>
-                                <label class="sr-only" for="kit-header-plain-search">Search NCRs</label>
-                                <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
-                                <input class="search__input" id="kit-header-plain-search" type="search" name="q" placeholder="Search NCRs" autocomplete="off">
-                                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
-                            </form>
                             <div class="app-header__actions">
-                                <ul class="app-header__roles" aria-label="Your roles">
-                                    <li><span class="chip chip--on-dark">Quality</span></li>
-                                    <li><span class="chip chip--on-dark">Engineering</span></li>
-                                </ul>
                                 <button type="button" class="icon-btn icon-btn--on-dark" aria-label="Notifications">
                                     <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-bell"></use></svg>
                                 </button>
-                                <div class="app-header__user">
-                                    <span class="avatar"><span aria-hidden="true">QR</span><span class="sr-only">Quality Rep</span></span>
-                                    <span class="app-header__user-name" aria-hidden="true">Quality Rep</span>
+                                <div class="app-header__account">
+                                    <div class="menu" data-menu>
+                                        <button type="button" class="profile-btn" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="kit-profile-menu-plain">
+                                            <span class="avatar" aria-hidden="true">QR</span>
+                                            <span class="profile-btn__name">Quality Rep</span>
+                                            <span class="sr-only">, account menu</span>
+                                            <svg class="icon icon--sm profile-btn__chevron" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                        </button>
+                                        <div class="menu__list" id="kit-profile-menu-plain" hidden>
+                                            <div class="menu__header">
+                                                <span class="menu__header-name">Quality Rep</span>
+                                                <span class="menu__header-detail">quality.rep@example.com</span>
+                                                <ul class="profile-groups" aria-label="Your groups"><li><span class="chip chip--blue">Quality</span></li></ul>
+                                            </div>
+                                            <div class="menu__items" role="menu" aria-label="Account">
+                                                <a class="menu__item" role="menuitem" href="#c-036-app-header"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-help"></use></svg>Help</a>
+                                                <button type="button" class="menu__item" role="menuitem"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-logout"></use></svg>Sign out</button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </header>
@@ -2085,7 +2131,7 @@
 
                 <section id="c-039-ncr-header-card" class="kit-component" aria-labelledby="c-039-ncr-header-card-title">
                     <h3 id="c-039-ncr-header-card-title">NCR header card <span class="kit-id mono">C-039</span></h3>
-                    <p>In <code>css/organisms/ncr-header-card.css</code>. The NCR number in mono, status chips, a supplier / PO / SKU line and the page actions. Phones stack it and the actions share the width; from 700px the actions sit on the right. The page actions are optional.</p>
+                    <p>In <code>css/organisms/ncr-header-card.css</code>. The NCR number in mono, status chips, a supplier / PO / SKU line and one row of page actions: the main ones as buttons, the rare or risky ones in a More actions menu (<code>css/molecules/menu.css</code>). From 700px the actions sit on the right. The page actions are optional.</p>
 
                     <h4>With actions (open NCR)</h4>
                     <div class="kit-demo">
@@ -2100,9 +2146,16 @@
                             </dl>
                         </div>
                         <div class="ncr-header__actions">
-                            <a class="btn btn--secondary" href="#c-039-ncr-header-card">Edit</a>
-                            <button type="button" class="btn btn--primary" aria-disabled="true" aria-describedby="kit-close-help">Close NCR</button>
-                            <p id="kit-close-help" class="helper-text">Closing an NCR comes in a later version.</p>
+                            <a class="btn btn--secondary" href="#c-039-ncr-header-card"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg>Edit</a>
+                            <button type="button" class="btn btn--primary"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>Close NCR</button>
+                            <div class="menu" data-menu>
+                                <button type="button" class="icon-btn icon-btn--outline" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="kit-ncr-more" aria-label="More actions"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-more"></use></svg></button>
+                                <div class="menu__list" id="kit-ncr-more" role="menu" aria-label="More actions" hidden>
+                                    <button type="button" class="menu__item" role="menuitem">Close and start a new NCR</button>
+                                    <div class="menu__sep" role="separator"></div>
+                                    <button type="button" class="menu__item menu__item--danger" role="menuitem">Cancel this NCR</button>
+                                </div>
+                            </div>
                         </div>
                     </header>
                     </div>
@@ -2246,7 +2299,7 @@
 
                 <section id="c-042-right-rail-cards" class="kit-component" aria-labelledby="c-042-right-rail-cards-title">
                     <h3 id="c-042-right-rail-cards-title">Right rail cards <span class="kit-id mono">C-042</span></h3>
-                    <p>In <code>css/organisms/rail-card.css</code>. One card style for the column beside the form, with a variant for each kind of card. The field legend, workflow routing and recent activity are built. The other five are placeholders (dashed border) that keep their place in the rail. The shell puts the rail to the right from 1024px and under the form on phones.</p>
+                    <p>In <code>css/organisms/rail-card.css</code>. One card style for the column beside the form, with a variant for each kind of card. At a glance, Before you send and Recent activity are built by <code>js/components/rail-cards.js</code>; Recent activity merges repeated rows ("Updated 4 times"). The field legend now sits beside the Help switch on the form. The other five are placeholders (dashed border) that keep their place in the rail. The shell puts the rail to the right from 1024px and under the form on phones.</p>
 
                     <h4>Built</h4>
                     <div class="kit-demo">
@@ -2261,45 +2314,43 @@
                                     </ul>
                                 </div>
                             </section>
-                            <section class="rail-card rail-card--routing" aria-labelledby="kit-rail-routing-title">
-                                <h4 class="rail-card__title" id="kit-rail-routing-title">Workflow routing</h4>
+                            <section class="rail-card rail-card--checklist" aria-labelledby="kit-rail-checklist-title">
+                                <h4 class="rail-card__title" id="kit-rail-checklist-title">Before you send</h4>
                                 <div class="rail-card__body">
-                                    <ol class="rail-routing" aria-label="Workflow stages">
-                                        <li class="rail-routing__step rail-routing__step--done">
-                                            <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
-                                            <span class="rail-routing__name">Quality</span>
-                                            <span class="rail-routing__state">Done</span>
-                                        </li>
-                                        <li class="rail-routing__step rail-routing__step--skipped">
-                                            <span class="stage-num stage-num--skipped" aria-hidden="true">–</span>
-                                            <span class="rail-routing__name">Engineering</span>
-                                            <span class="rail-routing__state">Not required</span>
-                                        </li>
-                                        <li class="rail-routing__step rail-routing__step--current" aria-current="step">
-                                            <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
-                                            <span class="rail-routing__name">Operations</span>
-                                            <span class="rail-routing__state">Current</span>
-                                        </li>
-                                        <li class="rail-routing__step rail-routing__step--upcoming">
-                                            <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
-                                            <span class="rail-routing__name">Procurement</span>
-                                            <span class="rail-routing__state">Locked</span>
-                                        </li>
-                                        <li class="rail-routing__step rail-routing__step--upcoming">
-                                            <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
-                                            <span class="rail-routing__name">Quality Close-out</span>
-                                            <span class="rail-routing__state">Locked</span>
-                                        </li>
-                                    </ol>
+                                    <p class="rail-checklist__lead">2 fields to fill in before sending to Engineering</p>
+                                    <ul class="rail-checklist">
+                                        <li><button type="button" class="rail-card__link">Sales Order No.</button></li>
+                                        <li><button type="button" class="rail-card__link">Quantity Defective: Must be 40 or fewer</button></li>
+                                    </ul>
+                                </div>
+                            </section>
+                            <section class="rail-card rail-card--checklist" aria-labelledby="kit-rail-ready-title">
+                                <h4 class="rail-card__title" id="kit-rail-ready-title">Before you send (ready)</h4>
+                                <div class="rail-card__body">
+                                    <p class="rail-checklist__ready"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>Ready to send to Engineering</p>
+                                </div>
+                            </section>
+                            <section class="rail-card rail-card--summary" aria-labelledby="kit-rail-summary-title">
+                                <h4 class="rail-card__title" id="kit-rail-summary-title">At a glance</h4>
+                                <div class="rail-card__body">
+                                    <dl class="kv">
+                                        <div class="kv__row"><dt>Status</dt><dd>With Operations</dd></div>
+                                        <div class="kv__row"><dt>Open for</dt><dd>12 days</dd></div>
+                                        <div class="kv__row"><dt>Raised</dt><dd>Jordan Lee, Oct 14, 2026</dd></div>
+                                        <div class="kv__row"><dt>Defective</dt><dd>4 of 40</dd></div>
+                                        <div class="kv__row"><dt>Disposition</dt><dd>Rework</dd></div>
+                                        <div class="kv__row"><dt>Files</dt><dd><button type="button" class="rail-card__link">3 files</button></dd></div>
+                                    </dl>
                                 </div>
                             </section>
                             <section class="rail-card rail-card--activity" aria-labelledby="kit-rail-activity-title">
                                 <h4 class="rail-card__title" id="kit-rail-activity-title">Recent activity</h4>
                                 <div class="rail-card__body">
                                     <ul class="rail-activity" aria-label="Recent activity">
-                                        <li><time datetime="2026-10-14T09:30">Oct 14, 2026, 9:30 AM</time><span>Updated by Jordan Lee</span></li>
+                                        <li><time datetime="2026-10-14T09:30">Oct 14, 2026, 9:30 AM</time><span>Updated 4 times by Jordan Lee</span></li>
                                         <li><time datetime="2026-10-14T09:12">Oct 14, 2026, 9:12 AM</time><span>Created by Jordan Lee</span></li>
                                     </ul>
+                                    <button type="button" class="rail-card__link rail-card__more">See all activity</button>
                                 </div>
                             </section>
                         </aside>
@@ -2698,7 +2749,7 @@ closeModal();</code></pre>
                     <p>In <code>css/templates/dashboard-page.css</code>. There is no separate list page: <strong>the dashboard is the NCR log</strong>. The template is a title and subtitle with one action on the right (Export CSV), a toolbar (segmented filter, search, selects), then the NCR log table. Phones stack everything in one column; from 768px the toolbar is one row. The &ldquo;working table&rdquo; demo under C-043 uses the same toolbar and table. See <code>pages/dashboard.html</code> for the real thing.</p>
                     <pre class="kit-code"><code>&lt;main id="main" class="dashboard-page"&gt;
     &lt;header class="dashboard-page__header"&gt;
-        &lt;div&gt;&lt;h1&gt;NCR log&lt;/h1&gt;&lt;p class="dashboard-page__lead"&gt;...&lt;/p&gt;&lt;/div&gt;
+        &lt;h1&gt;NCR log&lt;/h1&gt;
         &lt;button type="button" class="btn btn--secondary"&gt;Export CSV&lt;/button&gt;
     &lt;/header&gt;
     &lt;div class="dashboard-page__toolbar" role="group" aria-label="Filter the NCR log"&gt;...&lt;/div&gt;
@@ -2792,29 +2843,34 @@ closeModal();</code></pre>
                     <div class="kit-demo">
                         <section class="attachments-panel" data-attachments-panel aria-labelledby="kit-attachments-title">
                             <div class="attachments-panel__header">
-                                <h4 id="kit-attachments-title">Files and attachments</h4>
+                                <h4 id="kit-attachments-title">Files</h4>
                                 <p class="attachments-panel__count" aria-live="polite"></p>
                             </div>
                             <div class="upload-zone">
-                                <svg class="icon icon--lg upload-zone__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-upload"></use></svg>
-                                <strong>Upload evidence or supporting files</strong>
-                                <span class="upload-zone__hint">PDF, JPG, PNG, WEBP or MP4 up to 25 MB</span>
-                                <label class="upload-zone__label" for="kit-file-input">Choose files</label>
-                                <input class="upload-zone__input" id="kit-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4" multiple>
+                                <div class="upload-zone__drop">
+                                    <svg class="icon icon--lg upload-zone__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-upload"></use></svg>
+                                    <div class="upload-zone__text">
+                                        <strong>Drop files here or <label class="upload-zone__label" for="kit-file-input">choose files</label></strong>
+                                        <span class="upload-zone__hint">PDF, JPG, PNG, WEBP or MP4 up to 25 MB</span>
+                                    </div>
+                                    <input class="upload-zone__input" id="kit-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4" multiple>
+                                </div>
                                 <form class="upload-zone__link-form">
-                                    <label class="sr-only" for="kit-video-link">External video link</label>
-                                    <input class="input upload-zone__link-input" id="kit-video-link" type="url" placeholder="Paste a YouTube or Vimeo link">
-                                    <button class="btn btn--secondary" type="submit">Add video link</button>
+                                    <label class="sr-only" for="kit-video-link">Video link</label>
+                                    <div class="input-group">
+                                        <input class="input upload-zone__link-input" id="kit-video-link" type="url" placeholder="Or paste a YouTube or Vimeo link">
+                                        <svg class="icon icon--md input-group__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-link"></use></svg>
+                                    </div>
+                                    <button class="btn btn--secondary" type="submit">Add link</button>
                                 </form>
                                 <p class="upload-zone__error" role="alert" hidden></p>
                             </div>
-                            <fieldset class="attachments-panel__filters">
-                                <legend class="sr-only">Filter attachments</legend>
-                                <button class="attachments-panel__filter" type="button" data-filter="all" aria-pressed="true">All</button>
-                                <button class="attachments-panel__filter" type="button" data-filter="images" aria-pressed="false">Images</button>
-                                <button class="attachments-panel__filter" type="button" data-filter="documents" aria-pressed="false">Documents</button>
-                                <button class="attachments-panel__filter" type="button" data-filter="videos" aria-pressed="false">Videos</button>
-                            </fieldset>
+                            <div class="segmented attachments-panel__filters" role="group" aria-label="Show files">
+                                <button class="segmented__btn attachments-panel__filter" type="button" data-filter="all" aria-pressed="true">All</button>
+                                <button class="segmented__btn attachments-panel__filter" type="button" data-filter="images" aria-pressed="false">Images</button>
+                                <button class="segmented__btn attachments-panel__filter" type="button" data-filter="documents" aria-pressed="false">Documents</button>
+                                <button class="segmented__btn attachments-panel__filter" type="button" data-filter="videos" aria-pressed="false">Videos</button>
+                            </div>
                             <p class="attachments-panel__notice" role="alert" hidden></p>
                             <div class="attachments-panel__list" aria-live="polite"></div>
                         </section>
@@ -2860,18 +2916,17 @@ release();</code></pre>
 
                 <section id="c-061-print-and-pdf-generation" class="kit-component" aria-labelledby="c-061-print-and-pdf-generation-title">
                     <h3 id="c-061-print-and-pdf-generation-title">Print and PDF generation <span class="kit-id mono">C-061</span></h3>
-                    <p>Print uses <code>window.print()</code>. Download is a Prototype 2 hook; choose “Save as PDF” in the browser print dialog for now.</p>
+                    <p>Print uses <code>window.print()</code>; choose “Save as PDF” in the browser print dialog. The report type is a segmented control.</p>
                     <div class="kit-demo">
                         <section class="report-preview" data-report-preview aria-labelledby="kit-report-title">
                             <div class="report-preview__toolbar">
                                 <h4 id="kit-report-title">Report preview</h4>
                                 <div class="report-preview__actions">
-                                    <button class="btn btn--primary" type="button" data-report-print>Print</button>
-                                    <fieldset class="report-preview__toggle">
-                                        <legend class="sr-only">Report type</legend>
-                                        <button type="button" data-report-type="full" aria-pressed="true">Full</button>
-                                        <button type="button" data-report-type="supplier" aria-pressed="false">Supplier</button>
-                                    </fieldset>
+                                    <div class="segmented" role="group" aria-label="Report type">
+                                        <button type="button" class="segmented__btn" data-report-type="full" aria-pressed="true">Full</button>
+                                        <button type="button" class="segmented__btn" data-report-type="supplier" aria-pressed="false">Supplier</button>
+                                    </div>
+                                    <button class="btn btn--primary" type="button" data-report-print>Print or save PDF</button>
                                 </div>
                             </div>
                             <div class="report-preview__pages">

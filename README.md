@@ -126,42 +126,36 @@ Fire-NCR/
 │       └── team-logo.png
 │
 ├── pages/
+│   ├── login.html / register.html     # Sign in and create an account
 │   ├── dashboard.html                 # Dashboard = the NCR log
-│   ├── ncr-create.html                # Create an NCR
-│   ├── ncr-details.html               # View one NCR
-│   ├── ncr-edit.html                  # Edit an NCR
-│   └── help.html                      # User help page
+│   ├── ncr-edit.html                  # The NCR form (?id=), and New NCR (?new makes a draft)
+│   ├── ncr-details.html               # View one NCR: Form, Files, Activity, Report tabs
+│   ├── ncr-report.html                # Printable report
+│   ├── suppliers.html                 # Suppliers and products
+│   ├── help.html                      # Help centre
+│   └── ui-kit.html                    # Every UI component, with its markup
 │
 ├── css/
-│   ├── main.css                       # Shared CSS entry point
-│   ├── variables.css                  # Shared design values
-│   ├── base.css                       # Base element styles
-│   ├── layout.css                     # Shared page layout
-│   ├── print.css                      # Print styles
-│   └── pages/
-│       ├── landing.css
-│       ├── ncr-form.css
-│       └── ncr-details.css
+│   ├── main.css                       # Entry point: imports everything below in order
+│   ├── variables.css                  # Design tokens (colours, spacing, type)
+│   ├── base.css / layout.css          # Reset, base elements, layout helpers
+│   ├── atoms/  molecules/  organisms/  templates/   # Atomic components
+│   ├── pages/                         # Styles for one page only
+│   └── print.css                      # Print styles
 │
 ├── js/
-│   ├── app.js                         # Shared frontend initialization
-│   ├── components/
-│   │   ├── navigation.js
-│   │   └── notifications.js
-│   ├── pages/
-│   │   ├── dashboard.js
-│   │   ├── landing.js
-│   │   ├── ncr-details.js
-│   │   └── ncr-form.js
-│   ├── services/
-│   │   ├── api-client.js              # Fetch wrapper for API requests
-│   │   ├── ncr-service.js             # NCR API operations
-│   │   └── storage-service.js
-│   ├── data/
-│   │   └── mock-data.js
+│   ├── app.js                         # Every app page: sign-in guard and the app shell
+│   ├── components/                    # One file per UI component (menu, stepper, rail cards, ...)
+│   ├── pages/                         # One file per page
+│   ├── services/                      # API calls (api-client, ncr, auth, attachments) and page access
 │   └── utils/
-│       ├── formatters.js
-│       └── validation.js
+│       ├── dom.js                     # el(), button(), errorText(), focusAndScroll()
+│       ├── icons.js                   # icon() and iconHtml() from the sprite
+│       ├── paths.js                   # Every page address
+│       ├── workflow.js                # Stages, statuses, process types
+│       ├── ncr-fields.js              # The NCR form's fields, in form order
+│       ├── formatters.js              # Dates, names, Yes/No, labels
+│       └── validation.js              # The same checks as the server, run first in the browser
 │
 ├── server/
 │   ├── app.js                         # Fastify server and static files
