@@ -296,3 +296,50 @@ GET http://localhost:3000/api/ncrs/export?status=Active
 
 ### B22 failure case: a wrong filter gives the same 400 as the list
 GET http://localhost:3000/api/ncrs/export?status=Open
+
+### ===== P3-1 Purchasing (#515). Needs ALLOW_DEMO_USER=true. After `npm run seed`, user 3 is Marcus Cole (Operations).
+### Change 9 to an NCR that is "With Purchasing" (GET /api/ncrs?stage=Operations&status=Active).
+
+### Purchasing draft — 200, the NCR stays With Purchasing, history "Purchasing draft saved"
+PATCH http://localhost:3000/api/ncrs/9/sections/purchasing?draft=true
+Content-Type: application/json
+X-Demo-User-Id: 3
+
+{ "purDecision": "Rework In-House" }
+
+### Failure case: CAR raised but no CAR No. — 400 { purCARNumber: "CAR No. is required when a CAR was raised" }, nothing saved
+POST http://localhost:3000/api/ncrs/9/sections/purchasing/submit
+Content-Type: application/json
+X-Demo-User-Id: 3
+
+{ "purDecision": "Rework In-House", "purCARRaised": true, "purFollowUpRequired": false, "purReturnRequested": false,
+  "purManagerUserId": 3, "purDate": "2026-12-02", "purReinspectAcceptable": true, "purInspectorUserId": 1, "purInspectDate": "2026-12-02" }
+
+### Failure case: a Quality user (Id 1) — 403 "You do not have access to this"
+PATCH http://localhost:3000/api/ncrs/9/sections/purchasing?draft=true
+Content-Type: application/json
+X-Demo-User-Id: 1
+
+{ "purDecision": "Rework In-House" }
+
+### Complete Purchasing, re-inspection acceptable — 200, the NCR is Closed, Quality gets "NCR … was closed by Purchasing"
+POST http://localhost:3000/api/ncrs/9/sections/purchasing/submit
+Content-Type: application/json
+X-Demo-User-Id: 3
+
+{ "purDecision": "Return to Supplier (rework / replacement)", "purCARRaised": true, "purCARNumber": "CAR-0142",
+  "purFollowUpRequired": false, "purReturnRequested": true, "purRMANumber": "RMA-5521", "purCarrierName": "Purolator",
+  "purCarrierAccountNo": "448120", "purCreditExpected": true,
+  "purManagerUserId": 3, "purDate": "2026-12-02", "purReinspectAcceptable": true, "purInspectorUserId": 1, "purInspectDate": "2026-12-02" }
+
+### Complete Purchasing, re-inspection failed (use another NCR With Purchasing) — 200 with replacement { Id, ncrNumber },
+### the NCR is Closed, a new NCR starts at Quality, Quality gets "NCR … failed re-inspection. Start NCR …"
+POST http://localhost:3000/api/ncrs/10/sections/purchasing/submit
+Content-Type: application/json
+X-Demo-User-Id: 3
+
+{ "purDecision": "Scrap in House", "purCARRaised": false, "purFollowUpRequired": false, "purReturnRequested": false,
+  "purManagerUserId": 3, "purDate": "2026-12-02", "purReinspectAcceptable": false, "purInspectorUserId": 1, "purInspectDate": "2026-12-02" }
+
+### Quality's notices — 200, the two "Closed" notices above
+GET http://localhost:3000/api/notifications?group=Quality

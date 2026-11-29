@@ -154,6 +154,43 @@ CREATE TABLE IF NOT EXISTS ncr_engineering (
     FOREIGN KEY (engEngineerUserId) REFERENCES app_user(Id)
 );
 
+-- Section 3 of the paper form, Purchasing (P3-1). At most one row per NCR: an optional section
+-- gets its own table, like ncr_engineering. Every column is empty until saved: a draft keeps only
+-- what was filled in, and submitting checks the required ones (see docs/data-model.md, NCRPurchasing).
+-- Completing this section closes the NCR.
+CREATE TABLE IF NOT EXISTS ncr_purchasing (
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    purNCRId INTEGER UNIQUE NOT NULL,
+    -- Purchasing decision
+    purDecision TEXT CHECK (
+        purDecision IN ('Return to Supplier (rework / replacement)', 'Rework In-House', 'Scrap in House', 'Defer for HBC Engineering Review')
+    ),
+    purCARRaised SMALLINT CHECK (purCARRaised IN (0, 1)),
+    purCARNumber VARCHAR(30),
+    purFollowUpRequired SMALLINT CHECK (purFollowUpRequired IN (0, 1)),
+    purFollowUpType VARCHAR(100),
+    purFollowUpDate DATE,
+    -- Supplier return (supplier NCRs only; a WIP NCR has no supplier)
+    purReturnRequested SMALLINT CHECK (purReturnRequested IN (0, 1)),
+    purRMANumber VARCHAR(50),
+    purCarrierName VARCHAR(100),
+    purCarrierAccountNo VARCHAR(50),
+    purDisposeOnSite SMALLINT CHECK (purDisposeOnSite IN (0, 1)),
+    purReplacementDate DATE,
+    purSapReturnDone SMALLINT CHECK (purSapReturnDone IN (0, 1)),
+    purCreditExpected SMALLINT CHECK (purCreditExpected IN (0, 1)),
+    purBillSupplier SMALLINT CHECK (purBillSupplier IN (0, 1)),
+    -- Sign-off and close
+    purManagerUserId INTEGER,
+    purDate DATE,
+    purReinspectAcceptable SMALLINT CHECK (purReinspectAcceptable IN (0, 1)),
+    purInspectorUserId INTEGER,
+    purInspectDate DATE,
+    FOREIGN KEY (purNCRId) REFERENCES ncr(Id),
+    FOREIGN KEY (purManagerUserId) REFERENCES app_user(Id),
+    FOREIGN KEY (purInspectorUserId) REFERENCES app_user(Id)
+);
+
 CREATE TABLE IF NOT EXISTS ncr_history (
     Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     hstNCRId INTEGER NOT NULL,
@@ -226,3 +263,11 @@ CREATE TABLE IF NOT EXISTS notification (
     FOREIGN KEY (notCreatedByUserId) REFERENCES app_user(Id)
 );
 CREATE INDEX IF NOT EXISTS notification_group_created ON notification (notGroupId, notCreatedAt);
+
+-- P3-1: one Purchasing section replaced the Procurement and Quality Close-out stages. Old history rows
+-- move to the new names (each UPDATE is a no-op once done): Procurement is Purchasing (stage "Operations"),
+-- and a close no longer moves the NCR to a stage, so the NCR stays at the stage it was closed in.
+-- The hstFromStage / hstToStage CHECKs still allow the old names so this can run on any database.
+UPDATE ncr_history SET hstToStage = 'Operations' WHERE hstToStage = 'Procurement';
+UPDATE ncr_history SET hstFromStage = 'Operations' WHERE hstFromStage IN ('Procurement', 'Quality Close-out');
+UPDATE ncr_history SET hstToStage = NULL WHERE hstToStage = 'Quality Close-out';

@@ -38,7 +38,14 @@ const REQUIRED_FIELDS = {
         "ncrItemMarked", "ncrQualityUserId", "ncrQualityDate"
     ],
     // engDispositionSteps and engUpdatedRev depend on other answers, so they are checked separately
-    engineering: ["engEngineerUserId", "engDate", "engDisposition"]
+    engineering: ["engEngineerUserId", "engDate", "engDisposition"],
+    // Purchasing. Conditional: purCARNumber when a CAR was raised, purFollowUpType and purFollowUpDate
+    // when a follow-up is needed, and on a supplier NCR purReturnRequested, then purRMANumber,
+    // purCarrierName and purCarrierAccountNo when the supplier wants the items back.
+    purchasing: [
+        "purDecision", "purCARRaised", "purFollowUpRequired", "purManagerUserId", "purDate",
+        "purReinspectAcceptable", "purInspectorUserId", "purInspectDate"
+    ]
 };
 
 const LABELS = {
@@ -54,12 +61,70 @@ const LABELS = {
     ncrQualityDate: "Date",
     engDisposition: "Disposition",
     engEngineerUserId: "Engineer",
-    engDate: "Date"
+    engDate: "Date",
+    purDecision: "Purchasing's Preliminary Decision",
+    purCARRaised: "CAR raised",
+    purCARNumber: "CAR No.",
+    purFollowUpRequired: "Follow-up required",
+    purFollowUpType: "Follow-up type",
+    purFollowUpDate: "Follow-up date",
+    purReturnRequested: "Supplier return",
+    purRMANumber: "RMA No.",
+    purCarrierName: "Carrier",
+    purCarrierAccountNo: "Carrier account No.",
+    purReplacementDate: "Replacement expected on",
+    purManagerUserId: "Operations Manager",
+    purDate: "Date",
+    purReinspectAcceptable: "Re-inspection result",
+    purInspectorUserId: "Inspector",
+    purInspectDate: "Inspection date"
 };
 
+// == Purchasing rules that need no database. js/utils/validation.js has the same code for the browser.
+// Yes / No arrive as true / false from a form, or as 1 / 0 from the database.
+export const isYes = (v) => v === true || Number(v) === 1;
+const PURCHASING_LENGTHS = { purCARNumber: 30, purFollowUpType: 100, purRMANumber: 50, purCarrierName: 100, purCarrierAccountNo: 50 };
+const PURCHASING_DATES = ["purFollowUpDate", "purReplacementDate", "purDate", "purInspectDate"];
+// The Supplier return box. A WIP (Production Order) NCR has no supplier, so it leaves these empty.
+export const SUPPLIER_RETURN_FIELDS = [
+    "purReturnRequested", "purRMANumber", "purCarrierName", "purCarrierAccountNo", "purDisposeOnSite",
+    "purReplacementDate", "purSapReturnDone", "purCreditExpected", "purBillSupplier"
+];
+
+function purchasingErrors(data, isWip, errors) {
+    const requireWhen = (condition, fields, reason) => {
+        if (!condition) return;
+        for (const field of fields) {
+            if (!errors[field] && !isRequired(data[field])) errors[field] = `${LABELS[field]} is required ${reason}`;
+        }
+    };
+    requireWhen(isYes(data.purCARRaised), ["purCARNumber"], "when a CAR was raised");
+    requireWhen(isYes(data.purFollowUpRequired), ["purFollowUpType", "purFollowUpDate"], "when a follow-up is needed");
+
+    if (isWip) {
+        for (const field of SUPPLIER_RETURN_FIELDS) {
+            if (isRequired(data[field])) errors[field] = "Leave this empty: a WIP (Production Order) NCR has no supplier";
+        }
+    } else {
+        requireWhen(true, ["purReturnRequested"], "for a supplier NCR");
+        requireWhen(isYes(data.purReturnRequested), ["purRMANumber", "purCarrierName", "purCarrierAccountNo"], "when the items go back to the supplier");
+        if (isYes(data.purReturnRequested) && isYes(data.purDisposeOnSite)) {
+            errors.purDisposeOnSite = "Items going back to the supplier cannot be disposed of on site";
+        }
+    }
+
+    for (const [field, max] of Object.entries(PURCHASING_LENGTHS)) {
+        if (!errors[field] && !maxLength(data[field], max)) errors[field] = `Must be ${max} characters or fewer`;
+    }
+    for (const field of PURCHASING_DATES) {
+        if (!errors[field] && isRequired(data[field]) && !isDate(String(data[field]))) errors[field] = "Date must be like 2026-01-31";
+    }
+}
+
 /* Returns { fieldName: message } for every problem, or {} when the
-   section is fine. Same shape as the server's errors. */
-export function validateSection(section, data) {
+   section is fine. Same shape as the server's errors.
+   context.isWip: the NCR is a WIP (Production Order), used by the purchasing rules. */
+export function validateSection(section, data, { isWip = false } = {}) {
     const errors = {};
     for (const field of REQUIRED_FIELDS[section] ?? []) {
         if (!isRequired(data[field])) {
@@ -107,6 +172,7 @@ export function validateSection(section, data) {
         if (!errors.engDate && !isDate(String(data.engDate))) errors.engDate = "Date must be like 2026-01-31";
         if (isRequired(data.engRevisionDate) && !isDate(String(data.engRevisionDate))) errors.engRevisionDate = "Date must be like 2026-01-31";
     }
+    if (section === "purchasing") purchasingErrors(data, isWip, errors);
     return errors;
 }
 

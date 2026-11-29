@@ -8,7 +8,7 @@ import { formatDate, formatDateTime, formatDuration, formatUserName, yesNo, prod
 import { el, errorText } from "../utils/dom.js";
 import { idFromUrl, ncrDetailsUrl, ncrEditUrl, ncrReportUrl } from "../utils/paths.js";
 import { stageState, isClosedEarly, renderStepper } from "../components/ncr-stages.js";
-import { daysOpen } from "../utils/workflow.js";
+import { daysOpen, STAGE_LABEL } from "../utils/workflow.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
 import { setStageCardState, markStageCardSkipped, SKIPPED_ENGINEERING_TEXT, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
 import { renderSummary, setSummaryFiles, renderActivity } from "../components/rail-cards.js";
@@ -219,7 +219,7 @@ function showActions(ncr, user) {
 function showArrivalToast(ncr) {
     const sentTo = params.get("sent");
     if (!sentTo) return;
-    showToast(`${ncrLabel(ncr)} sent to ${sentTo}`, "success");
+    showToast(`${ncrLabel(ncr)} sent to ${STAGE_LABEL[sentTo] ?? sentTo}`, "success");
     params.delete("sent");
     history.replaceState(null, "", `?${params}`);
 }

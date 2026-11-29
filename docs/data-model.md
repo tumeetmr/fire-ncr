@@ -45,6 +45,7 @@ the ERD and in our code:
 |---|---|
 | ncr | `NCR` |
 | ncr_engineering | `NCREngineering` |
+| ncr_purchasing | `NCRPurchasing` |
 | supplier | `Supplier` |
 | product | `Product` |
 | app_user | `User` (+ `UserGroup`, `UserGroupMember` for roles, `UserSession` for login) |
@@ -190,7 +191,7 @@ live in their own table instead of a column on `User`.
 | Column | Type | Required? | Notes |
 |---|---|---|---|
 | Id | int | Yes | PK, auto-increment. |
-| grpName | varchar(30) | Yes | Unique. One of `Quality`, `Engineering`, `Operations`, `Procurement`, `Administrator`. Users edit only their own group's section; Administrators edit everything; users in no group are read-only. |
+| grpName | varchar(30) | Yes | Unique. One of `Quality`, `Engineering`, `Operations`, `Procurement`, `Administrator`. Users edit only their own group's section; Administrators edit everything; users in no group are read-only. `Operations` and `Procurement` both work on the Purchasing section. |
 
 ### UserGroupMember
 
@@ -235,7 +236,7 @@ turnaround time). (The issue calls this `ncr_history`.)
 | hstUserId | int | Yes | FK → `User.Id`. Who did it. |
 | hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Engineering draft saved`, `Section completed`, `Sent back`, `Closed`, `Cancelled: <reason>`, `Attachment added`, `Attachment removed`. |
 | hstFromStage | enum `ncr_stage` | No | Stage before the action. Only filled when the NCR moved to another group. |
-| hstToStage | enum `ncr_stage` | No | Stage after the action. |
+| hstToStage | enum `ncr_stage` | No | Stage after the action. Empty when the NCR did not move, including when it is closed (it stays at the stage it was closed in). |
 | hstFromStatus | enum `ncr_status` | No | Status before the action. Only filled when the status changed. |
 | hstToStatus | enum `ncr_status` | No | Status after the action. |
 | hstTimestamp | datetime | Yes | When it happened. Set by the server. |
@@ -248,81 +249,62 @@ turnaround time). (The issue calls this `ncr_history`.)
 |---|---|
 | `ncr_process_type` | `Supplier or Rec-Insp`, `WIP (Production Order)` |
 | `ncr_status` | `Active`, `Closed` |
-| `ncr_stage` | `Quality`, `Engineering`, `Operations`, `Procurement`, `Quality Close-out` |
+| `ncr_stage` | `Quality`, `Engineering`, `Operations` (shown as **Purchasing**). The database CHECK still allows the old `Procurement` and `Quality Close-out` so old rows can be moved over (see *NCRPurchasing*); nothing writes them any more. |
 | `eng_disposition` | `Use As Is`, `Repair`, `Rework`, `Scrap` |
-| `ops_decision` | `Return to Supplier (rework / replacement)`, `Rework In-House`, `Scrap in House`, `Defer for HBC Engineering Review` |
+| `pur_decision` | `Return to Supplier (rework / replacement)`, `Rework In-House`, `Scrap in House`, `Defer for HBC Engineering Review` |
 | `attachment_type` | `Picture`, `Video Link`, `Document` |
 | `report_type` | `Full Report`, `Supplier Report` |
 | `notification_type` | `Section ready`, `Sent back`, `Closed` (proposed, see `Notification`) |
 
 ---
 
-## NCROperations
+## NCRPurchasing
 
-**Built in:** Prototype 3. Section 3/ of the form. The Prototype 2 brief calls
-this group **Purchasing** ("notify Purchasing"); the form and our code call the
-stage `Operations`. They are the same people.
+**Built in:** Prototype 3 (#515 P3-1). Section 3 of the paper form, "Purchasing". It replaces the
+three tables planned before (NCROperations, NCRProcurement, NCRClosure): the brief makes Purchasing
+the **final** section, and the Purchasing agent completes it and **closes** the NCR. On screen the
+section and its stage are always called **Purchasing**; in code the stage keeps the name
+`Operations` (the history rows use it) and the API section key is `purchasing`. The `Operations` and
+`Procurement` groups (and Administrators) fill it in.
 
-At most one row per NCR.
-
-| Column | Type | Required? | Notes |
-|---|---|---|---|
-| Id | int | Yes | PK, auto-increment. |
-| opsNCRId | int | Yes | FK → `NCR.Id`. Unique. |
-| opsPreliminaryDecision | enum `ops_decision` | No | Form "Purchasing's Preliminary Decision". *Form: required to complete.* |
-| opsNotes | text | No | Free text under the decision (not a labelled box on the form; matches the ERD). |
-| opsCARRaised | bit | No | Form "Was a CAR raised?" Yes / No. |
-| opsCARNumber | varchar(30) | No | Form "If yes, indicate CAR #". Fill in when `opsCARRaised` is `1`. |
-| opsFollowUpRequired | bit | No | Form "Follow-up required?" Yes / No. |
-| opsFollowUpType | varchar(100) | No | Form "If yes, indicate type & expected date". |
-| opsFollowUpDate | date | No | The expected date for the follow-up. |
-| opsManagerUserId | int | No | FK → `User.Id`. Form "Operations Manager" sign-off. *Form: required to complete.* |
-| opsDate | date | No | Date next to the sign-off. *Form: required to complete.* |
-
-The checkbox to the left of the Operations Manager's signature is **not**
-stored: the client said to remove it.
-
----
-
-## NCRProcurement
-
-**Built in:** Prototype 3. The buyer section the client added in the Q&A. At
-most one row per NCR.
+At most one row per NCR (an optional section gets its own 1-to-0..1 table, like `NCREngineering`).
+Every column except the keys may be empty in the database, because a draft keeps only what was
+filled in; *Form: required to complete* says what submitting checks.
 
 | Column | Type | Required? | Notes |
 |---|---|---|---|
 | Id | int | Yes | PK, auto-increment. |
-| prcNCRId | int | Yes | FK → `NCR.Id`. Unique. |
-| prcReturnRequested | bit | No | "Does the supplier want the rejected items returned?" |
-| prcRMANumber | varchar(50) | No | Required when `prcReturnRequested` is `1`. |
-| prcCarrierInfo | varchar(255) | No | Required when `prcReturnRequested` is `1`. |
-| prcCarrierAccountNo | varchar(50) | No | Required when `prcReturnRequested` is `1`. |
-| prcDisposeOnSite | bit | No | Ticked when `prcReturnRequested` is `0`. |
-| prcReplacementDate | date | No | When the replacement / reworked item will be received. |
-| prcSapReturnDone | bit | No | Supplier return completed in SAP. |
-| prcCreditExpected | bit | No | Expecting a credit from the supplier. |
-| prcBillSupplier | bit | No | Billing the supplier for rework costs. |
-| prcBuyerUserId | int | No | FK → `User.Id`. The buyer who completed it. |
-| prcDate | date | No | |
+| purNCRId | int | Yes | FK → `NCR.Id`. Unique. |
+| **Purchasing decision** | | | |
+| purDecision | enum `pur_decision` | No | Form "Purchasing's Preliminary Decision". *Form: required to complete.* |
+| purCARRaised | bit | No | Form "Was a CAR raised?". *Form: required to complete.* |
+| purCARNumber | varchar(30) | No | Form "If yes, indicate CAR #". Required when `purCARRaised` is `1`. |
+| purFollowUpRequired | bit | No | Form "Follow-up required?". *Form: required to complete.* |
+| purFollowUpType | varchar(100) | No | Form "If yes, indicate type & expected date". Required when `purFollowUpRequired` is `1`. |
+| purFollowUpDate | date | No | The expected date. Required when `purFollowUpRequired` is `1`. |
+| **Supplier return** (only on a `Supplier or Rec-Insp` NCR; a WIP NCR has no supplier, so these stay empty) | | | |
+| purReturnRequested | bit | No | "Does the supplier want the rejected items returned?". Required on a supplier NCR. |
+| purRMANumber | varchar(50) | No | Required when `purReturnRequested` is `1`. |
+| purCarrierName | varchar(100) | No | Required when `purReturnRequested` is `1`. |
+| purCarrierAccountNo | varchar(50) | No | Required when `purReturnRequested` is `1`. |
+| purDisposeOnSite | bit | No | Only when `purReturnRequested` is `0` (items going back cannot be disposed of). |
+| purReplacementDate | date | No | When the replacement or reworked item will be received. |
+| purSapReturnDone | bit | No | Supplier return completed in SAP. |
+| purCreditExpected | bit | No | Expecting a credit from the supplier. |
+| purBillSupplier | bit | No | Billing the supplier for rework costs. |
+| **Sign-off and close** | | | |
+| purManagerUserId | int | No | FK → `User.Id`. Form "Operations Manager" sign-off. *Form: required to complete.* |
+| purDate | date | No | Date next to the sign-off. *Form: required to complete.* |
+| purReinspectAcceptable | bit | No | Form "Re-Inspected Acceptable?". *Form: required to complete.* `0` closes the NCR **and** opens a new one (see Rules 5 and 8). |
+| purInspectorUserId | int | No | FK → `User.Id`. Form "Inspector's Name". *Form: required to complete.* |
+| purInspectDate | date | No | Form "Date" next to the inspector. *Form: required to complete.* |
 
----
+The checkbox to the left of the Operations Manager's signature is **not** stored: the client said to
+remove it. The new NCR made when the re-inspection fails is `NCR.ncrReplacementId` (no second column).
 
-## NCRClosure
-
-**Built in:** Prototype 3, except closing and replacing an NCR, which the
-Prototype 2 brief asks for ("close an NCR and start a new one if necessary").
-At most one row per NCR.
-
-| Column | Type | Required? | Notes |
-|---|---|---|---|
-| Id | int | Yes | PK, auto-increment. |
-| clsNCRId | int | Yes | FK → `NCR.Id`. Unique. |
-| clsReInspectAcceptable | bit | No | Form "Re-Inspected Acceptable?" Yes / No. |
-| clsNewNCRId | int | No | FK → `NCR.Id`. Unique. The new NCR opened when the re-inspection failed. Same value as `NCR.ncrReplacementId`. |
-| clsInspectorUserId | int | No | FK → `User.Id`. Inspector's name. |
-| clsInspectDate | date | No | |
-| clsClosedByUserId | int | No | FK → `User.Id`. Quality Department sign-off. |
-| clsClosedDate | date | No | |
+**Old data.** Before P3-1 an NCR could be at the `Procurement` or `Quality Close-out` stage.
+`server/db/schema.sql` moves those history rows over each time it runs: `Procurement` becomes
+`Operations`, and a close stops naming a stage, so the NCR stays at the stage it was closed in.
 
 ---
 
@@ -396,6 +378,9 @@ the data model is reviewed and submitted there):
    `ncrUpdatedByUserId` and `ncrReplacementId` (all already in the database).
 2. Add the `Notification` table and its links to `NCR`, `UserGroup` and `User`.
 3. Add the `notification_type` enumeration.
+4. Prototype 3 (#519 P3-5): remove `NCROperations`, `NCRProcurement` and
+   `NCRClosure`; add `NCRPurchasing` with its links to `NCR` and `User` (twice:
+   manager and inspector), and the `pur_decision` enumeration.
 
 ---
 
@@ -414,10 +399,10 @@ the data model is reviewed and submitted there):
    top bar, which is for development only.
 4. **Engineering is optional.** When `ncrEngineeringRequired` is `0`, no
    `NCREngineering` row is made and the NCR goes straight from Quality to
-   Operations (Purchasing).
+   Purchasing (stage `Operations`).
 5. **Closing and replacing.** Closing an NCR sets `ncrStatus` to `Closed`. If a
-   new NCR is started from it, the old NCR's `ncrReplacementId` (and later
-   `NCRClosure.clsNewNCRId`) points at the new one, and the new NCR starts at
+   new NCR is started from it, the old NCR's `ncrReplacementId` points at the
+   new one, and the new NCR starts at
    the Quality stage as `Active`.
 6. **Drafts.** A draft is an NCR with `ncrIsDraft = 1`. It has `ncrStatus`
    `Active` and stage `Quality` (its first history row is `Draft saved`), so
@@ -434,3 +419,10 @@ the data model is reviewed and submitted there):
    plus the reason (shortened with `…` to fit `hstAction`; the full reason is in
    `ncrCancelReason`) and the stage stays where it stopped. Decided in #449 D18 (question 7,
    option B); built in #478 B23.
+8. **Purchasing closes the NCR.** Completing the Purchasing section (the last
+   stage) writes `Section completed` and then `Closed` in the history, in one
+   transaction, and tells Quality. When `purReinspectAcceptable` is `0` it also
+   opens a new NCR from the old one's Quality fields (rule 5), the history says
+   `Closed: Re-inspection failed`, and Quality is told to start the new NCR. A
+   Closed NCR without that `Section completed` row was closed early (by hand,
+   replaced or cancelled); the API sends this as `ncrPurchasingComplete`.

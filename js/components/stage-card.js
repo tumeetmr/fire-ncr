@@ -108,7 +108,7 @@ export function initJumpLinks(container) {
 /* A stage this NCR does not need (Engineering when Quality said it is not
    required): dashed and quiet, a dash in place of the number, nothing to open,
    and one sentence in the body in place of its fields or values. */
-export const SKIPPED_ENGINEERING_TEXT = "Engineering was not needed for this NCR. Quality sent it straight to Operations.";
+export const SKIPPED_ENGINEERING_TEXT = "Engineering was not needed for this NCR. Quality sent it straight to Purchasing.";
 
 export function markStageCardSkipped(card, message) {
     card.dataset.state = "skipped";

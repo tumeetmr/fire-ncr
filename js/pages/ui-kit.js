@@ -11,7 +11,7 @@ import { setupSearchablePicker } from "../components/searchable-picker.js";
 import { showToast, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
 import { createTableControls } from "../components/table-controls.js";
 import { buildNcrRow } from "../components/ncr-log-row.js";
-import { STAGES, DISPLAY_STATUSES } from "../utils/workflow.js";
+import { STAGES, STAGE_DISPLAY_STATUS, DISPLAY_STATUSES } from "../utils/workflow.js";
 import { initReportPreviews } from "../components/report-preview.js";
 import { initAttachmentsPanel } from "../components/attachments-panel.js";
 import { createDemoAttachmentService } from "../services/fake-upload-service.js";
@@ -108,8 +108,6 @@ const FAKE_SUPPLIERS = [
 ];
 const FAKE_DEFECTS = ["Thread pitch out of tolerance", "Primer viscosity out of range", "Wrong batch label on drums", "Bore undersize on received lot", "Holes drilled 3 mm off centre"];
 
-const KIT_STAGE_STATUS = { Quality: "With Quality", Engineering: "With Engineering", Operations: "With Operations", Procurement: "With Purchasing" };
-
 // 28 NCRs, newest first; every 4th is closed and the rest are spread over the stages
 const fakeLog = Array.from({ length: 28 }, (_, i) => {
     const n = 28 - i;
@@ -120,9 +118,10 @@ const fakeLog = Array.from({ length: 28 }, (_, i) => {
         Id: n,
         ncrNumber: `2026-${String(n).padStart(3, "0")}`,
         ncrStatus: closed ? "Closed" : "Active",
-        ncrStage: closed ? "Quality Close-out" : STAGES[i % 4],
+        ncrStage: closed ? "Operations" : STAGES[i % STAGES.length],
+        ncrPurchasingComplete: closed,
         ncrIsDraft: 0,
-        displayStatus: closed ? "Closed" : KIT_STAGE_STATUS[STAGES[i % 4]],
+        displayStatus: closed ? "Closed" : STAGE_DISPLAY_STATUS[STAGES[i % STAGES.length]],
         supplier: { Id: supplier.Id, supName: supplier.supName },
         product: { prodDescription: supplier.item, prodSAPNumber: supplier.sap },
         ncrQuantityReceived: 100 + i,

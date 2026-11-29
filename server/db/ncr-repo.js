@@ -38,12 +38,25 @@ export const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
                     WHERE hstNCRId = ncr.Id AND hstToStage IS NOT NULL
                     ORDER BY hstTimestamp DESC, Id DESC LIMIT 1)`;
 
+// == True once Purchasing has completed its section (the last stage). A Closed NCR without it was closed early
+// == (by hand, replaced or cancelled), so the screens can tell "all stages done" from "stopped part-way"
+export const PURCHASING_COMPLETE_SQL = `EXISTS (SELECT 1 FROM ncr_history
+                    WHERE hstNCRId = ncr.Id AND hstAction = '${ACTIONS.sectionCompleted}' AND hstFromStage = 'Operations')`;
+
+// == The section drafts that put a submitted NCR in someone's My drafts: the stage it waits at and the history
+// == action its draft save writes. Keyed by section (also the value of ncrDraftSection).
+const SECTION_DRAFTS = {
+    engineering: { stage: "Engineering", action: ACTIONS.engineeringDraftSaved },
+    purchasing: { stage: "Operations", action: ACTIONS.purchasingDraftSaved },
+};
+
 // == Gets All NCRS as list summaries (newest first), optionally filtered. Every filter is optional and they combine with AND
 // == Drafts are left out unless draft is given, and then it is only ever the user's (userId) own:
 // ==   "mine": the NCRs the user created and has not submitted (ncrIsDraft = 1)
-// ==   "engineering": Active NCRs at Engineering whose Engineering section the user saved as a draft since the
-// ==                  NCR last arrived there (an "Engineering draft saved" history row after the newest stage row)
-// ==   "all": both. With any of them, each row has ncrDraftSection: "quality" or "engineering"
+// ==   "engineering" / "purchasing": Active NCRs at that stage whose section the user saved as a draft since the
+// ==                  NCR last arrived there (an "Engineering draft saved" / "Purchasing draft saved" history row
+// ==                  after the newest stage row)
+// ==   "all": all of them. With any of them, each row has ncrDraftSection: "quality", "engineering" or "purchasing"
 export async function listNcrs({ status, stages, processType, supplierId, search, from, to, limit, draft, userId, displayStatus } = {}) {
     const where = [];
     const params = [];
@@ -52,16 +65,17 @@ export async function listNcrs({ status, stages, processType, supplierId, search
     if (draft) {
         const user = param(Number(userId));
         const qualityDraft = () => `(ncr.ncrIsDraft = 1 AND ncr.ncrCreatedByUserId = ${user})`;
-        // A function, so its action placeholder is only added when the clause is used
-        const engineeringDraft = () => `(ncr.ncrIsDraft = 0 AND ncr.ncrStatus = 'Active' AND ${STAGE_SQL} = 'Engineering'
+        // A function, so its placeholders are only added when the clause is used
+        const sectionDraft = (section) => `(ncr.ncrIsDraft = 0 AND ncr.ncrStatus = 'Active'
+            AND ${STAGE_SQL} = ${param(SECTION_DRAFTS[section].stage)}
             AND EXISTS (SELECT 1 FROM ncr_history AS saved
                         WHERE saved.hstNCRId = ncr.Id AND saved.hstUserId = ${user}
-                          AND saved.hstAction = ${param(ACTIONS.engineeringDraftSaved)}
+                          AND saved.hstAction = ${param(SECTION_DRAFTS[section].action)}
                           AND saved.Id > (SELECT MAX(moved.Id) FROM ncr_history AS moved
                                           WHERE moved.hstNCRId = ncr.Id AND moved.hstToStage IS NOT NULL)))`;
         where.push(draft === "mine" ? qualityDraft()
-            : draft === "engineering" ? engineeringDraft()
-            : `(${qualityDraft()} OR ${engineeringDraft()})`);
+            : draft in SECTION_DRAFTS ? sectionDraft(draft)
+            : `(${[qualityDraft(), ...Object.keys(SECTION_DRAFTS).map(sectionDraft)].join(" OR ")})`);
     }
     else where.push("ncr.ncrIsDraft = 0");
     if (status) where.push(`ncr.ncrStatus = ${param(status)}`);
@@ -87,8 +101,12 @@ export async function listNcrs({ status, stages, processType, supplierId, search
     }
 
     // Which section a draft row is a draft of (only when drafts were asked for)
-    const draftSection = draft ? "CASE WHEN ncr.ncrIsDraft = 1 THEN 'quality' ELSE 'engineering' END AS ncrDraftSection, " : "";
-    const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ncr.ncrIsDraft, ${draftSection}ncr.ncrCancelReason, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,
+    // (a submitted NCR is in the list as a draft only while it waits at that section's stage)
+    const sectionByStage = Object.entries(SECTION_DRAFTS)
+        .map(([section, { stage }]) => `WHEN ${STAGE_SQL} = '${stage}' THEN '${section}'`).join(" ");
+    const draftSection = draft ? `CASE WHEN ncr.ncrIsDraft = 1 THEN 'quality' ${sectionByStage} END AS ncrDraftSection, ` : "";
+    const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ncr.ncrIsDraft, ${draftSection}ncr.ncrCancelReason, ${STAGE_SQL} AS ncrStage,
+                        ${PURCHASING_COMPLETE_SQL} AS ncrPurchasingComplete, ncr.ncrProcessType,
                         supplier.Id AS supId, supplier.supName,
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
                         ncr.ncrPOProductionNo, ncr.ncrSalesOrderNo, ncr.ncrQuantityReceived, ncr.ncrQuantityDefective,
@@ -130,7 +148,7 @@ export async function getNcrById(id) {
 
 // == Returns the whole NCR for the details page (shape in docs/api-contract.md under GET /api/ncrs/:id), or undefined if not found
 export async function getNcrDetail(id) {
-    const sql = `SELECT ncr.*, ${STAGE_SQL} AS ncrStage,
+    const sql = `SELECT ncr.*, ${STAGE_SQL} AS ncrStage, ${PURCHASING_COMPLETE_SQL} AS ncrPurchasingComplete,
                         supplier.Id AS supId, supplier.supName,
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
                         qualityUser.Id AS usrId, qualityUser.usrFirstName, qualityUser.usrLastName,
@@ -170,6 +188,25 @@ export async function getNcrDetail(id) {
         };
     }
 
+    // == Purchasing row with the Operations Manager's and the inspector's names; null when not started
+    const purSql = `SELECT pur.*,
+                           manager.Id AS managerId, manager.usrFirstName AS managerFirstName, manager.usrLastName AS managerLastName,
+                           inspector.Id AS inspectorId, inspector.usrFirstName AS inspectorFirstName, inspector.usrLastName AS inspectorLastName
+                    FROM ncr_purchasing AS pur
+                    LEFT JOIN app_user AS manager ON manager.Id = pur.purManagerUserId
+                    LEFT JOIN app_user AS inspector ON inspector.Id = pur.purInspectorUserId
+                    WHERE pur.purNCRId = $1`;
+    const purRow = (await query(purSql, [ncr.Id]))[0];
+    let purchasing = null;
+    if (purRow) {
+        const { managerId, managerFirstName, managerLastName, inspectorId, inspectorFirstName, inspectorLastName, ...pur } = purRow;
+        purchasing = {
+            ...pur,
+            managerUser: managerId == null ? null : { Id: managerId, usrFirstName: managerFirstName, usrLastName: managerLastName },
+            inspectorUser: inspectorId == null ? null : { Id: inspectorId, usrFirstName: inspectorFirstName, usrLastName: inspectorLastName },
+        };
+    }
+
     return {
         ...ncr,
         displayStatus: workOutDisplayStatus(ncr),
@@ -182,6 +219,7 @@ export async function getNcrDetail(id) {
         replacement: repId == null ? null : { Id: repId, ncrNumber: repNumber },
         replaces: replacedId == null ? null : { Id: replacedId, ncrNumber: replacedNumber },
         engineering,
+        purchasing,
         history: await listHistoryForNCR(ncr.Id),
     };
 }
@@ -197,6 +235,13 @@ export async function getNcrStage(id) {
 export async function getNcrEngineering(ncrId) {
     if (!validId(ncrId)) return undefined;
     const rows = await query("SELECT * FROM ncr_engineering WHERE engNCRId = $1", [Number(ncrId)]);
+    return rows[0];
+}
+
+// == Returns the NCR's purchasing row, or undefined if it has not been started
+export async function getNcrPurchasing(ncrId) {
+    if (!validId(ncrId)) return undefined;
+    const rows = await query("SELECT * FROM ncr_purchasing WHERE purNCRId = $1", [Number(ncrId)]);
     return rows[0];
 }
 
@@ -264,24 +309,41 @@ export async function UpdateNcr(id, ncrData = {}, userId, run = query) {
 const engineering_keys = ["engDisposition", "engDispositionSteps", "engCustomerNotify", "engDrawingUpdate",
     "engOriginalRev", "engUpdatedRev", "engRevisionDate", "engEngineerUserId", "engDate"];
 
-// == Creates the NCR's engineering row the first time, then updates only the fields sent
-export async function SaveNcrEngineering(ncrId, engData = {}, run = query) {
-    const picked = Object.fromEntries(Object.keys(engData)
-        .filter(k => engineering_keys.includes(k))
-        .map(k => [k, engData[k]]));
+// == Columns of ncr_purchasing that can be saved (purNCRId comes from the address, never the body)
+const purchasing_keys = ["purDecision", "purCARRaised", "purCARNumber", "purFollowUpRequired", "purFollowUpType",
+    "purFollowUpDate", "purReturnRequested", "purRMANumber", "purCarrierName", "purCarrierAccountNo", "purDisposeOnSite",
+    "purReplacementDate", "purSapReturnDone", "purCreditExpected", "purBillSupplier", "purManagerUserId", "purDate",
+    "purReinspectAcceptable", "purInspectorUserId", "purInspectDate"];
+
+// == Creates a section's row (one per NCR) the first time, then updates only the allowed fields sent.
+// == table, ncrColumn and allowed are fixed names from this file, never from the request.
+async function saveSectionRow(table, ncrColumn, allowed, ncrId, data, run) {
+    const picked = Object.fromEntries(Object.keys(data)
+        .filter(k => allowed.includes(k))
+        .map(k => [k, data[k]]));
     const keys = Object.keys(picked);
 
     const UpdateClause = keys.length
         ? `DO UPDATE SET ${keys.map(k => `${k} = excluded.${k}`).join(', ')}`
         : "DO NOTHING";
 
-    const sql = `INSERT INTO ncr_engineering (engNCRId${keys.map(k => `, ${k}`).join('')})
+    const sql = `INSERT INTO ${table} (${ncrColumn}${keys.map(k => `, ${k}`).join('')})
                  VALUES ($1${keys.map((_, i) => `, $${i + 2}`).join('')})
-                 ON CONFLICT (engNCRId) ${UpdateClause}
+                 ON CONFLICT (${ncrColumn}) ${UpdateClause}
                  RETURNING Id`;
 
     const rows = await run(sql, [Number(ncrId), ...keys.map(k => picked[k])]);
     return rows.length;
+}
+
+// == Creates the NCR's engineering row the first time, then updates only the fields sent
+export function SaveNcrEngineering(ncrId, engData = {}, run = query) {
+    return saveSectionRow("ncr_engineering", "engNCRId", engineering_keys, ncrId, engData, run);
+}
+
+// == Creates the NCR's purchasing row the first time, then updates only the fields sent
+export function SaveNcrPurchasing(ncrId, purData = {}, run = query) {
+    return saveSectionRow("ncr_purchasing", "purNCRId", purchasing_keys, ncrId, purData, run);
 }
 
 // == Selects Highest NCR Number for a given year, returns null if none found (USED BY TUMEE FOR RANDOM NUMBER GEN)
@@ -299,67 +361,72 @@ export async function ClearNcrDraft(id, run = query) {
 // hstAction is VARCHAR(50) and the history text is "Closed: " (8 characters) plus the reason
 export const MAX_CLOSE_REASON = 42;
 
+// == Locks an NCR for closing inside a transaction and returns its row with ncrStage (undefined if not found).
+// == newNumber: also take the NCR-number lock, for when a replacement NCR will be made. Always the same order as
+// == creating an NCR (number lock first, then the row lock), so a close and a create can never deadlock.
+// == FOR UPDATE makes a second close of the same NCR wait, then see it is Closed.
+export async function lockNcrForClose(id, { newNumber = false } = {}, run) {
+    if (newNumber) await run("SELECT pg_advisory_xact_lock(451)");
+    return (await run(`SELECT ncr.*, ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = $1 FOR UPDATE`, [Number(id)]))[0];
+}
+
 // == Closes an Active NCR and, when replace is true, opens a copy of its Quality fields as a new NCR (at Quality stage).
-// == Everything is one transaction. Returns { ok: true, replacementId } (null when not replaced),
+// == Everything is one transaction: its own, or the caller's when run is given (submitting Purchasing closes the NCR
+// == in the same transaction that saves the section). Returns { ok: true, replacementId } (null when not replaced),
 // == or { ok: false, code } where code is "notFound", "draft", "cancelled" or "closed".
-export async function closeNcr(id, { replace = false, reason, userId } = {}) {
+export async function closeNcr(id, { replace = false, reason, userId, run } = {}) {
     if (!validId(id)) return { ok: false, code: "notFound" };
+    if (!run) return transaction((tx) => closeNcr(id, { replace, reason, userId, run: tx }));
 
-    return transaction(async (run) => {
-        // Same order as creating an NCR (advisory lock first, then row locks), so the two can never deadlock
-        if (replace) await run("SELECT pg_advisory_xact_lock(451)");
+    const old = await lockNcrForClose(id, { newNumber: replace }, run);
+    if (!old) return { ok: false, code: "notFound" };
+    if (old.ncrIsDraft) return { ok: false, code: "draft" };
+    if (old.ncrStatus === "Closed") return { ok: false, code: old.ncrCancelReason != null ? "cancelled" : "closed" };
 
-        // FOR UPDATE makes a second close of the same NCR wait, then see it is Closed
-        const old = (await run(`SELECT ncr.*, ${STAGE_SQL} AS ncrStage FROM ncr WHERE Id = $1 FOR UPDATE`, [Number(id)]))[0];
-        if (!old) return { ok: false, code: "notFound" };
-        if (old.ncrIsDraft) return { ok: false, code: "draft" };
-        if (old.ncrStatus === "Closed") return { ok: false, code: old.ncrCancelReason != null ? "cancelled" : "closed" };
+    const now = new Date().toISOString();
+    let replacementId = null;
 
-        const now = new Date().toISOString();
-        let replacementId = null;
-
-        if (replace) {
-            // The lock taken above stops the new number from clashing
-            replacementId = await InsertNcr({
-                ncrNumber: await getNextNcrNumber(run),
-                ncrIsoDocumentId: old.ncrIsoDocumentId,
-                ncrProcessType: old.ncrProcessType,
-                ncrSupplierId: old.ncrSupplierId,
-                ncrProductId: old.ncrProductId,
-                ncrPOProductionNo: old.ncrPOProductionNo,
-                ncrSalesOrderNo: old.ncrSalesOrderNo,
-                ncrQuantityReceived: old.ncrQuantityReceived,
-                ncrQuantityDefective: old.ncrQuantityDefective,
-                ncrDefectDescription: old.ncrDefectDescription,
-                ncrItemMarked: old.ncrItemMarked,
-                ncrEngineeringRequired: old.ncrEngineeringRequired,
-                ncrQualityUserId: old.ncrQualityUserId,
-                ncrQualityDate: old.ncrQualityDate,
-                ncrStatus: "Active",
-                ncrIsDraft: 0,
-                ncrCreatedAt: now,
-                ncrCreatedByUserId: userId,
-                ncrUpdatedAt: now,
-                ncrUpdatedByUserId: userId,
-            }, run);
-        }
-
-        await run(`UPDATE ncr SET ncrStatus = 'Closed', ncrReplacementId = $1, ncrUpdatedAt = $2, ncrUpdatedByUserId = $3
-                   WHERE Id = $4`, [replacementId, now, userId, old.Id]);
-
-        // hstAction is VARCHAR(50), so the route limits reason to MAX_CLOSE_REASON characters
-        await appendHistory({
-            ncrId: old.Id, userId, action: reason ? `${ACTIONS.closed}: ${reason}` : ACTIONS.closed,
-            fromStage: old.ncrStage, fromStatus: old.ncrStatus, toStatus: "Closed",
+    if (replace) {
+        // The lock taken above stops the new number from clashing
+        replacementId = await InsertNcr({
+            ncrNumber: await getNextNcrNumber(run),
+            ncrIsoDocumentId: old.ncrIsoDocumentId,
+            ncrProcessType: old.ncrProcessType,
+            ncrSupplierId: old.ncrSupplierId,
+            ncrProductId: old.ncrProductId,
+            ncrPOProductionNo: old.ncrPOProductionNo,
+            ncrSalesOrderNo: old.ncrSalesOrderNo,
+            ncrQuantityReceived: old.ncrQuantityReceived,
+            ncrQuantityDefective: old.ncrQuantityDefective,
+            ncrDefectDescription: old.ncrDefectDescription,
+            ncrItemMarked: old.ncrItemMarked,
+            ncrEngineeringRequired: old.ncrEngineeringRequired,
+            ncrQualityUserId: old.ncrQualityUserId,
+            ncrQualityDate: old.ncrQualityDate,
+            ncrStatus: "Active",
+            ncrIsDraft: 0,
+            ncrCreatedAt: now,
+            ncrCreatedByUserId: userId,
+            ncrUpdatedAt: now,
+            ncrUpdatedByUserId: userId,
         }, run);
-        if (replacementId) {
-            await appendHistory({
-                ncrId: replacementId, userId, action: ACTIONS.created, toStage: "Quality", toStatus: "Active",
-            }, run);
-        }
+    }
 
-        return { ok: true, replacementId };
-    });
+    await run(`UPDATE ncr SET ncrStatus = 'Closed', ncrReplacementId = $1, ncrUpdatedAt = $2, ncrUpdatedByUserId = $3
+               WHERE Id = $4`, [replacementId, now, userId, old.Id]);
+
+    // hstAction is VARCHAR(50), so the route limits reason to MAX_CLOSE_REASON characters
+    await appendHistory({
+        ncrId: old.Id, userId, action: reason ? `${ACTIONS.closed}: ${reason}` : ACTIONS.closed,
+        fromStage: old.ncrStage, fromStatus: old.ncrStatus, toStatus: "Closed",
+    }, run);
+    if (replacementId) {
+        await appendHistory({
+            ncrId: replacementId, userId, action: ACTIONS.created, toStage: "Quality", toStatus: "Active",
+        }, run);
+    }
+
+    return { ok: true, replacementId };
 }
 
 // == Cancels an Active NCR (Administrators only; the route checks). Option B from #449 D18: the NCR becomes
@@ -388,12 +455,13 @@ export async function cancelNcr(id, { reason, userId } = {}) {
     });
 }
 
-// == Deletes a whole NCR with what hangs off it (engineering row, history, attachments). Only for drafts: the caller checks.
+// == Deletes a whole NCR with what hangs off it (engineering and purchasing rows, history, attachments). Only for drafts: the caller checks.
 // == Returns the attachment rows that were removed, so the caller can delete their files.
 export async function DeleteNcr(id, run = query) {
     const n = Number(id);
     const attachments = await run("DELETE FROM ncr_attachment WHERE attNCRId = $1 RETURNING attType, attLocation", [n]);
     await run("DELETE FROM ncr_engineering WHERE engNCRId = $1", [n]);
+    await run("DELETE FROM ncr_purchasing WHERE purNCRId = $1", [n]);
     await run("DELETE FROM ncr_history WHERE hstNCRId = $1", [n]);
     await run("DELETE FROM ncr WHERE Id = $1", [n]);
     return attachments;

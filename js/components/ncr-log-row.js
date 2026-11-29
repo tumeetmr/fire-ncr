@@ -5,11 +5,11 @@
 import { formatDate, ncrLabel } from "../utils/formatters.js";
 import { el, button } from "../utils/dom.js";
 import { icon } from "../utils/icons.js";
-import { STAGES, isWip } from "../utils/workflow.js";
+import { STAGES, STAGE_LABEL, isWip } from "../utils/workflow.js";
 import { ncrUrl, ncrDetailsUrl } from "../utils/paths.js";
 import { isClosedEarly } from "./ncr-stages.js";
 
-const STATUS_CHIP_COLOUR = { Draft: "amber", "Awaiting Quality close-out": "amber", Closed: "green" };
+const STATUS_CHIP_COLOUR = { Draft: "amber", Closed: "green" };
 
 function cell(label, content) {
     const td = el("td");
@@ -18,19 +18,20 @@ function cell(label, content) {
     return td;
 }
 
-// Where the NCR is: the stage number (1 to 5)
+// Where the NCR is: the stage number (1 to STAGES.length)
 function stageNumber(ncr) {
     const index = STAGES.indexOf(ncr.ncrStage);
     return index === -1 ? 1 : index + 1;
 }
 
-// Five segments: done up to the current stage, the current one striped (everything done when closed)
+// One segment per stage: done up to the current stage, the current one striped (everything done when closed)
 export function stageBar(ncr) {
     const number = stageNumber(ncr);
     const closed = ncr.ncrStatus === "Closed";
     const early = isClosedEarly(ncr);
     const list = el("ol", "progress-steps");
-    list.setAttribute("aria-label", early ? `Closed at stage ${number} of 5` : closed ? "Closed, all 5 stages done" : `Stage ${number} of 5`);
+    const total = STAGES.length;
+    list.setAttribute("aria-label", early ? `Closed at stage ${number} of ${total}` : closed ? `Closed, all ${total} stages done` : `Stage ${number} of ${total}`);
 
     STAGES.forEach((name, i) => {
         // Closed part-way: done before the stage it stopped at, nothing after it
@@ -38,7 +39,7 @@ export function stageBar(ncr) {
             : i + 1 < number ? "done"
             : i + 1 === number ? (early ? "done" : "current") : "upcoming";
         const item = el("li", "progress-steps__item" + (state === "upcoming" ? "" : ` is-${state}`));
-        item.append(el("span", "sr-only", `Stage ${i + 1}, ${name}, ${state}`));
+        item.append(el("span", "sr-only", `Stage ${i + 1}, ${STAGE_LABEL[name]}, ${state}`));
         list.append(item);
     });
     return list;
@@ -87,7 +88,7 @@ export function buildNcrRow(ncr, { onDeleteDraft } = {}) {
     defect.append(...(counts ? [counts, document.createElement("br")] : []), ncr.ncrDefectDescription ?? "No description yet");
     row.append(cell("Defect", defect));
 
-    // One Status cell: the chip, then the five-step bar (a draft has not started the workflow, so no bar)
+    // One Status cell: the chip, then the stage bar (a draft has not started the workflow, so no bar)
     const status = el("div", "cell-stage");
     const chips = el("div", "cell-chips");
     chips.append(...statusChips(ncr));

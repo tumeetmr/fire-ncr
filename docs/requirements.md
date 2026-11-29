@@ -1,3 +1,34 @@
+# Prototype 3 (current)
+
+From `CrossfirePrototype3_Pres4.pdf` and `Rubric-P3Final.pdf` (Week 12). The plan, the owners and
+the clean-code rules are in the pinned issue #514 (P3-0). **Decision:** one Purchasing section
+(section 3 of the paper form) replaces the Operations, Procurement and Quality Close-out stages.
+Completing it closes the NCR; a failed re-inspection closes it and opens a new NCR for Quality.
+On screen it is always "Purchasing"; in code the stage is `Operations` and the section key is
+`purchasing` (see `NCRPurchasing` in [data-model.md](data-model.md)).
+
+| The teacher asks for | Issue |
+|---|---|
+| Data model complete and corrected, whole application, normalized, audit columns | #515 P3-1, #519 P3-5 |
+| Corrections from Prototype 1 and 2 feedback | #523 P3-9 |
+| Purchasing is told when Quality and Engineering finish an NCR | #517 P3-3 (in the app), #521 P3-7 (email) |
+| Purchasing sees only NCRs with Quality + Engineering complete, or fully complete NCRs | #517 P3-3 |
+| Purchasing can start, save, edit and complete their portion | #515 P3-1 (server), #516 P3-2 (screen) |
+| Purchasing marks their portion complete and closes the NCR | #515 P3-1, #516 P3-2 |
+| Close the NCR and tell Quality a new one must be started | #515 P3-1, #516 P3-2, #517 P3-3 |
+| Finished report with all portions | #518 P3-4 |
+| User accounts and system roles | #520 P3-6 |
+| Email when a user's attention is needed | #521 P3-7 |
+| Login shown in the demo | #520 P3-6, #522 P3-8 |
+| 10+ sample NCRs in different states (rubric) | #519 P3-5 |
+| Accessibility: ARIA, keyboard, WCAG (rubric) | #523 P3-9 (and every issue's checklist) |
+| One new design document: sequence diagram | #524 P3-10 |
+| WBS, individual task list, feedback notes within 24 hours | #524 P3-10 |
+| Presentation: 3 JTBD pain points, demo start to finish | #524 P3-10 |
+| Nice-to-haves | Only after all of the above are merged. |
+
+---
+
 # What each prototype is marked on (instructor brief)
 
 From `CrossfirePrototype2_Pres3.pdf` (Week 9). The client requirements further
