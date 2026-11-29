@@ -24,18 +24,21 @@ const exportButton = document.querySelector("#export-csv");
 // The stages the signed-in user works on; "My queue" is the active NCRs waiting at one of them
 let myStages = [];
 
-const isSubmitted = (ncr) => !ncr.ncrIsDraft && ncr.ncrStatus === "Active";
+// A row from the drafts request has ncrDraftSection. An Engineering draft is a submitted NCR, so it
+// is in the log as well: the copy from the drafts request only shows in "My drafts".
+const isDraftRow = (ncr) => Boolean(ncr.ncrDraftSection);
+const isSubmitted = (ncr) => !isDraftRow(ncr) && !ncr.ncrIsDraft && ncr.ncrStatus === "Active";
 
 // Each queue button, as a rule in the browser and as GET /api/ncrs filters for the export.
-// Drafts come from their own request (?draft=mine) and only show in "My drafts".
+// Drafts come from their own request (?draft=all: unsubmitted NCRs and Engineering drafts) and only show in "My drafts".
 const QUEUES = {
     mine: {
         matches: (ncr) => isSubmitted(ncr) && myStages.includes(ncr.ncrStage),
         exportFilters: () => ({ status: "Active", stage: myStages.join(",") })
     },
     drafts: {
-        matches: (ncr) => Boolean(ncr.ncrIsDraft),
-        exportFilters: () => ({ draft: "mine" })
+        matches: isDraftRow,
+        exportFilters: () => ({ draft: "all" })
     },
     active: {
         matches: isSubmitted,
@@ -46,7 +49,7 @@ const QUEUES = {
         exportFilters: () => ({ status: "Active", stage: "Engineering" })
     },
     complete: {
-        matches: (ncr) => ncr.ncrStatus === "Closed",
+        matches: (ncr) => !isDraftRow(ncr) && ncr.ncrStatus === "Closed",
         exportFilters: () => ({ status: "Closed" })
     }
 };
@@ -74,7 +77,8 @@ async function deleteDraftFromLog(ncr, opener) {
     allRows = allRows.filter((row) => row.Id !== ncr.Id);
     updateCounts();
     table.setRows(allRows);
-    document.dispatchEvent(new CustomEvent(DRAFTS_CHANGED, { detail: { count: allRows.filter(QUEUES.drafts.matches).length } }));
+    // The New NCR cue counts only unsubmitted NCRs, not Engineering drafts
+    document.dispatchEvent(new CustomEvent(DRAFTS_CHANGED, { detail: { count: allRows.filter((row) => row.ncrIsDraft).length } }));
     showToast(`Draft ${ncrLabel(ncr)} deleted`, "success");
     focusHeading();
 }
@@ -201,7 +205,7 @@ async function loadLookups() {
 async function loadLog() {
     table.showState("loading");
     // The log leaves drafts out, so they are asked for on their own and joined to it here
-    const [log, drafts] = await Promise.all([listNcrs(), listNcrs({ draft: "mine" })]);
+    const [log, drafts] = await Promise.all([listNcrs(), listNcrs({ draft: "all" })]);
     if (!log.ok || !drafts.ok) {
         table.showState("error");
         return;

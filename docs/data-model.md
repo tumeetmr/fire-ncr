@@ -233,7 +233,7 @@ turnaround time). (The issue calls this `ncr_history`.)
 | Id | int | Yes | PK, auto-increment. |
 | hstNCRId | int | Yes | FK → `NCR.Id`. |
 | hstUserId | int | Yes | FK → `User.Id`. Who did it. |
-| hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Section completed`, `Sent back`, `Closed`, `Cancelled: <reason>`, `Attachment added`, `Attachment removed`. |
+| hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Engineering draft saved`, `Section completed`, `Sent back`, `Closed`, `Cancelled: <reason>`, `Attachment added`, `Attachment removed`. |
 | hstFromStage | enum `ncr_stage` | No | Stage before the action. Only filled when the NCR moved to another group. |
 | hstToStage | enum `ncr_stage` | No | Stage after the action. |
 | hstFromStatus | enum `ncr_status` | No | Status before the action. Only filled when the status changed. |

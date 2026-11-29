@@ -33,6 +33,7 @@ const CAMEL_NAMES = [
 	"attNCRId", "attType", "attFileName", "attLocation", "attDescription", "attUploadedByUserId", "attUploadedDate",
 	// aliases used in the repo queries
 	"ncrId", "ncrStage", "ncrClosedAt", "supId", "prodId", "usrId", "repId", "repNumber", "replacedId", "replacedNumber", "userId",
+	"ncrDraftSection",
 ];
 const camelByLowercase = new Map(CAMEL_NAMES.map((name) => [name.toLowerCase(), name]));
 

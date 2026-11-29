@@ -39,13 +39,30 @@ export const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
                     ORDER BY hstTimestamp DESC, Id DESC LIMIT 1)`;
 
 // == Gets All NCRS as list summaries (newest first), optionally filtered. Every filter is optional and they combine with AND
-// == Drafts are left out unless draft is "mine", which gives only the drafts the user (userId) created
+// == Drafts are left out unless draft is given, and then it is only ever the user's (userId) own:
+// ==   "mine": the NCRs the user created and has not submitted (ncrIsDraft = 1)
+// ==   "engineering": Active NCRs at Engineering whose Engineering section the user saved as a draft since the
+// ==                  NCR last arrived there (an "Engineering draft saved" history row after the newest stage row)
+// ==   "all": both. With any of them, each row has ncrDraftSection: "quality" or "engineering"
 export async function listNcrs({ status, stages, processType, supplierId, search, from, to, limit, draft, userId, displayStatus } = {}) {
     const where = [];
     const params = [];
     // Adds a value to the list and returns its placeholder ($1, $2, ...)
     const param = (value) => { params.push(value); return `$${params.length}`; };
-    if (draft === "mine") where.push(`ncr.ncrIsDraft = 1 AND ncr.ncrCreatedByUserId = ${param(Number(userId))}`);
+    if (draft) {
+        const user = param(Number(userId));
+        const qualityDraft = () => `(ncr.ncrIsDraft = 1 AND ncr.ncrCreatedByUserId = ${user})`;
+        // A function, so its action placeholder is only added when the clause is used
+        const engineeringDraft = () => `(ncr.ncrIsDraft = 0 AND ncr.ncrStatus = 'Active' AND ${STAGE_SQL} = 'Engineering'
+            AND EXISTS (SELECT 1 FROM ncr_history AS saved
+                        WHERE saved.hstNCRId = ncr.Id AND saved.hstUserId = ${user}
+                          AND saved.hstAction = ${param(ACTIONS.engineeringDraftSaved)}
+                          AND saved.Id > (SELECT MAX(moved.Id) FROM ncr_history AS moved
+                                          WHERE moved.hstNCRId = ncr.Id AND moved.hstToStage IS NOT NULL)))`;
+        where.push(draft === "mine" ? qualityDraft()
+            : draft === "engineering" ? engineeringDraft()
+            : `(${qualityDraft()} OR ${engineeringDraft()})`);
+    }
     else where.push("ncr.ncrIsDraft = 0");
     if (status) where.push(`ncr.ncrStatus = ${param(status)}`);
     if (stages?.length) where.push(`${STAGE_SQL} = ANY(${param(stages)})`);
@@ -69,7 +86,9 @@ export async function listNcrs({ status, stages, processType, supplierId, search
                      OR ncr.ncrDefectDescription ILIKE ${q})`);
     }
 
-    const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ncr.ncrIsDraft, ncr.ncrCancelReason, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,
+    // Which section a draft row is a draft of (only when drafts were asked for)
+    const draftSection = draft ? "CASE WHEN ncr.ncrIsDraft = 1 THEN 'quality' ELSE 'engineering' END AS ncrDraftSection, " : "";
+    const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ncr.ncrIsDraft, ${draftSection}ncr.ncrCancelReason, ${STAGE_SQL} AS ncrStage, ncr.ncrProcessType,
                         supplier.Id AS supId, supplier.supName,
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
                         ncr.ncrPOProductionNo, ncr.ncrSalesOrderNo, ncr.ncrQuantityReceived, ncr.ncrQuantityDefective,
