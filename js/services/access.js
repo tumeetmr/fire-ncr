@@ -11,21 +11,20 @@
 //    Content added later by a script is handled too. In script code use hasRole(user, roles).
 //
 // A "roles" value is ANY_GROUP or a list of group names (Quality, Engineering, Operations, Procurement, Administrator).
-// Nothing in this file imports another module, so any file can import it.
+import { PAGES } from "../utils/paths.js";
 
-export const LOGIN_PATH = "/pages/login.html";
-export const REGISTER_PATH = "/pages/register.html";
-export const HOME_PATH = "/pages/dashboard.html";
+export const LOGIN_PATH = PAGES.login;
+export const REGISTER_PATH = PAGES.register;
+export const HOME_PATH = PAGES.dashboard;
 
 export const ANY_GROUP = "any-group";
 
 // Open to signed-out visitors
-export const PUBLIC_PAGES = [LOGIN_PATH, REGISTER_PATH, "/pages/help.html", "/", "/index.html"];
+export const PUBLIC_PAGES = [PAGES.login, PAGES.register, PAGES.help, "/", PAGES.home];
 
 // Pages that need a role as well as a login. A signed-in person without it goes to HOME_PATH.
 export const PAGE_ROLES = {
-    "/pages/ncr-create.html": ANY_GROUP,
-    "/pages/ncr-edit.html": ANY_GROUP
+    [PAGES.ncrEdit]: ANY_GROUP
 };
 
 export const isPublicPage = (path) => PUBLIC_PAGES.includes(path);

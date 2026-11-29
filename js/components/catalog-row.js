@@ -6,14 +6,9 @@
    { kind: "Product", name: "Vibrating screen side plate", sap: "004512", usedWith: ["Acme Steel"], ncrCount: 2 }
    { kind: "Supplier", name: "Acme Steel", sap: "", usedWith: [], ncrCount: 5 } */
 
-export const CATEGORIES = ["Product", "Supplier"];
+import { el } from "../utils/dom.js";
 
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
+export const CATEGORIES = ["Product", "Supplier"];
 
 function cell(label, content) {
     const td = document.createElement("td");

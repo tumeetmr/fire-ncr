@@ -6,6 +6,7 @@
 //
 //   const autosave = setupAutosave({ form, id, collect, onStatus, saveRemote });
 //   autosave.saveNow();   // the Save draft button
+//   autosave.cancel();    // drop a save that is waiting (before a real save starts)
 //   autosave.clear();     // after a real save, so the old draft is not restored
 
 import { SAVE_STATUS } from "./notifications.js";
@@ -85,11 +86,16 @@ export function setupAutosave({ form, id, collect, onStatus, saveRemote, watch =
     watch.addEventListener("input", schedule);
     watch.addEventListener("change", schedule);
 
+    function cancel() {
+        clearTimeout(timer);
+        timer = null;
+    }
+
     return {
         saveNow,
+        cancel,
         clear() {
-            clearTimeout(timer);
-            timer = null;
+            cancel();
             clearDraft(storageId);
         }
     };

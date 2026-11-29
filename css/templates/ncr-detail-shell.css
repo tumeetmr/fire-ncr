@@ -39,12 +39,3 @@
     padding-top: var(--space-3);
 }
 
-/* A panel for a feature that comes later */
-.ncr-shell__placeholder {
-    margin: 0;
-    padding: var(--space-4);
-    border: var(--border-width) dashed var(--line-strong);
-    border-radius: var(--radius);
-    color: var(--muted);
-    text-align: center;
-}

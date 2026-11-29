@@ -5,9 +5,16 @@ import { initSearch } from "../components/search.js";
 import { initTabs } from "../components/tabs.js";
 import { createPagination } from "../components/pagination.js";
 import { initModals, closeModal } from "../components/modal.js";
+import { initMenu } from "../components/menu.js";
+import { buildField } from "../components/form-fields.js";
+import { setupSearchablePicker } from "../components/searchable-picker.js";
 import { showToast, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
 import { createTableControls } from "../components/table-controls.js";
-import { buildNcrRow, STAGE_ORDER, DISPLAY_STATUSES } from "../components/ncr-log-row.js";
+import { buildNcrRow } from "../components/ncr-log-row.js";
+import { STAGES, DISPLAY_STATUSES } from "../utils/workflow.js";
+import { initReportPreviews } from "../components/report-preview.js";
+import { initAttachmentsPanel } from "../components/attachments-panel.js";
+import { createDemoAttachmentService } from "../services/fake-upload-service.js";
 import { buildCatalog, buildCatalogRow, matchesCatalog, exportCatalogCsv } from "../components/catalog-row.js";
 import { initAddProductForm } from "../components/add-product-form.js";
 import { createSapCheck } from "../components/sap-check.js";
@@ -28,6 +35,18 @@ initChoiceGroups();
 initSegmented();
 initSearch();
 initTabs();
+initReportPreviews();
+initAttachmentsPanel(document.querySelector("[data-attachments-panel]"), { service: createDemoAttachmentService() });
+document.querySelectorAll("[data-menu]").forEach(initMenu);
+
+// Searchable picker demo, with a few fake suppliers
+const kitPicker = buildField({ name: "kitSupplier", label: "Supplier Name", type: "select", required: true, placeholder: "Select a supplier" });
+document.querySelector("[data-kit-picker]").append(kitPicker);
+setupSearchablePicker({
+    field: kitPicker,
+    items: ["Acme Steel", "Niagara Steel Supply", "Great Lakes Castings", "Welland Fasteners"].map((supName, i) => ({ Id: i + 1, supName })),
+    getLabel: (supplier) => supplier.supName
+});
 
 // Fake data for the navigation molecule demos
 const fakeNcrs = [
@@ -101,9 +120,9 @@ const fakeLog = Array.from({ length: 28 }, (_, i) => {
         Id: n,
         ncrNumber: `2026-${String(n).padStart(3, "0")}`,
         ncrStatus: closed ? "Closed" : "Active",
-        ncrStage: closed ? "Quality Close-out" : STAGE_ORDER[i % 4],
+        ncrStage: closed ? "Quality Close-out" : STAGES[i % 4],
         ncrIsDraft: 0,
-        displayStatus: closed ? "Closed" : KIT_STAGE_STATUS[STAGE_ORDER[i % 4]],
+        displayStatus: closed ? "Closed" : KIT_STAGE_STATUS[STAGES[i % 4]],
         supplier: { Id: supplier.Id, supName: supplier.supName },
         product: { prodDescription: supplier.item, prodSAPNumber: supplier.sap },
         ncrQuantityReceived: 100 + i,
@@ -151,7 +170,7 @@ const kitLog = createTableControls({
         const haystack = [ncr.ncrNumber, ncr.supplier.supName, ncr.product.prodSAPNumber, ncr.product.prodDescription].join(" ").toLowerCase();
         return !search || haystack.includes(search.toLowerCase());
     },
-    renderRow: ncr => buildNcrRow(ncr, { myStage: "Quality" }),
+    renderRow: ncr => buildNcrRow(ncr),
     states: {
         loading: () => ["Loading NCRs…"],
         empty: () => ["No NCRs yet. ", Object.assign(document.createElement("a"), { href: "#c-043-ncr-log-table", textContent: "Create one" })],

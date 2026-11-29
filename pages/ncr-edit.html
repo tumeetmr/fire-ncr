@@ -47,20 +47,19 @@
 
             <div class="ncr-shell__form">
                 <form id="ncr-form" novalidate>
-                    <nav class="jump-row" aria-label="Jump to section">
-                        <span class="jump-row__label">Jump to</span>
-                        <a class="btn btn--secondary" href="#section-quality">
-                            Quality
-                            <span class="jump-row__status" data-jump-status="quality">Current</span>
-                        </a>
-                        <a class="btn btn--secondary" href="#section-engineering">
-                            Engineering
-                            <span class="jump-row__status" data-jump-status="engineering">Locked</span>
-                        </a>
-                    </nav>
-                    <p class="collapse-all">
-                        <button type="button" class="btn btn--secondary" id="collapse-all-btn" data-collapse-all>Collapse all</button>
-                    </p>
+                    <div class="stage-cards__toolbar">
+                        <div class="form-help-controls" data-help-controls>
+                            <label class="form-help-toggle" for="form-help-toggle">
+                                <input type="checkbox" id="form-help-toggle" role="switch" checked>
+                                <span>Help: <strong data-help-state>On</strong></span>
+                            </label>
+                            <section class="form-help-legend" data-help-content></section>
+                        </div>
+                        <button type="button" class="btn btn--ghost btn--sm" data-collapse-all>
+                            <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                            <span data-collapse-all-text>Collapse all</span>
+                        </button>
+                    </div>
                     <!-- QUALITY SECTION -->
                     <section class="stage-card" id="section-quality" data-state="current" aria-labelledby="stage-card-title">
                         <header class="stage-card__header">
@@ -76,18 +75,9 @@
                             <span class="chip chip--blue" data-stage-status>Current</span>
                             <!-- N26: one-line summary shown while a finished Quality is minimized (filled by js/pages/ncr-form.js) -->
                             <p class="stage-card__summary" id="quality-summary" data-collapsed-summary hidden></p>
-                            <div class="form-help-controls" data-help-controls>
-                                <label class="form-help-toggle" for="form-help-toggle">
-                                    <input type="checkbox" id="form-help-toggle" role="switch" checked>
-                                    <span>Help: <strong data-help-state>On</strong></span>
-                                </label>
-                                <section class="form-help-legend" data-help-content></section>
-                            </div>
                         </header>
                         <div class="stage-card__body" id="quality-body" data-section="quality">
-                            <p class="helper-text" data-help-text>
-                                Fields marked * are required when submitting. You can save a draft at any time, even if some required fields are incomplete.
-                            </p>
+                            <p class="helper-text" data-help-text>Fields marked * are required to send. Save a draft at any time.</p>
                             <div class="field-grid"></div>
                         </div>
                         <div class="stage-card__footer action-bar action-bar--stacked" id="quality-footer">
@@ -100,15 +90,11 @@
                                 <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>
                                 <span>Locked. Tick the box to send this to Engineering</span>
                             </p>
-                            <p id="quality-draft-note" class="helper-text action-bar__draft-note">
-                                Use Save draft to save your progress and come back to finish it later.
-                            </p>
                             <div class="action-bar__buttons">
+                                <button type="button" class="btn btn--danger" id="delete-draft-btn" hidden>Delete draft</button>
                                 <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
                                 <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
-                                <button type="submit" class="btn btn--primary" id="submit-btn" aria-describedby="quality-submit-reason" disabled>
-                                    Save to Engineering
-                                </button>
+                                <button type="submit" class="btn btn--primary" id="submit-btn" aria-describedby="quality-submit-reason" disabled>Send to Engineering</button>
                             </div>
                         </div>
                     </section>
@@ -124,7 +110,6 @@
                                     <svg class="icon stage-card__toggle-icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
                                 </button>
                             </h2>
-                            <span class="stage-card__form-id mono">Engineering</span>
                             <span class="chip chip--grey" data-stage-status>Locked</span>
 
                             <!-- Displays the Engineering draft save status separately from the workflow status. -->
@@ -132,15 +117,13 @@
                         </header>
 
                         <div class="stage-card__body" id="engineering-body" data-section="engineering">
-                            <p class="helper-text" data-help-text>Fields marked * are required.</p>
-                            <!-- Box 1 Engineer information and Box 2 Customer information and disposition
-                                 are built by js/pages/ncr-form.js (ENGINEERING_GROUPS) -->
+                            <!-- The two Engineering boxes are built by js/pages/ncr-form.js (ENGINEERING_GROUPS) -->
                         </div>
 
                         <div class="stage-card__footer action-bar" id="engineering-footer">
                             <a class="btn btn--secondary" href="/pages/dashboard.html" id="engineering-cancel-link">Cancel</a>
                             <button type="button" class="btn btn--secondary" id="engineering-save-draft-btn" data-roles="Engineering,Administrator">Save draft</button>
-                            <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Submit to Operations</button>
+                            <button type="button" class="btn btn--primary" id="engineering-submit-btn" data-roles="Engineering,Administrator">Send to Operations</button>
                         </div>
                     </section>
                     <!-- END ENGINEERING SECTION -->
@@ -150,19 +133,24 @@
     </main>
 
     <aside id="rail" aria-label="NCR context">
+        <!-- Shown by js/pages/ncr-form.js while a section is the user's to send -->
+        <section class="rail-card rail-card--checklist" id="rail-checklist" aria-labelledby="rail-checklist-title" hidden>
+            <h2 class="rail-card__title" id="rail-checklist-title">Before you send</h2>
+            <div class="rail-card__body"></div>
+        </section>
 
-        <section class="rail-card rail-card--routing" aria-labelledby="rail-routing-title">
-            <h2 class="rail-card__title" id="rail-routing-title">Workflow routing</h2>
+        <section class="rail-card rail-card--summary" aria-labelledby="rail-summary-title">
+            <h2 class="rail-card__title" id="rail-summary-title">At a glance</h2>
             <div class="rail-card__body">
-                <ol class="rail-routing" id="rail-routing" aria-label="Workflow stages"></ol>
+                <dl class="kv" id="rail-summary"></dl>
             </div>
         </section>
 
-        <section class="rail-card rail-card--activity" aria-labelledby="rail-activity-title">
+        <section class="rail-card rail-card--activity" id="rail-activity-card" aria-labelledby="rail-activity-title">
             <h2 class="rail-card__title" id="rail-activity-title">Recent activity</h2>
             <div class="rail-card__body">
-                <p class="rail-card__empty" id="rail-activity-empty">No activity yet.</p>
-                <ul class="rail-activity" id="rail-activity" aria-label="Recent activity" hidden></ul>
+                <p class="rail-card__empty">No activity yet.</p>
+                <ul class="rail-activity" aria-label="Recent activity" hidden></ul>
             </div>
         </section>
     </aside>

@@ -1,607 +1,432 @@
+// NCR details page: the header card and its actions, the stepper, and the
+// Form, Files, Activity and Report tabs for one NCR (?id=).
 import { getNcrById, closeNcr, cancelNcr } from "../services/ncr-service.js";
 import { getCurrentUser } from "../services/auth-service.js";
 import { hasRole } from "../services/access.js";
 import { showToast, showToastNextPage, showPendingToast } from "../components/notifications.js";
-import { formatDate, formatUserName, formatDateTime, formatDuration, daysBetween } from "../utils/formatters.js";
-import { stageState, isClosedEarly, renderStepper, renderRouting } from "../components/ncr-stages.js";
+import { formatDate, formatDateTime, formatDuration, formatUserName, yesNo, productLabel, supplierLabel, ncrLabel } from "../utils/formatters.js";
+import { el, errorText } from "../utils/dom.js";
+import { idFromUrl, ncrDetailsUrl, ncrEditUrl, ncrReportUrl } from "../utils/paths.js";
+import { stageState, isClosedEarly, renderStepper } from "../components/ncr-stages.js";
+import { daysOpen } from "../utils/workflow.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
-import { setStageCardState, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
-import { showRecentActivity } from "../components/rail-activity.js";
+import { setStageCardState, markStageCardSkipped, SKIPPED_ENGINEERING_TEXT, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
+import { renderSummary, setSummaryFiles, renderActivity } from "../components/rail-cards.js";
 import { initTabs } from "../components/tabs.js";
+import { initMenu } from "../components/menu.js";
 import { initAttachmentsPanel } from "../components/attachments-panel.js";
+import { fillReport } from "../components/report-fields.js";
+import { initReportPreviews } from "../components/report-preview.js";
 import { createNcrAttachmentService } from "../services/attachment-service.js";
 import { openModal, closeModal } from "../components/modal.js";
 
-// Get the NCR ID from the URL (example: ncr-details.html?id=5)
+const id = idFromUrl();
 const params = new URLSearchParams(window.location.search);
-const id = params.get("id");
 
-// The create page adds created=1 after a new NCR is saved
-const justCreated = params.has("created");
+const $ = (selector) => document.querySelector(selector);
 
-// The Engineering form adds engineeringSubmitted=1 after successful submission.
-const engineeringJustSubmitted = params.has("engineeringSubmitted");
+const page = {
+    heading: $("#ncr-number"),
+    breadcrumb: $("#breadcrumb-number"),
+    status: $("#ncr-status"),
+    loading: $("#loading-message"),
+    error: $("#error-message"),
+    tracker: $("#stage-tracker"),
+    replacement: $("#ncr-replacement"),
+    cancelReason: $("#ncr-cancel-reason"),
+    qualityCard: $("#stage-card"),
+    qualityData: $("#quality-data"),
+    engineeringData: $("#engineering-data"),
+    engineeringStatus: $("#engineering-status"),
+    engineeringCard: $("#engineering-stage-card"),
+    engineeringEmpty: $("#engineering-empty"),
+    engineeringActions: $("#engineering-actions"),
+    engineeringLink: $("#engineering-edit-link"),
+    filesCount: $("[data-files-count]"),
+    summary: $("#rail-summary")
+};
 
-// The Quality form adds qualitySubmitted=<next stage> after Save to Engineering/Purchasing
-const qualitySubmittedStage = params.get("qualitySubmitted");
+// The number of files, once the Files tab has loaded them (shown on the tab and in At a glance)
+let filesCount = null;
 
-// Get the HTML elements that we need to update
-const numberElement = document.querySelector("#ncr-number");
-const breadcrumbElement = document.querySelector("#breadcrumb-number");
-const statusElement = document.querySelector("#ncr-status");
-const stageCard = document.querySelector("#stage-card");
-const loadingElement = document.querySelector("#loading-message");
-const errorElement = document.querySelector("#error-message");
-const qualityElement = document.querySelector("#quality-data");
-const engineeringElement = document.querySelector("#engineering-data");
-const engineeringStatusElement = document.querySelector("#engineering-status");
-const engineeringActions = document.querySelector("#engineering-actions");
-const engineeringEditLink = document.querySelector("#engineering-edit-link");
-const qualityTabStatus = document.querySelector('[data-jump-status="quality"]');
-const engineeringTabStatus = document.querySelector('[data-jump-status="engineering"]');
-const editLink = document.querySelector("#edit-link");
-const closeNcrButton = document.querySelector("#close-ncr-btn");
-const closeReplaceNcrButton = document.querySelector("#close-replace-ncr-btn");
-// Elements for the close NCR confirmation modal
-const closeNcrModal = document.querySelector("#close-ncr-modal");
-const closeNcrForm = document.querySelector("#close-ncr-form");
-const closeNcrReason = document.querySelector("#close-ncr-reason");
-const closeNcrError = document.querySelector("#close-ncr-error");
-const replacementElement = document.querySelector("#ncr-replacement");
-const confirmCloseNcrButton = document.querySelector("#confirm-close-ncr-btn");
-const trackerElement = document.querySelector("#stage-tracker");
-// Elements for cancelling an NCR (Administrators only)
-const cancelNcrButton = document.querySelector("#cancel-ncr-btn");
-const cancelNcrModal = document.querySelector("#cancel-ncr-modal");
-const cancelNcrForm = document.querySelector("#cancel-ncr-form");
-const cancelNcrField = document.querySelector("#cancel-ncr-field");
-const cancelNcrReason = document.querySelector("#cancel-ncr-reason");
-const cancelNcrError = document.querySelector("#cancel-ncr-error");
-const confirmCancelNcrButton = document.querySelector("#confirm-cancel-ncr-btn");
-const cancelReasonElement = document.querySelector("#ncr-cancel-reason");
-// Same limits as POST /api/ncrs/:id/cancel (server/routes/ncrs.js)
-const MIN_CANCEL_REASON = 10;
-const MAX_CANCEL_REASON = 500;
+// Selects a tab (form, files, activity, report) and moves focus to it, as a click on it would
+function openTab(name) {
+    const tab = document.getElementById(`tab-${name}`);
+    tab.click();
+    tab.focus();
+}
 
-// The NCR number, kept for the toast after cancelling
-let loadedNcrNumber = "";
+const actions = {
+    edit: $("#edit-link"),
+    close: $("#close-ncr-btn"),
+    closeReplace: $("#close-replace-ncr-btn"),
+    cancel: $("#cancel-ncr-btn"),
+    more: initMenu($("#ncr-more")),
+    moreButton: $("#ncr-more [data-menu-trigger]")
+};
 
-// Chip colour for each Engineering status
+// The stepper's Quality and Engineering steps jump to their cards
+const STAGE_CARD_IDS = { 0: "stage-card", 1: "engineering-stage-card" };
+
+// What the Engineering card says when it has no Engineering record to show
+const ENGINEERING_EMPTY_TEXT = {
+    "Not Started": "Engineering has not started yet.",
+    "Not Completed": "This NCR was closed before Engineering was done."
+};
+
 const ENGINEERING_STATUS_CHIPS = {
+    "Not Required": "chip--grey",
     "Not Started": "chip--grey",
     "Not Completed": "chip--grey",
     "Draft": "chip--amber",
-    "Complete": "chip--green",
-    "Not Required": "chip--grey"
+    "Complete": "chip--green"
 };
 
-// Get the HTML elements used to display the NCR history
-const historyDurationElement = document.querySelector("#history-duration");
-const historyEmptyElement = document.querySelector("#history-empty");
-const historyListElement = document.querySelector("#history-list");
-
-// Show a 1 / 0 database flag as Yes or No
-function yesNo(value) {
-    if (value === null || value === undefined) return null;
-    return Number(value) === 1 ? "Yes" : "No";
-}
-
-// Get the status text shown on each Jump to button
-function getTabStatus(state) {
-    if (state === "done") return "Done";
-    if (state === "current") return "Current";
-    if (state === "skipped") return "Skipped";
-    return "Locked";
-}
-// Display an error message and hide the loading message
 function showError(message) {
-    loadingElement.hidden = true;
-    statusElement.textContent = "Unavailable";
-    statusElement.className = "chip chip--grey";
-    errorElement.textContent = message;
-    errorElement.hidden = false;
+    page.loading.hidden = true;
+    page.status.textContent = "Unavailable";
+    page.status.className = "chip chip--grey";
+    page.error.textContent = message;
+    page.error.hidden = false;
 }
 
-// Add one label and value row to the key-value list
-function addField(container, label, value) {
-    const row = document.createElement("div");
-    row.className = "kv__row";
-
-    const labelElement = document.createElement("dt");
-    labelElement.textContent = label;
-
-    // Display the value safely as text
-    const valueElement = document.createElement("dd");
-    valueElement.textContent = value === null || value === undefined || value === ""
-        ? "Not provided"
-        : String(value);
-
-    row.append(labelElement, valueElement);
-    container.appendChild(row);
+// One label and value row in a key-value list
+function addRow(list, label, value) {
+    const row = el("div", "kv__row");
+    row.append(el("dt", "", label), el("dd", "", value === null || value === undefined || value === "" ? "Not provided" : String(value)));
+    list.append(row);
 }
 
-function setReportValue(field, value) {
-    document.querySelectorAll(`[data-report-field="${field}"]`).forEach(element => {
-        element.textContent = value === null || value === undefined || value === ""
-            ? "Not provided"
-            : String(value);
-    });
+function qualityRows(ncr) {
+    return [
+        ["NCR number", ncr.ncrNumber],
+        ["Process type", ncr.ncrProcessType],
+        ["Supplier", supplierLabel(ncr)],
+        ["Item", productLabel(ncr.product)],
+        ["PO / Production number", ncr.ncrPOProductionNo],
+        ["Sales order number", ncr.ncrSalesOrderNo],
+        ["Quantity received", ncr.ncrQuantityReceived],
+        ["Quantity defective", ncr.ncrQuantityDefective],
+        ["Defect description", ncr.ncrDefectDescription],
+        ["Item marked nonconforming", yesNo(ncr.ncrItemMarked)],
+        ["Engineering required", yesNo(ncr.ncrEngineeringRequired)],
+        ["Quality Representative", formatUserName(ncr.qualityUser)],
+        ["Date", formatDate(ncr.ncrQualityDate)],
+        ["ISO document", ncr.isoDocument?.isoDocumentNo]
+    ];
 }
 
-function renderQualityReport(ncr) {
-    const fields = {
-        ncrNumber: ncr.ncrNumber,
-        isoDocumentNo: ncr.isoDocument?.isoDocumentNo,
-        isoTitle: ncr.isoDocument?.isoTitle,
-        isoRevisionNo: ncr.isoDocument?.isoRevisionNo,
-        isoDocumentDate: ncr.isoDocument?.isoDocumentDate && formatDate(ncr.isoDocument.isoDocumentDate),
-        isoRevisionDate: ncr.isoDocument?.isoRevisionDate && formatDate(ncr.isoDocument.isoRevisionDate),
-        ncrStatus: ncr.ncrStatus,
-        ncrStage: ncr.ncrStage,
-        ncrProcessType: ncr.ncrProcessType,
-        supplier: ncr.supplier ? ncr.supplier.supName : "Not applicable (WIP)",
-        item: ncr.product
-            ? `${ncr.product.prodSAPNumber} — ${ncr.product.prodDescription}`
-            : null,
-        ncrPOProductionNo: ncr.ncrPOProductionNo,
-        ncrSalesOrderNo: ncr.ncrSalesOrderNo,
-        ncrQualityDate: ncr.ncrQualityDate && formatDate(ncr.ncrQualityDate),
-        ncrDefectDescription: ncr.ncrDefectDescription,
-        ncrQuantityReceived: ncr.ncrQuantityReceived,
-        ncrQuantityDefective: ncr.ncrQuantityDefective,
-        ncrItemMarked: yesNo(ncr.ncrItemMarked),
-        ncrEngineeringRequired: yesNo(ncr.ncrEngineeringRequired),
-        qualityUser: formatUserName(ncr.qualityUser)
-    };
-
-    for (const [field, value] of Object.entries(fields)) setReportValue(field, value);
+// Same order as the Engineering form's two boxes: engineer first, then disposition
+function engineeringRows(eng) {
+    return [
+        ["Engineer", eng.engineerUser && formatUserName(eng.engineerUser)],
+        ["Engineering date", eng.engDate && formatDate(eng.engDate)],
+        ["Disposition", eng.engDisposition],
+        ["Disposition steps", eng.engDispositionSteps],
+        ["Customer notification", yesNo(eng.engCustomerNotify)],
+        ["Drawing update", yesNo(eng.engDrawingUpdate)],
+        ["Original revision", eng.engOriginalRev],
+        ["Updated revision", eng.engUpdatedRev],
+        ["Revision date", eng.engRevisionDate && formatDate(eng.engRevisionDate)]
+    ];
 }
 
-// Show how long the NCR has been open
-function showHistoryDuration(ncr, historyItems) {
-    // Get the date the NCR was created
-    const startDate = ncr.ncrQualityDate;
-
-    // Find the event where the NCR was closed
-    const closedEvent = historyItems.find(
-        (item) => item.hstToStatus === "Closed"
-    );
-
-    // Use the closing date if the NCR is closed
-    const endDate = ncr.ncrStatus === "Closed" && closedEvent
-        ? closedEvent.hstTimestamp
-        : null;
-
-    // Calculate and display how long the NCR has been open
-    const daysOpen = daysBetween(startDate, endDate);
-    historyDurationElement.textContent =
-        `Time open: ${formatDuration(daysOpen)}`;
+function engineeringStatus(ncr) {
+    const eng = ncr.engineering;
+    if (!ncr.ncrEngineeringRequired) return "Not Required";
+    if (isClosedEarly(ncr) && !eng) return "Not Completed";
+    if (ncr.ncrStage === "Engineering" && ncr.ncrStatus !== "Closed") return eng ? "Draft" : "Not Started";
+    if (ncr.ncrStage === "Quality" || !eng) return "Not Started";
+    return "Complete";
 }
 
-// Display the history events with the newest event first
-function showHistory(historyItems) {
-    // Clear the existing history list
-    historyListElement.replaceChildren();
+// The Engineering card: its fields, or one sentence saying why there are none.
+// Skipped (not required) looks like the stepper's skipped step: dashed, a dash for the number, nothing to open.
+function showEngineering(ncr) {
+    const status = engineeringStatus(ncr);
+    page.engineeringStatus.textContent = status;
+    page.engineeringStatus.className = `chip ${ENGINEERING_STATUS_CHIPS[status]}`;
 
-    // Show a message if there are no history events
-    if (!Array.isArray(historyItems) || historyItems.length === 0) {
-        historyEmptyElement.hidden = false;
+    if (status === "Not Required") {
+        markStageCardSkipped(page.engineeringCard, SKIPPED_ENGINEERING_TEXT);
         return;
     }
-
-    // Hide the empty message when history is available
-    historyEmptyElement.hidden = true;
-
-    // Copy and reverse the events so the newest appears first
-    const newestFirst = [...historyItems].reverse();
-
-    // Create a list item for each history event
-    newestFirst.forEach((event) => {
-        const listItem = document.createElement("li");
-        listItem.className = "history-item";
-
-        // Display when the event happened
-        const timestamp = document.createElement("p");
-        timestamp.className = "history-timestamp";
-        timestamp.textContent = formatDateTime(event.hstTimestamp);
-
-        // Display who made the change
-        const user = document.createElement("p");
-        user.className = "history-user";
-        user.textContent = `Changed by: ${formatUserName(event.user)}`;
-
-        // Display what changed
-        const action = document.createElement("p");
-        action.className = "history-action";
-        action.textContent = event.hstAction || "Change recorded";
-
-        // Add the main event details
-        listItem.append(timestamp, user, action);
-
-        // Display the stage change if one exists
-        if (event.hstFromStage || event.hstToStage) {
-            const stage = document.createElement("p");
-            stage.textContent =
-                `Stage: ${event.hstFromStage || "—"} → ${event.hstToStage || "—"}`;
-            listItem.appendChild(stage);
-        }
-
-        // Display the status change if one exists
-        if (event.hstFromStatus || event.hstToStatus) {
-            const status = document.createElement("p");
-            status.textContent =
-                `Status: ${event.hstFromStatus || "—"} → ${event.hstToStatus || "—"}`;
-            listItem.appendChild(status);
-        }
-
-        // Add the event to the history list
-        historyListElement.appendChild(listItem);
-    });
+    if (ncr.engineering) {
+        for (const [label, value] of engineeringRows(ncr.engineering)) addRow(page.engineeringData, label, value);
+    } else {
+        page.engineeringEmpty.textContent = ENGINEERING_EMPTY_TEXT[status] ?? "";
+        page.engineeringEmpty.hidden = false;
+        page.engineeringData.hidden = true;
+    }
 }
 
-// Request the NCR from the server and display its information
-async function loadNcr() {
-    // Check that the URL contains a valid positive whole-number ID
-    if (!id || !/^[1-9]\d*$/.test(id)) {
-        showError("A valid NCR ID was not provided in the URL.");
-        return;
-    }
+// == Activity tab
 
-    try {
-        // Wait for the server to return the requested NCR
-        const result = await getNcrById(id);
+function showHistory(ncr, events) {
+    const list = $("#history-list");
+    $("#history-empty").hidden = events.length > 0;
 
-        // Handle an unsuccessful server response, including a 404
-        if (!result.ok) {
-            const errors = result.errors || {};
-            const message = Object.values(errors).join(" ");
+    $("#history-duration").textContent = `Time open: ${formatDuration(daysOpen(ncr))}`;
 
-            showError(message || "The NCR could not be loaded.");
-            return;
-        }
-
-        // Check that the response actually contains an NCR
-        if (!result.data) {
-            showError("NCR not found.");
-            return;
-        }
-
-        // Store the returned NCR so we can access its fields
-        const ncr = result.data;
-
-        // A Closed NCR's attachments cannot be changed
-        attachmentsPanel?.setReadOnly(ncr.ncrStatus === "Closed");
-
-        // Get the history events returned with this NCR
-        const historyItems = Array.isArray(ncr.history) ? ncr.history : [];
-
-        // Display the history timeline and how long the NCR has been open
-        showHistory(historyItems);
-        showHistoryDuration(ncr, historyItems);
-
-        // Update the page heading, breadcrumb, and browser tab title
-        loadedNcrNumber = ncr.ncrNumber;
-        numberElement.textContent = `NCR ${ncr.ncrNumber}`;
-        document.querySelector("#report-ncr-number").textContent = `NCR ${ncr.ncrNumber}`;
-        breadcrumbElement.textContent = `NCR ${ncr.ncrNumber}`;
-        document.title = `NCR ${ncr.ncrNumber} | Fire-NCR`;
-
-        // Header card: status and stage chips, supplier / PO / SKU line
-        renderHeaderChips(ncr);
-        renderHeaderMeta(ncr);
-
-        // Show how far the NCR has got through the workflow
-        renderStepper(trackerElement, ncr);
-        renderRouting(document.querySelector("#rail-routing"), ncr);
-        showRecentActivity(historyItems);
-
-        // Update the status shown on each Jump to button
-        const qualityState = stageState(ncr, 0);
-        const engineeringState = stageState(ncr, 1);
-        qualityTabStatus.textContent = getTabStatus(qualityState);
-        engineeringTabStatus.textContent = getTabStatus(engineeringState);
-        // Update the Quality card status
-        setStageCardState(stageCard, qualityState === "done" ? "done" : "current");
-
-        // Display the NCR's quality information
-        addField(qualityElement, "NCR number", ncr.ncrNumber);
-        addField(qualityElement, "Process type", ncr.ncrProcessType);
-        // A WIP NCR has no supplier
-        addField(qualityElement, "Supplier", ncr.supplier ? ncr.supplier.supName : "Not applicable (WIP)");
-        addField(qualityElement, "Item",
-            ncr.product ? `${ncr.product.prodSAPNumber} — ${ncr.product.prodDescription}` : null);
-        addField(qualityElement, "PO / Production number", ncr.ncrPOProductionNo);
-        addField(qualityElement, "Sales order number", ncr.ncrSalesOrderNo);
-        addField(qualityElement, "Quantity received", ncr.ncrQuantityReceived);
-        addField(qualityElement, "Quantity defective", ncr.ncrQuantityDefective);
-        addField(qualityElement, "Defect description", ncr.ncrDefectDescription);
-        addField(qualityElement, "Item marked nonconforming", yesNo(ncr.ncrItemMarked));
-        addField(qualityElement, "Engineering required", yesNo(ncr.ncrEngineeringRequired));
-        addField(qualityElement, "Quality Representative", formatUserName(ncr.qualityUser));
-        addField(qualityElement, "Date", formatDate(ncr.ncrQualityDate));
-        addField(qualityElement, "ISO document", ncr.isoDocument?.isoDocumentNo);
-
-
-        // Engineering fields shown on this page: [label, value]
-        const engineering = ncr.engineering;
-        renderQualityReport(ncr);
-
-        // "Open full report" needs this NCR's id in the URL
-        const openReportLink = document.querySelector("#open-report-link");
-        if (openReportLink) openReportLink.href = `/pages/ncr-report.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
-        // Same order as the Engineering form's two boxes (#475): engineer first, then disposition
-        const engineeringFields = engineering ? [
-            ["Engineer", engineering.engineerUser && formatUserName(engineering.engineerUser)],
-            ["Engineering date", engineering.engDate && formatDate(engineering.engDate)],
-            ["Disposition", engineering.engDisposition],
-            ["Disposition steps", engineering.engDispositionSteps],
-            ["Customer notification", yesNo(engineering.engCustomerNotify)],
-            ["Drawing update", yesNo(engineering.engDrawingUpdate)],
-            ["Original revision", engineering.engOriginalRev],
-            ["Updated revision", engineering.engUpdatedRev],
-            ["Revision date", engineering.engRevisionDate && formatDate(engineering.engRevisionDate)]
-        ] : [];
-
-        // Engineering status: Not Required, Not Started, Draft (still at Engineering) or Complete
-        let engineeringStatus;
-        if (!ncr.ncrEngineeringRequired) engineeringStatus = "Not Required";
-        else if (isClosedEarly(ncr) && !engineering) engineeringStatus = "Not Completed";
-        else if (ncr.ncrStage === "Engineering" && ncr.ncrStatus !== "Closed") engineeringStatus = engineering ? "Draft" : "Not Started";
-        else if (ncr.ncrStage === "Quality" || !engineering) engineeringStatus = "Not Started";
-        else engineeringStatus = "Complete";
-
-        engineeringStatusElement.textContent = engineeringStatus;
-        engineeringStatusElement.className = `chip ${ENGINEERING_STATUS_CHIPS[engineeringStatus]}`;
-
-        for (const [label, value] of engineeringFields) addField(engineeringElement, label, value);
-
-        // Link the old and new NCR to each other ("Replaced by 2026-019" / "Replaces 2026-012")
-        const linked = ncr.replacement
-            ? { label: "Replaced by", ncr: ncr.replacement }
-            : ncr.replaces ? { label: "Replaces", ncr: ncr.replaces } : null;
-        if (linked) {
-            const link = document.createElement("a");
-            link.href = `/pages/ncr-details.html?id=${encodeURIComponent(linked.ncr.Id)}`;
-            link.className = "mono";
-            link.textContent = linked.ncr.ncrNumber;
-            replacementElement.replaceChildren(`${linked.label} `, link);
-            replacementElement.hidden = false;
-        }
-
-        // A cancelled NCR shows the Administrator's full reason (the history keeps a shortened copy)
-        if (ncr.displayStatus === "Cancelled" && ncr.ncrCancelReason) {
-            cancelReasonElement.textContent = `Cancelled: ${ncr.ncrCancelReason}`;
-            cancelReasonElement.hidden = false;
-        }
-
-        // Edit opens the edit form for this NCR; a Closed NCR can't be edited
-        if (ncr.ncrStatus !== "Closed") {
-            editLink.href = `/pages/ncr-edit.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
-            editLink.hidden = false;
-        }
-
-        // Show the Close buttons only for active NCRs that are not drafts
-        if (ncr.ncrStatus !== "Closed" && Number(ncr.ncrIsDraft) !== 1) {
-            closeNcrButton.hidden = false;
-            closeReplaceNcrButton.hidden = false;
-        }
-
-        // Show the Engineering button only to Engineers and Administrators.
-        // A failed sign-in lookup just leaves the button hidden.
-        const user = await getCurrentUser().catch(() => null);
-
-        // Cancel this NCR: Administrators only, Active NCRs that are not drafts. Hiding it is only
-        // for a good experience; the server checks the role and the status again.
-        cancelNcrButton.hidden = !(
-            hasRole(user, ["Administrator"]) &&
-            ncr.ncrStatus === "Active" &&
-            Number(ncr.ncrIsDraft) !== 1
+    // Newest first
+    list.replaceChildren(...[...events].reverse().map((event) => {
+        const item = el("li", "history-item");
+        item.append(
+            el("p", "history-timestamp", formatDateTime(event.hstTimestamp)),
+            el("p", "history-user", formatUserName(event.user)),
+            el("p", "history-action", event.hstAction || "Change recorded")
         );
+        if (event.hstFromStage || event.hstToStage) item.append(el("p", "history-change", `Stage: ${event.hstFromStage || "—"} → ${event.hstToStage || "—"}`));
+        if (event.hstFromStatus || event.hstToStatus) item.append(el("p", "history-change", `Status: ${event.hstFromStatus || "—"} → ${event.hstToStatus || "—"}`));
+        return item;
+    }));
+}
 
-        if (
-            hasRole(user, ["Engineering", "Administrator"]) &&
-            ncr.ncrEngineeringRequired &&
-            ncr.ncrStage === "Engineering" &&
-            ncr.ncrStatus !== "Closed"
-        ) {
-            engineeringEditLink.href = `/pages/ncr-edit.html?id=${encodeURIComponent(ncr.Id ?? id)}`;
-            engineeringEditLink.textContent = engineering ? "Continue Engineering" : "Start Engineering";
-            engineeringActions.hidden = false;
-        }
+// == Header
 
-        // Hide the loading message after the NCR has been displayed
-        loadingElement.hidden = true;
+function showLinkedNcr(ncr) {
+    const linked = ncr.replacement
+        ? { label: "Replaced by", ncr: ncr.replacement }
+        : ncr.replaces ? { label: "Replaces", ncr: ncr.replaces } : null;
+    if (!linked) return;
 
-        // Confirm a new NCR, then drop created=1 so a refresh does not show it again
-        if (justCreated) {
-            showToast(`NCR ${ncr.ncrNumber} created`, "success");
-            params.delete("created");
-            history.replaceState(null, "", `?${params}`);
-        }
+    const link = el("a", "mono", linked.ncr.ncrNumber);
+    link.href = ncrDetailsUrl(linked.ncr.Id);
+    page.replacement.replaceChildren(`${linked.label} `, link);
+    page.replacement.hidden = false;
+}
 
-        // Confirm that Quality has been sent on
-        if (qualitySubmittedStage) {
-            showToast(`NCR ${ncr.ncrNumber} has been sent to ${qualitySubmittedStage === "Operations" ? "Purchasing" : qualitySubmittedStage}`, "success");
-            params.delete("qualitySubmitted");
-            history.replaceState(null, "", `?${params}`);
-        }
+// Each action shows only where it can work. Hiding is for a good experience: the server checks again.
+function showActions(ncr, user) {
+    const open = ncr.ncrStatus !== "Closed";
+    const submitted = open && !ncr.ncrIsDraft;
 
-        // Confirm that Engineering has been completed and sent to Purchasing.
-        if (engineeringJustSubmitted) {
-            showToast(`NCR ${ncr.ncrNumber} has been sent to Purchasing`, "success");
+    actions.edit.href = ncrEditUrl(ncr.Id);
+    actions.edit.hidden = !open;
+    actions.close.hidden = !submitted;
+    actions.closeReplace.hidden = !submitted;
+    actions.cancel.hidden = !(submitted && hasRole(user, ["Administrator"]));
+    actions.more.refresh();
 
-            // Remove the URL flag so refreshing the Details page does not show the message again.
-            params.delete("engineeringSubmitted");
-            history.replaceState(null, "", `?${params}`);
-        }
-    } catch (error) {
-        // Handle unexpected errors while loading the NCR
-        showError("An unexpected error occurred while loading the NCR.");
+    if (hasRole(user, ["Engineering", "Administrator"]) && ncr.ncrEngineeringRequired && ncr.ncrStage === "Engineering" && open) {
+        page.engineeringLink.href = ncrEditUrl(ncr.Id);
+        page.engineeringLink.textContent = ncr.engineering ? "Continue Engineering" : "Start Engineering";
+        page.engineeringActions.hidden = false;
     }
 }
 
-// Text for the two ways of closing: the modal wording and whether to start a new NCR
+// The form adds ?sent=<stage> after sending a section on; show it once, then drop it from the address
+function showArrivalToast(ncr) {
+    const sentTo = params.get("sent");
+    if (!sentTo) return;
+    showToast(`${ncrLabel(ncr)} sent to ${sentTo}`, "success");
+    params.delete("sent");
+    history.replaceState(null, "", `?${params}`);
+}
+
+function render(ncr, user) {
+    const events = Array.isArray(ncr.history) ? ncr.history : [];
+
+    page.heading.textContent = ncrLabel(ncr);
+    page.breadcrumb.textContent = ncrLabel(ncr);
+    document.title = `${ncrLabel(ncr)} | Fire-NCR`;
+    renderHeaderChips(ncr);
+    renderHeaderMeta(ncr);
+    showLinkedNcr(ncr);
+    // A cancelled NCR shows the Administrator's full reason (the history keeps a shortened copy)
+    if (ncr.displayStatus === "Cancelled" && ncr.ncrCancelReason) {
+        page.cancelReason.textContent = `Cancelled: ${ncr.ncrCancelReason}`;
+        page.cancelReason.hidden = false;
+    }
+
+    renderStepper(page.tracker, ncr, STAGE_CARD_IDS);
+    renderSummary(page.summary, ncr);
+    setSummaryFiles(page.summary, filesCount, () => openTab("files"));
+    renderActivity($("#rail-activity-card"), ncr, () => openTab("activity"));
+
+    // Form tab
+    setStageCardState(page.qualityCard, stageState(ncr, 0) === "done" ? "done" : "current");
+    for (const [label, value] of qualityRows(ncr)) addRow(page.qualityData, label, value);
+    showEngineering(ncr);
+
+    showHistory(ncr, events);
+
+    // Report tab
+    fillReport($("#panel-report"), ncr);
+    $("#open-report-link").href = ncrReportUrl(ncr.Id);
+
+    showActions(ncr, user);
+    page.loading.hidden = true;
+    showArrivalToast(ncr);
+}
+
+async function loadNcr() {
+    if (!id) {
+        showError("A valid NCR ID was not provided in the URL.");
+        return null;
+    }
+    const [result, user] = await Promise.all([getNcrById(id), getCurrentUser().catch(() => null)]);
+    if (!result.ok || !result.data) {
+        showError(errorText(result, "The NCR could not be loaded."));
+        return null;
+    }
+    render(result.data, user);
+    return result.data;
+}
+
+// == Close NCR, and Close and start a new NCR
+
+const closeDialog = {
+    modal: $("#close-ncr-modal"),
+    form: $("#close-ncr-form"),
+    reason: $("#close-ncr-reason"),
+    error: $("#close-ncr-error"),
+    confirm: $("#confirm-close-ncr-btn")
+};
+
 const CLOSE_MODES = {
     close: {
         replace: false,
         title: "Close NCR",
         description: "Are you sure you want to close this NCR?",
-        confirm: "Confirm"
+        confirm: "Close NCR"
     },
     replace: {
         replace: true,
         title: "Close and start a new NCR",
-        description: "This will close the current NCR and create a new one using its Quality information. Continue?",
-        confirm: "Close and create new NCR"
+        description: "This closes the NCR and starts a new one with its Quality information.",
+        confirm: "Close and start new"
     }
 };
 
-// Open the confirmation window for one of the close modes
 function openCloseModal(mode, opener) {
-    closeNcrModal.querySelector("#close-ncr-modal-title").textContent = mode.title;
-    closeNcrModal.querySelector("#close-ncr-modal-description").textContent = mode.description;
-    confirmCloseNcrButton.textContent = mode.confirm;
-    closeNcrForm.dataset.replace = String(mode.replace);
-    closeNcrReason.value = "";
-    closeNcrError.hidden = true;
-
-    openModal(closeNcrModal, { opener });
+    $("#close-ncr-modal-title").textContent = mode.title;
+    $("#close-ncr-modal-description").textContent = mode.description;
+    closeDialog.confirm.textContent = mode.confirm;
+    closeDialog.form.dataset.replace = String(mode.replace);
+    closeDialog.reason.value = "";
+    closeDialog.error.hidden = true;
+    openModal(closeDialog.modal, { opener });
 }
 
-closeNcrButton.addEventListener("click", () => openCloseModal(CLOSE_MODES.close, closeNcrButton));
-closeReplaceNcrButton.addEventListener("click", () => openCloseModal(CLOSE_MODES.replace, closeReplaceNcrButton));
+actions.close.addEventListener("click", () => openCloseModal(CLOSE_MODES.close, actions.close));
+// A menu item is hidden once the menu closes, so focus goes back to the More button
+actions.closeReplace.addEventListener("click", () => openCloseModal(CLOSE_MODES.replace, actions.moreButton));
 
-// Show a problem inside the modal (a toast would sit behind the open dialog)
-function showCloseError(message) {
-    closeNcrError.textContent = message;
-    closeNcrError.hidden = false;
-}
-
-// Send the close request when the confirmation form is submitted
-closeNcrForm.addEventListener("submit", async (event) => {
+closeDialog.form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const replace = closeDialog.form.dataset.replace === "true";
+    closeDialog.error.hidden = true;
+    closeDialog.confirm.disabled = true;
 
-    const replace = closeNcrForm.dataset.replace === "true";
-    const reason = closeNcrReason.value.trim();
-
-    closeNcrError.hidden = true;
-    confirmCloseNcrButton.disabled = true;
-
-    try {
-        const result = await closeNcr(id, { replace, reason });
-
-        if (!result.ok) {
-            const errors = result.errors || {};
-            showCloseError(Object.values(errors).join(" ") || "The NCR could not be closed.");
-            return;
-        }
-
-        closeModal();
-
-        // The page reloads or changes, so show the message on the next page
-        showToastNextPage(replace && result.data.replacement
-            ? "NCR closed and replacement created."
-            : "NCR closed successfully.");
-
-        if (replace && result.data.replacement) {
-            window.location.href =
-                `/pages/ncr-edit.html?id=${encodeURIComponent(result.data.replacement.Id)}`;
-        } else {
-            window.location.reload();
-        }
-    } catch (error) {
-        console.error(error);
-        showCloseError("An unexpected error occurred while closing the NCR.");
-    } finally {
-        confirmCloseNcrButton.disabled = false;
+    const result = await closeNcr(id, { replace, reason: closeDialog.reason.value.trim() });
+    closeDialog.confirm.disabled = false;
+    if (!result.ok) {
+        // A toast would sit behind the open dialog, so the problem shows inside it
+        closeDialog.error.textContent = errorText(result, "The NCR could not be closed.");
+        closeDialog.error.hidden = false;
+        return;
     }
+
+    closeModal();
+    const replacement = replace ? result.data.replacement : null;
+    showToastNextPage(replacement ? "NCR closed and replacement created" : "NCR closed");
+    if (replacement) window.location.href = ncrEditUrl(replacement.Id);
+    else window.location.reload();
 });
 
-// == Cancel this NCR (Administrators only, POST /api/ncrs/:id/cancel)
+// == Cancel this NCR (Administrators only)
 
-// Show a problem inside the cancel modal. onReason marks the Reason box as the cause.
-function showCancelError(message, { onReason = false } = {}) {
-    cancelNcrError.textContent = message;
-    cancelNcrError.hidden = false;
-    cancelNcrField.classList.toggle("has-error", onReason);
-    if (onReason) {
-        cancelNcrReason.setAttribute("aria-invalid", "true");
-        cancelNcrReason.setAttribute("aria-describedby", "f-cancel-reason-help cancel-ncr-error");
-        cancelNcrReason.focus();
-    }
+const cancelDialog = {
+    modal: $("#cancel-ncr-modal"),
+    form: $("#cancel-ncr-form"),
+    field: $("#cancel-ncr-field"),
+    reason: $("#cancel-ncr-reason"),
+    error: $("#cancel-ncr-error"),
+    confirm: $("#confirm-cancel-ncr-btn")
+};
+const CANCEL_HELP_ID = "f-cancel-reason-help";
+
+// onReason marks the Reason box as the cause and moves focus to it
+function showCancelError(message, onReason = false) {
+    cancelDialog.error.textContent = message;
+    cancelDialog.error.hidden = false;
+    cancelDialog.field.classList.toggle("has-error", onReason);
+    if (!onReason) return;
+    cancelDialog.reason.setAttribute("aria-invalid", "true");
+    cancelDialog.reason.setAttribute("aria-describedby", `${CANCEL_HELP_ID} ${cancelDialog.error.id}`);
+    cancelDialog.reason.focus();
 }
 
 function clearCancelError() {
-    cancelNcrError.hidden = true;
-    cancelNcrError.textContent = "";
-    cancelNcrField.classList.remove("has-error");
-    cancelNcrReason.removeAttribute("aria-invalid");
-    cancelNcrReason.setAttribute("aria-describedby", "f-cancel-reason-help");
+    cancelDialog.error.hidden = true;
+    cancelDialog.field.classList.remove("has-error");
+    cancelDialog.reason.removeAttribute("aria-invalid");
+    cancelDialog.reason.setAttribute("aria-describedby", CANCEL_HELP_ID);
 }
 
-// The same checks as the server, so most mistakes are caught before sending
+// The limits are the textarea's own minlength and maxlength, which match the server
 function cancelReasonProblem(reason) {
+    const { minLength, maxLength } = cancelDialog.reason;
     if (!reason) return "Enter the reason for cancelling";
-    if (reason.length < MIN_CANCEL_REASON) return `Must be at least ${MIN_CANCEL_REASON} characters`;
-    if (reason.length > MAX_CANCEL_REASON) return `Must be ${MAX_CANCEL_REASON} characters or fewer`;
+    if (reason.length < minLength) return `Must be at least ${minLength} characters`;
+    if (reason.length > maxLength) return `Must be ${maxLength} characters or fewer`;
     return null;
 }
 
-cancelNcrButton.addEventListener("click", () => {
-    cancelNcrReason.value = "";
+actions.cancel.addEventListener("click", () => {
+    cancelDialog.reason.value = "";
     clearCancelError();
-    openModal(cancelNcrModal, { opener: cancelNcrButton });
+    openModal(cancelDialog.modal, { opener: actions.moreButton });
 });
 
-cancelNcrForm.addEventListener("submit", async (event) => {
+cancelDialog.form.addEventListener("submit", async (event) => {
     event.preventDefault();
-
-    const reason = cancelNcrReason.value.trim();
+    const reason = cancelDialog.reason.value.trim();
     const problem = cancelReasonProblem(reason);
     if (problem) {
-        showCancelError(problem, { onReason: true });
+        showCancelError(problem, true);
         return;
     }
 
     clearCancelError();
-    confirmCancelNcrButton.disabled = true;
-
-    try {
-        const result = await cancelNcr(id, { reason });
-
-        if (!result.ok) {
-            const errors = result.errors || {};
-            if (errors.reason) showCancelError(errors.reason, { onReason: true });
-            else showCancelError(Object.values(errors).join(" ") || "The NCR could not be cancelled.");
-            return;
-        }
-
-        closeModal();
-
-        // The page reloads to show the Cancelled NCR, so show the message there
-        showToastNextPage(loadedNcrNumber ? `NCR ${loadedNcrNumber} cancelled.` : "NCR cancelled.");
-        window.location.reload();
-    } catch (error) {
-        console.error(error);
-        showCancelError("An unexpected error occurred while cancelling the NCR.");
-    } finally {
-        confirmCancelNcrButton.disabled = false;
+    cancelDialog.confirm.disabled = true;
+    const result = await cancelNcr(id, { reason });
+    cancelDialog.confirm.disabled = false;
+    if (!result.ok) {
+        if (result.errors?.reason) showCancelError(result.errors.reason, true);
+        else showCancelError(errorText(result, "The NCR could not be cancelled."));
+        return;
     }
+
+    closeModal();
+    showToastNextPage(`${page.heading.textContent} cancelled`);
+    window.location.reload();
 });
 
-// Show the message left by the close action on the previous page
-showPendingToast();
+// == Start
 
-// Start loading the NCR when this JavaScript file runs
+showPendingToast();
 initTabs();
-// Stage cards: collapse buttons, Collapse all, and the Jump to row
+initReportPreviews();
+
 const stageCards = document.querySelectorAll(".stage-card");
 stageCards.forEach(initStageCardToggle);
-initJumpLinks(document.querySelector(".jump-row"));
-initCollapseAll(document.querySelector("[data-collapse-all]"), stageCards);
-// The Files tab loads its own list; it learns the NCR's status from loadNcr (a Closed NCR is read-only).
-// Only start it for a valid id, so a bad address does not fire a request.
-const attachmentsPanel = /^[1-9]\d*$/.test(id ?? "")
-    ? initAttachmentsPanel(document.querySelector("[data-attachments-panel]"), { service: createNcrAttachmentService(id) })
+initJumpLinks(page.tracker);
+initCollapseAll($("[data-collapse-all]"), stageCards);
+
+// The Files tab loads its own list; a bad address starts nothing
+document.addEventListener("attachmentscount", (event) => {
+    filesCount = event.detail.count;
+    page.filesCount.textContent = filesCount ?? "";
+    // Before the NCR has loaded the summary is still empty; render() adds the row then
+    if (page.summary.children.length) setSummaryFiles(page.summary, filesCount, () => openTab("files"));
+});
+const attachments = id
+    ? initAttachmentsPanel($("[data-attachments-panel]"), { service: createNcrAttachmentService(id) })
     : null;
-loadNcr();
+
+loadNcr().then((ncr) => {
+    // A Closed NCR's attachments cannot be changed
+    if (ncr) attachments?.setReadOnly(ncr.ncrStatus === "Closed");
+});

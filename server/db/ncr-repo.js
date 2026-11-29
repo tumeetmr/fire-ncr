@@ -40,7 +40,7 @@ export const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
 
 // == Gets All NCRS as list summaries (newest first), optionally filtered. Every filter is optional and they combine with AND
 // == Drafts are left out unless draft is "mine", which gives only the drafts the user (userId) created
-export async function listNcrs({ status, stage, processType, supplierId, search, from, to, limit, draft, userId, displayStatus } = {}) {
+export async function listNcrs({ status, stages, processType, supplierId, search, from, to, limit, draft, userId, displayStatus } = {}) {
     const where = [];
     const params = [];
     // Adds a value to the list and returns its placeholder ($1, $2, ...)
@@ -48,7 +48,7 @@ export async function listNcrs({ status, stage, processType, supplierId, search,
     if (draft === "mine") where.push(`ncr.ncrIsDraft = 1 AND ncr.ncrCreatedByUserId = ${param(Number(userId))}`);
     else where.push("ncr.ncrIsDraft = 0");
     if (status) where.push(`ncr.ncrStatus = ${param(status)}`);
-    if (stage) where.push(`${STAGE_SQL} = ${param(stage)}`);
+    if (stages?.length) where.push(`${STAGE_SQL} = ANY(${param(stages)})`);
     // displayStatus: Draft is the draft flag, Closed is the status, Cancelled is a Closed NCR with a cancel
     // reason (so Closed leaves those out), "With ..." is an Active NCR at that stage
     if (displayStatus === "Closed") where.push("ncr.ncrStatus = 'Closed' AND ncr.ncrCancelReason IS NULL");

@@ -1,25 +1,22 @@
-/* C-036 App header. The navy bar across the top of every page. On phones it
-   holds the hamburger, the logo and the bell. From 1024px up it adds the
-   search, the role chips and the user. The shell (css/templates/app-shell.css)
-   makes it stick to the top; on its own it is a plain block.
+/* C-036 App header. The navy bar across the top of every page: the hamburger
+   (phones), the logo, the bell and the profile menu. The shell
+   (css/templates/app-shell.css) makes it stick to the top. Built by
+   js/components/navigation.js.
 
    <header class="app-header">
-       <button type="button" class="icon-btn icon-btn--on-dark app-header__menu" aria-label="Open menu" aria-expanded="false" aria-controls="side-nav">
-           <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-menu"></use></svg>
-       </button>
+       <button type="button" class="icon-btn icon-btn--on-dark app-header__menu" aria-label="Menu" ...>...</button>
        <a class="app-header__brand" href="/index.html">...</a>
-       <form class="search app-header__search" role="search" data-search>...</form>
        <div class="app-header__actions">
-           <ul class="app-header__roles" aria-label="Your roles">
-               <li><span class="chip chip--on-dark">Quality</span></li>
-           </ul>
-           <button type="button" class="icon-btn icon-btn--on-dark" aria-label="Notifications, 3 new">
-               <svg ...bell.../>
-               <span class="icon-btn__badge" aria-hidden="true">3</span>
-           </button>
-           <div class="app-header__user">
-               <span class="avatar">...</span>
-               <span class="app-header__user-name">Quality Rep</span>
+           <div class="notification-root">...bell...</div>
+           <div class="app-header__account">
+               <div class="menu" data-menu>
+                   <button type="button" class="profile-btn" data-menu-trigger aria-haspopup="menu" aria-expanded="false">
+                       <span class="avatar" aria-hidden="true">QR</span>
+                       <span class="profile-btn__name">Quality Rep</span>
+                       <svg class="icon icon--sm profile-btn__chevron" ...chevron...></svg>
+                   </button>
+                   <div class="menu__list" hidden>...</div>       css/molecules/menu.css
+               </div>
            </div>
        </div>
    </header> */
@@ -37,6 +34,11 @@
 /* The dark blue focus ring would vanish on the navy bar, so use white there */
 .app-header :focus-visible {
     outline-color: var(--on-navy);
+}
+
+/* The menu itself is white, so it keeps the normal ring */
+.app-header .menu__list :focus-visible {
+    outline-color: var(--focus-ring-color);
 }
 
 /* The hamburger only exists where the side nav is a drawer */
@@ -75,21 +77,7 @@
     letter-spacing: var(--letter-spacing-brand);
 }
 
-/* Tagline only shows when there is room for it */
-.app-header__brand-tagline {
-    display: none;
-    padding-left: var(--space-2);
-    border-left: var(--border-width) solid rgb(255 255 255 / 0.3);
-    color: rgb(255 255 255 / 0.75);
-    font-size: var(--font-size-sm);
-}
-
-/* Desktop only: phones reach search through the dashboard (NCR log) */
-.app-header__search {
-    display: none;
-}
-
-/* Pushes the bell, roles and user to the right edge */
+/* Pushes the bell and the profile to the right edge */
 .app-header__actions {
     display: flex;
     align-items: center;
@@ -97,24 +85,40 @@
     margin-left: auto;
 }
 
-.app-header__roles {
-    display: none;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.app-header__user {
-    display: none;
+/* Profile button: the avatar on phones, the avatar, name and a chevron from 1024px */
+.profile-btn {
+    display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-}
-
-.app-header__user-name {
+    min-height: var(--touch-target);
+    padding: var(--space-1);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--on-navy);
+    font: inherit;
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-medium);
-    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+    .profile-btn:hover,
+    .profile-btn[aria-expanded="true"] {
+        background: rgb(255 255 255 / 0.12);
+    }
+
+.profile-btn__name,
+.profile-btn__chevron {
+    display: none;
+}
+
+.profile-btn__chevron {
+    transition: transform 0.15s ease;
+}
+
+.profile-btn[aria-expanded="true"] .profile-btn__chevron {
+    transform: rotate(180deg);
 }
 
 /* The avatar needs an edge on navy */
@@ -123,10 +127,14 @@
     color: var(--navy);
 }
 
-@media (min-width: 600px) {
-    .app-header__brand-tagline {
-        display: inline;
-    }
+/* The groups under the name in the profile menu */
+.profile-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
 }
 
 @media (min-width: 1024px) {
@@ -139,24 +147,16 @@
         display: none;
     }
 
-    .app-header__brand-tagline {
-        display: none;
+    .profile-btn {
+        padding-right: var(--space-3);
     }
 
-    .app-header__search {
-        display: flex;
-        flex: 1 1 auto;
-        max-width: 24rem;
-    }
-
-    .app-header__roles,
-    .app-header__user {
-        display: flex;
-    }
-}
-
-@media (min-width: 1200px) {
-    .app-header__brand-tagline {
+    .profile-btn__name,
+    .profile-btn__chevron {
         display: inline;
+    }
+
+    .profile-btn__name {
+        white-space: nowrap;
     }
 }

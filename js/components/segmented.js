@@ -51,3 +51,10 @@ export function setFilterCount(button, count) {
     const badge = button.querySelector(".segmented__count, .filter-chip__count");
     if (badge) badge.textContent = String(count);
 }
+
+// Press the button with this data-value (and release the others) without firing filterchange
+export function setPressed(group, value) {
+    for (const button of group.querySelectorAll(".segmented__btn")) {
+        button.setAttribute("aria-pressed", String(valueOf(button) === value));
+    }
+}

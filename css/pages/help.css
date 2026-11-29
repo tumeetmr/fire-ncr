@@ -1,0 +1,381 @@
+/* Help centre (pages/help.html). A documentation layout: a sticky contents list
+   with search on the left, the articles on the right. Phones: the search sits on
+   top and the contents fold away behind "Browse topics". The search box, notices
+   and chips are the shared components; this file only lays out the page. */
+.help {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--content-max);
+}
+
+/* == Contents list */
+
+.help-nav {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+    min-width: 0;
+}
+
+/* Fills the contents column (the search component stops at 24rem on its own) */
+.help-nav__search {
+    max-width: none;
+}
+
+/* The contents column scrolls by itself on desktop, which would cut off a ring
+   drawn outside the box, so the focus ring sits just inside the edge instead */
+.help-nav__search .search__input:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+/* "Browse topics": phones only */
+.help-nav__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-3);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+}
+
+    .help-nav__toggle .icon {
+        transition: transform 0.15s ease;
+    }
+
+    .help-nav__toggle[aria-expanded="true"] .icon {
+        transform: rotate(180deg);
+    }
+
+.help-nav__lists {
+    display: none;
+}
+
+.help-nav.is-open .help-nav__lists {
+    display: block;
+}
+
+.help-nav__group {
+    margin: var(--space-3) 0 var(--space-1);
+    color: var(--muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+    .help-nav__group:first-child {
+        margin-top: 0;
+    }
+
+.help-nav ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.help-nav a {
+    display: block;
+    padding: var(--space-1) var(--space-2);
+    border-left: 2px solid transparent;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+    .help-nav a:hover {
+        color: var(--blue-strong);
+    }
+
+    /* The article on screen (js/pages/help.js) */
+    .help-nav a[aria-current="location"] {
+        border-left-color: var(--blue-strong);
+        color: var(--blue-strong);
+        font-weight: var(--font-weight-semibold);
+    }
+
+.help-nav li[hidden] {
+    display: none;
+}
+
+/* == Welcome and popular topics */
+
+.help-content {
+    min-width: 0;
+}
+
+.help-hero {
+    padding: var(--space-4) 0 var(--space-5);
+    text-align: center;
+}
+
+.help-hero__title {
+    margin: 0 0 var(--space-2);
+    color: var(--navy);
+    font-size: var(--font-size-2xl);
+    letter-spacing: -0.01em;
+}
+
+.help-hero__lead {
+    max-width: 36rem;
+    margin: 0 auto;
+    color: var(--muted);
+    font-size: var(--font-size-md);
+}
+
+.help-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: var(--space-3);
+    margin: 0 0 var(--space-5);
+    padding: 0;
+    list-style: none;
+}
+
+.help-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: 100%;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+    .help-card:hover {
+        border-color: var(--blue);
+        box-shadow: var(--shadow-md);
+    }
+
+.help-card__icon {
+    display: flex;
+    flex: none;
+    padding: var(--space-2);
+    border-radius: var(--radius);
+    background: var(--soft);
+    color: var(--blue-strong);
+}
+
+.help-card__text {
+    display: grid;
+    gap: 2px;
+}
+
+    .help-card__text span {
+        color: var(--muted);
+        font-size: var(--font-size-sm);
+    }
+
+/* Search found nothing */
+.help-empty {
+    margin: 0 0 var(--space-4);
+    padding: var(--space-4);
+    border: var(--border-width) dashed var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-align: center;
+}
+
+/* == Articles */
+
+.help-section {
+    margin-bottom: var(--space-6);
+}
+
+.help-section__title {
+    margin: 0 0 var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--border-width) solid var(--line-strong);
+    color: var(--navy);
+    font-size: var(--font-size-xl);
+}
+
+.help-article {
+    max-width: 46rem;
+    padding: var(--space-3) 0 var(--space-4);
+    font-size: var(--font-size-md);
+    line-height: 1.6;
+}
+
+    .help-article + .help-article {
+        border-top: var(--border-width) solid var(--line);
+    }
+
+    .help-article h3 {
+        margin: 0 0 var(--space-2);
+        font-size: var(--font-size-lg);
+    }
+
+    .help-article p,
+    .help-article ul,
+    .help-article ol,
+    .help-article .notice {
+        margin: 0 0 var(--space-3);
+    }
+
+    .help-article ul {
+        padding-left: var(--space-4);
+    }
+
+    .help-article li + li {
+        margin-top: var(--space-1);
+    }
+
+    .help-article > :last-child {
+        margin-bottom: 0;
+    }
+
+/* Numbered steps in round markers, the way a tutorial reads */
+.help-steps {
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+    .help-steps > li {
+        position: relative;
+        min-height: 28px;
+        padding-left: calc(28px + var(--space-3));
+        counter-increment: step;
+    }
+
+        .help-steps > li + li {
+            margin-top: var(--space-2);
+        }
+
+        .help-steps > li::before {
+            content: counter(step);
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: grid;
+            place-items: center;
+            width: 28px;
+            height: 28px;
+            border-radius: var(--radius-pill);
+            background: var(--navy);
+            color: var(--on-navy);
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-semibold);
+        }
+
+/* The five stages: a plain numbered list with blue numbers */
+.help-stages {
+    padding-left: var(--space-4);
+}
+
+    .help-stages li::marker {
+        color: var(--blue-strong);
+        font-weight: var(--font-weight-semibold);
+    }
+
+/* A term and what it means, one per row */
+.help-terms {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+}
+
+    .help-terms > div {
+        display: grid;
+        grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+        gap: var(--space-1) var(--space-4);
+        padding: var(--space-2) 0;
+        border-bottom: var(--border-width) solid var(--line);
+    }
+
+    .help-terms dt {
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .help-terms dd {
+        margin: 0;
+    }
+
+/* Common questions: each one opens to its answer */
+.help-faq {
+    border-bottom: var(--border-width) solid var(--line);
+}
+
+    .help-faq summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        min-height: var(--touch-target);
+        font-weight: var(--font-weight-semibold);
+        cursor: pointer;
+        list-style: none;
+    }
+
+        .help-faq summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .help-faq summary::after {
+            content: "+";
+            flex: none;
+            color: var(--blue-strong);
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-normal);
+            line-height: 1;
+        }
+
+    .help-faq[open] summary::after {
+        content: "−";
+    }
+
+    .help-faq p {
+        margin: 0 0 var(--space-3);
+    }
+
+/* Search hides what does not match */
+.help-section[hidden],
+.help-article[hidden] {
+    display: none;
+}
+
+/* == Phones: one column, the term list stacks */
+@media (max-width: 699px) {
+    .help-terms > div {
+        grid-template-columns: 1fr;
+    }
+
+    .help-hero {
+        text-align: left;
+    }
+}
+
+/* == Desktop: the contents list sits on the left and stays in view */
+@media (min-width: 1024px) {
+    .help {
+        grid-template-columns: 15rem minmax(0, 1fr);
+        gap: var(--space-6);
+        align-items: start;
+    }
+
+    .help-nav {
+        position: sticky;
+        top: calc(var(--topbar-height) + var(--space-3));
+        max-height: calc(100vh - var(--topbar-height) - var(--space-5));
+        overflow-y: auto;
+        padding-right: var(--space-3);
+        border-right: var(--border-width) solid var(--line);
+    }
+
+    .help-nav__toggle {
+        display: none;
+    }
+
+    .help-nav__lists {
+        display: block;
+    }
+}

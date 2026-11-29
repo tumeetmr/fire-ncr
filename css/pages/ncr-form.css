@@ -1,37 +1,10 @@
-/* NCR create and edit form. The card, header and action bar are the stage
+/* NCR form (pages/ncr-edit.html). The card, header and action bar are the stage
    form card and action bar components; this file only has what is specific to
    the form fields. */
 
 /* Description of Defect takes the full row */
-.field-grid .form-field:has(textarea) {
+.field-grid > .field:has(textarea) {
     grid-column: 1 / -1;
-}
-
-/* Engineering is split into two boxes (#475): Box 1 Engineer information,
-   Box 2 Customer information and disposition. Each is a <fieldset> so a screen
-   reader announces its legend; the legend is a visible heading, not colour.
-   <fieldset class="form-box">
-       <legend class="form-box__legend">Engineer information</legend>
-       <p class="form-box__intro helper-text">...</p>
-       <div class="field-grid field-grid--wide">...fields...</div>
-   </fieldset> */
-.form-box {
-    min-width: 0; /* a fieldset otherwise grows to its widest child and scrolls sideways */
-    margin: var(--space-3) 0 0;
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius);
-}
-
-.form-box__legend {
-    padding: 0 var(--space-2);
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-    color: var(--text);
-}
-
-.form-box__intro {
-    margin-bottom: var(--space-3);
 }
 
 /* Engineering card only (.field-grid--wide), so Quality is not affected.
@@ -54,56 +27,6 @@
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-}
-
-/* Anchors the absolutely positioned list to the input. The field is raised
-   while focused so the list overlays the fields below it. */
-.searchable-picker {
-    position: relative;
-}
-
-.field[data-picker-name]:focus-within {
-    position: relative;
-    z-index: 1000;
-}
-
-/* Type-to-filter list under the supplier and product boxes */
-.searchable-picker-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    background: var(--surface);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius);
-    max-height: 220px;
-    overflow-y: auto;
-
-    position: absolute;
-    top: calc(100% + var(--space-1));
-    left: 0;
-    right: 0;
-    z-index: 1000;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
-}
-
-    .searchable-picker-list[hidden] {
-        display: none;
-    }
-
-/* aria-selected marks the option the arrow keys are on */
-.searchable-picker-option {
-    padding: var(--space-2) var(--space-3);
-    cursor: pointer;
-}
-
-    .searchable-picker-option[aria-selected="true"],
-    .searchable-picker-option:hover {
-        background: var(--row-hover);
-    }
-
-.searchable-picker-empty {
-    padding: var(--space-2) var(--space-3);
-    color: var(--text-muted);
 }
 
 /* Stack the confirmation above the action buttons */
@@ -131,11 +54,6 @@
     margin-inline-end: auto;
 }
 
-.action-bar__draft-note {
-    margin: 0;
-    text-align: right;
-    font-size: 0.875rem;
-}
 .action-bar__reason {
     display: flex;
     align-items: center;
@@ -144,73 +62,48 @@
     margin: 0;
 }
 
-/* N22: compact Help controls in the form header. */
+/* Help switch and field legend, on the left of the toolbar above the cards
+   (the toolbar is .stage-cards__toolbar in css/organisms/stage-form-card.css) */
 .form-help-controls {
     display: flex;
-    flex: 1 0 100%;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--space-2);
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-2);
     min-width: 0;
-    margin-top: var(--space-1);
 }
 
 .form-help-toggle {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: 36px;
+    min-height: 36px; /* the same height as .btn--sm */
     padding: 0 var(--space-3);
     border: var(--border-width) solid var(--line-strong);
-    border-radius: var(--radius);
+    border-radius: var(--radius-pill);
     background: var(--surface);
     cursor: pointer;
     font-size: var(--font-size-sm);
 }
 
 .form-help-toggle input {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     margin: 0;
     accent-color: var(--navy);
 }
 
 .form-help-toggle:focus-within {
-    outline: 2px solid var(--focus, var(--navy));
-    outline-offset: 2px;
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
 }
 
-.form-help-legend {
-    flex: 1 1 260px;
-    min-width: 0;
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-}
-
-.form-help-legend h3 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--font-size-sm);
-}
-
+/* The legend is one quiet line beside the switch */
 .form-help-legend .rail-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
     font-size: var(--font-size-sm);
 }
 
-/* With Help off, hide the right rail and let the form use the full width. */
-@media (min-width: 1024px) {
-    .form-help-off .app-shell--rail {
-        grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-        grid-template-areas:
-            "header header"
-            "nav main";
-    }
-}
-
-.form-help-off .app-shell__rail {
-    display: none;
-}

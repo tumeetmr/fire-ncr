@@ -1,54 +1,56 @@
-// Server-backed list shown when someone chooses New NCR while they have drafts.
-// The one legacy localStorage draft is migrated to the server before the list loads.
+/* The New NCR dialog. Choosing New NCR while you have drafts opens it: the main
+   action, Start a new NCR, is at the top, and your drafts are listed under it
+   to continue or delete. With no drafts, New NCR goes straight on: the edit page
+   with ?new makes an empty draft and opens it (js/pages/ncr-form.js).
+   The one old localStorage draft is moved to the server before the list loads. */
 import { openModal, closeModal } from "./modal.js";
 import { readDraft, clearDraft, DRAFTS_CHANGED } from "./draft-autosave.js";
 import { buildDraftRow } from "./draft-row.js";
-import { iconHtml } from "../utils/icons.js";
+import { icon } from "../utils/icons.js";
+import { el, button, errorText } from "../utils/dom.js";
+import { ncrLabel } from "../utils/formatters.js";
+import { ncrEditUrl, NEW_NCR_URL, isNewNcrUrl } from "../utils/paths.js";
 import { createNcr, deleteNcr, listNcrs } from "../services/ncr-service.js";
-import { NCR_CREATE_PATH } from "../utils/paths.js";
 
-const EDIT_PATH = "/pages/ncr-edit.html";
 let migrationPromise = null;
-
-function errorText(response) {
-    return Object.values(response?.errors ?? {}).join(" ") || "Please try again.";
-}
 
 // Move the pre-B19, single local draft to the server once. Keep the local copy
 // if the server rejects it or cannot be reached, so the user's work is safe.
-// The lock makes two open tabs take turns: the second one finds the local
-// draft already cleared, so the server never gets a duplicate.
 async function moveLegacyDraft() {
     const legacy = readDraft(null);
-    if (!legacy) return { ok: true, migrated: false };
+    if (!legacy) return { ok: true };
 
     const response = await createNcr({ ...legacy.data, draft: true });
     if (!response.ok) {
-        // The server said the draft's values are not valid (not a network or sign-in problem):
-        // retrying can never work, so the user may discard it or carry on with a new NCR
+        // The server said the values are not valid: retrying can never work, so
+        // starting a new NCR discards it and the user is never stuck
         const rejected = response.errors && !response.errors.network;
-        return { ok: false, rejected, message: `Your saved browser draft could not be moved to the server. ${errorText(response)}${rejected ? " Starting a new NCR will discard it." : ""}` };
+        return {
+            ok: false,
+            rejected,
+            message: `Your browser draft could not be moved to the server. ${errorText(response)}${rejected ? " Starting a new NCR will discard it." : ""}`
+        };
     }
 
     clearDraft(null);
-    return { ok: true, migrated: true };
+    return { ok: true };
+}
+
+// The lock makes two open tabs take turns, so the server never gets the draft twice
+function migrateLegacyDraft() {
+    if (navigator.locks?.request) return navigator.locks.request("fire-ncr-draft-migration", moveLegacyDraft);
+    return moveLegacyDraft();
 }
 
 function announceDraftCount(count) {
     document.dispatchEvent(new CustomEvent(DRAFTS_CHANGED, { detail: { count } }));
 }
 
-function migrateLegacyDraft() {
-    if (navigator.locks?.request) return navigator.locks.request("fire-ncr-draft-migration", moveLegacyDraft);
-    return moveLegacyDraft();
-}
-
 async function getMyDrafts() {
     migrationPromise ??= migrateLegacyDraft();
     const migration = await migrationPromise;
     if (!migration.ok) {
-        // Do not keep a failure: the next call tries the move again
-        migrationPromise = null;
+        migrationPromise = null; // try the move again next time
         return migration;
     }
 
@@ -59,177 +61,136 @@ async function getMyDrafts() {
     return { ok: true, drafts };
 }
 
-function makeButton(label, className, onClick) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = className;
-    button.textContent = label;
-    button.addEventListener("click", onClick);
-    return button;
-}
+// A <dialog class="modal"> with a title and a close button; the caller fills the body
+function buildModal(titleText, titleId) {
+    const dialog = el("dialog", "modal");
+    dialog.setAttribute("aria-labelledby", titleId);
 
-const INTRO_WITH_DRAFTS = "Choose a draft to continue, or start a new NCR.";
-const INTRO_NO_DRAFTS = "You have no saved drafts. You can start a new NCR.";
-
-// Fill the list with one draft-row per draft. After a delete the row is
-// removed and focus moves on, so keyboard users are not dropped on the page.
-function renderDraftRows(list, drafts, options) {
-    const { onContinue, onChange, focusAfterEmpty, onDelete = deleteNcr } = options;
-    list.replaceChildren();
-    if (!drafts.length) {
-        const empty = document.createElement("p");
-        empty.className = "draft-list__empty";
-        empty.textContent = "You do not have any saved drafts.";
-        list.append(empty);
-        return;
-    }
-
-    for (const draft of drafts) {
-        list.append(buildDraftRow(draft, {
-            onContinue: onContinue ?? (item => { window.location.href = `${EDIT_PATH}?id=${encodeURIComponent(item.Id)}`; }),
-            onDelete: async item => {
-                const response = await onDelete(item.Id);
-                if (!response.ok) return { ok: false, message: errorText(response) };
-
-                const index = drafts.findIndex(d => d.Id === item.Id);
-                drafts.splice(index, 1);
-                renderDraftRows(list, drafts, options);
-                onChange(drafts.length);
-                if (drafts.length) {
-                    const next = list.children[Math.min(index, drafts.length - 1)];
-                    next.querySelector("button")?.focus();
-                } else {
-                    focusAfterEmpty();
-                }
-                return { ok: true };
-            }
-        }));
-    }
-}
-
-function buildDialog({ drafts = [], message = "", opener, onStartNew, onContinue, onDelete, onRetry, allowStartNew = true }) {
-    const dialog = document.createElement("dialog");
-    dialog.className = "modal";
-    dialog.setAttribute("aria-labelledby", "draft-prompt-title");
-
-    const panel = document.createElement("div");
-    panel.className = "modal__panel";
-
-    const header = document.createElement("header");
-    header.className = "modal__head";
-    const title = document.createElement("h2");
-    title.className = "modal__title";
-    title.id = "draft-prompt-title";
-    title.textContent = "Your saved NCR drafts";
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "icon-btn";
+    const title = el("h2", "modal__title", titleText);
+    title.id = titleId;
+    const close = button("", "icon-btn");
     close.setAttribute("data-modal-close", "");
     close.setAttribute("aria-label", "Close dialog");
-    close.innerHTML = iconHtml("close");
+    close.append(icon("close"));
+
+    const header = el("header", "modal__head");
     header.append(title, close);
+    const body = el("div", "modal__body");
+    const panel = el("div", "modal__panel");
+    panel.append(header, body);
+    dialog.append(panel);
 
-    const body = document.createElement("div");
-    body.className = "modal__body";
-    const intro = document.createElement("p");
-    intro.textContent = message || (drafts.length ? INTRO_WITH_DRAFTS : INTRO_NO_DRAFTS);
-    body.append(intro);
+    // Removed when it closes, however it closes (close button, Esc, the dark layer)
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    return { dialog, body };
+}
 
-    const list = document.createElement("div");
-    list.className = "draft-list";
-    body.append(list);
+function startNewButton(onStartNew) {
+    const start = button("Start a new NCR", "btn btn--primary btn--block", onStartNew);
+    start.prepend(icon("plus"));
+    start.setAttribute("autofocus", ""); // the main action takes focus when the dialog opens
+    return start;
+}
 
-    const footer = document.createElement("footer");
-    footer.className = "modal__foot";
-    footer.append(makeButton("Cancel", "btn btn--secondary", () => dialog.close()));
-    if (message && onRetry) footer.append(makeButton("Try again", "btn btn--secondary", onRetry));
-    const startNewButton = allowStartNew ? makeButton("Start new NCR", "btn btn--primary", onStartNew) : null;
-    if (startNewButton) footer.append(startNewButton);
+/* The dialog with your drafts. onContinue(draft) and onDelete(id) default to
+   opening the edit page and the server delete; the UI kit passes fake ones. */
+export function openDraftPrompt(drafts, { opener, onStartNew, onContinue, onDelete }) {
+    const { dialog, body } = buildModal("New NCR", "draft-prompt-title");
+    const start = startNewButton(onStartNew);
 
-    if (!message) {
-        renderDraftRows(list, drafts, {
-            onContinue,
-            onDelete,
-            onChange: count => {
-                intro.textContent = count ? INTRO_WITH_DRAFTS : INTRO_NO_DRAFTS;
+    const heading = el("h3", "draft-list__heading");
+    const list = el("div", "draft-list");
+    const setHeading = () => { heading.textContent = `Or continue a draft (${drafts.length})`; };
+
+    function render() {
+        setHeading();
+        list.replaceChildren(...drafts.map((draft) => buildDraftRow(draft, {
+            onContinue: onContinue ?? ((item) => { window.location.href = ncrEditUrl(item.Id); }),
+            onDelete: async (item) => {
+                const response = await (onDelete ?? deleteNcr)(item.Id);
+                if (!response.ok) return { ok: false, message: errorText(response) };
+
+                const index = drafts.findIndex((d) => d.Id === item.Id);
+                drafts.splice(index, 1);
                 // A demo (fake onDelete) must not change the real navigation
-                if (!onDelete) announceDraftCount(count);
-            },
-            focusAfterEmpty: () => (startNewButton ?? close).focus()
-        });
+                if (!onDelete) announceDraftCount(drafts.length);
+
+                if (!drafts.length) {
+                    heading.remove();
+                    list.remove();
+                    start.focus();
+                    return { ok: true };
+                }
+                render();
+                list.children[Math.min(index, drafts.length - 1)].querySelector("button")?.focus();
+                return { ok: true };
+            }
+        })));
     }
 
-    panel.append(header, body, footer);
-    dialog.append(panel);
-    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    body.append(start);
+    if (drafts.length) {
+        render();
+        body.append(heading, list);
+    }
     document.body.append(dialog);
     openModal(dialog, { opener });
     return dialog;
 }
 
-// onDelete(id) defaults to the server delete; the UI kit passes a fake one.
-export function openDraftPrompt(drafts, { opener, onStartNew, onContinue, onDelete }) {
-    return buildDialog({ drafts, opener, onStartNew, onContinue, onDelete });
+// The drafts could not be loaded: say why, and offer Try again and Start a new NCR
+function openDraftError(message, { opener, onStartNew, onRetry }) {
+    const { dialog, body } = buildModal("New NCR", "draft-prompt-title");
+    const notice = el("p", "draft-list__error", message);
+    notice.setAttribute("role", "alert");
+    const actions = el("div", "draft-list__error-actions");
+    actions.append(button("Try again", "btn btn--secondary", onRetry), startNewButton(onStartNew));
+    body.append(notice, actions);
+    document.body.append(dialog);
+    openModal(dialog, { opener });
+    return dialog;
 }
 
-function openDraftError(message, { opener, onStartNew, onRetry, allowStartNew }) {
-    return buildDialog({ message, opener, onStartNew, onRetry, allowStartNew });
-}
-
-// Ask "Delete draft NCR 2026-012?" in the shared modal, then delete the draft on the server.
-// For pages with no other modal open (the edit page and the dashboard). The list above keeps its
-// own in-row confirm, because only one modal can be open at a time.
-// Resolves to { cancelled: true }, { ok: true } or { ok: false, message }. A failure closes the
-// modal first, so the caller's toast is not hidden behind it. onDelete(id) is replaceable for demos.
+/* "Delete draft NCR 2026-012?" in the shared modal, then the server delete.
+   Resolves to { cancelled: true }, { ok: true } or { ok: false, message }. A
+   failure closes the modal first, so the caller's toast is not hidden behind it. */
 export function confirmDeleteDraft(ncr, { opener, onDelete = deleteNcr } = {}) {
-    const label = `NCR ${ncr.ncrNumber ?? ncr.Id}`;
-
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
         let pending = null;
 
-        const dialog = document.createElement("dialog");
-        dialog.className = "modal";
+        const dialog = el("dialog", "modal");
         dialog.setAttribute("aria-labelledby", "delete-draft-title");
         dialog.setAttribute("aria-describedby", "delete-draft-text");
 
-        const panel = document.createElement("div");
-        panel.className = "modal__panel";
-
-        const header = document.createElement("header");
-        header.className = "modal__head";
-        const title = document.createElement("h2");
-        title.className = "modal__title";
+        const title = el("h2", "modal__title", `Delete draft ${ncrLabel(ncr)}?`);
         title.id = "delete-draft-title";
-        title.textContent = `Delete draft ${label}?`;
+        const header = el("header", "modal__head");
         header.append(title);
 
-        const body = document.createElement("div");
-        body.className = "modal__body";
-        const text = document.createElement("p");
+        const text = el("p", "", "This cannot be undone. Attachments are removed too.");
         text.id = "delete-draft-text";
-        text.textContent = "This cannot be undone. Attachments are removed too.";
+        const body = el("div", "modal__body");
         body.append(text);
 
         // Keep draft is the safe default: focus starts there
-        const keep = makeButton("Keep draft", "btn btn--secondary", () => {});
+        const keep = button("Keep draft", "btn btn--secondary");
         keep.setAttribute("data-modal-close", "");
         keep.setAttribute("autofocus", "");
-        const confirm = makeButton("Delete draft", "btn btn--danger", async () => {
+        const confirm = button("Delete draft", "btn btn--danger", async () => {
             keep.disabled = true;
             confirm.disabled = true;
-            pending = onDelete(ncr.Id).then(response =>
-                response.ok ? { ok: true } : { ok: false, message: errorText(response) });
+            pending = onDelete(ncr.Id).then((response) => (response.ok ? { ok: true } : { ok: false, message: errorText(response) }));
             await pending;
             closeModal();
         });
 
-        const footer = document.createElement("footer");
-        footer.className = "modal__foot";
+        const footer = el("footer", "modal__foot");
         footer.append(keep, confirm);
-
+        const panel = el("div", "modal__panel");
         panel.append(header, body, footer);
         dialog.append(panel);
-        // However the modal closes (Keep, Esc, the dark layer), a delete already sent still reports its answer
+
+        // However the modal closes, a delete already sent still reports its answer
         dialog.addEventListener("close", async () => {
             dialog.remove();
             resolve(pending ? await pending : { cancelled: true });
@@ -239,66 +200,46 @@ export function confirmDeleteDraft(ncr, { opener, onDelete = deleteNcr } = {}) {
     });
 }
 
-// user is the signed-in user (null on public pages, where there are no drafts).
+// user is the signed-in user (null on public pages, where there are no drafts)
 export function initDraftPrompt(user) {
-    let opening = false;
-
+    // Move the old local draft to the server on the first app page, and count the drafts
     if (user) {
-        if (window.location.pathname !== NCR_CREATE_PATH) {
-            // Move the old local draft to the server on the first app page,
-            // then tell the navigation how many drafts there are.
-            getMyDrafts().then(result => {
-                if (!result.ok) console.warn(result.message);
-            });
-        } else {
-            // The create page still owns its in-progress local form, so leave
-            // that to its autosave and only read the count.
-            listNcrs({ draft: "mine" }).then(response => {
-                if (response.ok && Array.isArray(response.data)) announceDraftCount(response.data.length);
-            });
-        }
+        getMyDrafts().then((result) => {
+            if (!result.ok) console.warn(result.message);
+        });
     }
 
-    document.addEventListener("click", async event => {
+    let opening = false;
+    document.addEventListener("click", async (event) => {
         const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
         if (!link || event.defaultPrevented || event.button !== 0) return;
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-        const url = new URL(link.href, window.location.href);
-        if (url.pathname !== NCR_CREATE_PATH || window.location.pathname === NCR_CREATE_PATH) return;
+        if (!isNewNcrUrl(new URL(link.href, window.location.href))) return;
 
         event.preventDefault();
         if (opening) return;
         opening = true;
 
-        const startNew = () => { window.location.href = NCR_CREATE_PATH; };
+        const startNew = () => { window.location.href = NEW_NCR_URL; };
         const show = async () => {
             const result = await getMyDrafts();
             if (!result.ok) {
                 openDraftError(result.message, {
                     opener: link,
-                    // A draft the server rejected is discarded when starting a new NCR, so the user is never stuck
-                    allowStartNew: true,
                     onStartNew: () => {
                         if (result.rejected) clearDraft(null);
                         startNew();
                     },
                     onRetry: async () => {
-                        // Retry the list request; a failed migration is retried too.
                         migrationPromise = null;
                         closeModal();
-                        opening = false;
                         await show();
                     }
                 });
                 return;
             }
-
-            if (!result.drafts.length) {
-                startNew();
-                return;
-            }
-            openDraftPrompt(result.drafts, { opener: link, onStartNew: startNew });
+            if (!result.drafts.length) startNew();
+            else openDraftPrompt(result.drafts, { opener: link, onStartNew: startNew });
         };
 
         try {

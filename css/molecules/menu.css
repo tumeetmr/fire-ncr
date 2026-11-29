@@ -1,0 +1,122 @@
+/* Dropdown menu (molecule). A button that opens a short list of actions.
+   Behaviour and keyboard: js/components/menu.js (initMenu).
+
+   <div class="menu" data-menu>
+       <button type="button" class="icon-btn icon-btn--outline" data-menu-trigger
+               aria-haspopup="menu" aria-expanded="false" aria-controls="ncr-actions" aria-label="More actions">
+           <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-more"></use></svg>
+       </button>
+       <div class="menu__list" id="ncr-actions" role="menu" aria-label="More actions" hidden>
+           <button type="button" class="menu__item" role="menuitem">Close and start a new NCR</button>
+           <div class="menu__sep" role="separator"></div>
+           <button type="button" class="menu__item menu__item--danger" role="menuitem">Cancel this NCR</button>
+       </div>
+   </div>
+
+   .menu__list--start opens it from the left edge of the button instead of the right.
+   With non-interactive text at the top (the profile menu's name and email), the
+   .menu__list is a plain box holding a .menu__header and a <div class="menu__items" role="menu">. */
+.menu {
+    position: relative;
+    display: inline-flex;
+}
+
+.menu__list {
+    position: absolute;
+    z-index: 50;
+    top: calc(100% + var(--space-1));
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 14rem;
+    padding: var(--space-1);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+    color: var(--ink);
+}
+
+.menu__items {
+    display: flex;
+    flex-direction: column;
+}
+
+.menu__list[hidden] {
+    display: none;
+}
+
+.menu__list--start {
+    right: auto;
+    left: 0;
+}
+
+.menu__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--font-size-base);
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+    .menu__item:hover,
+    .menu__item:focus-visible {
+        background: var(--row-hover);
+    }
+
+    .menu__item:focus-visible {
+        outline-offset: calc(-1 * var(--focus-ring-width));
+    }
+
+    .menu__item[hidden] {
+        display: none;
+    }
+
+.menu__item--danger {
+    color: var(--red);
+}
+
+    .menu__item--danger:hover,
+    .menu__item--danger:focus-visible {
+        background: var(--red-soft);
+    }
+
+.menu__sep[hidden] {
+    display: none;
+}
+
+.menu__sep {
+    height: var(--border-width);
+    margin: var(--space-1) 0;
+    background: var(--line);
+}
+
+.menu__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border-bottom: var(--border-width) solid var(--line);
+    margin-bottom: var(--space-1);
+}
+
+.menu__header-name {
+    font-weight: var(--font-weight-semibold);
+}
+
+.menu__header-detail {
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}

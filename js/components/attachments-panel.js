@@ -80,7 +80,7 @@ export function initAttachmentsPanel(root, { service, readOnly = false } = {}) {
     const uploads = new Map();   // item.key -> { cancel }
 
     // What the page says about the rules comes from the service, so the text cannot drift from the check
-    hint.textContent = `${service.acceptedLabel} · up to ${Math.round(service.maxBytes / 1024 / 1024)} MB. Videos are added as a link.`;
+    hint.textContent = `${service.acceptedLabel} · up to ${Math.round(service.maxBytes / 1024 / 1024)} MB`;
     fileInput.accept = service.acceptedTypes.join(",");
 
     function showNotice(message) {
@@ -97,7 +97,9 @@ export function initAttachmentsPanel(root, { service, readOnly = false } = {}) {
     function render() {
         list.replaceChildren();
         const saved = items.filter(item => item.state !== "uploading" && item.state !== "failed").length;
-        count.textContent = loadState === "ready" ? `${saved} attachment${saved === 1 ? "" : "s"}` : "";
+        count.textContent = loadState === "ready" ? `${saved} file${saved === 1 ? "" : "s"}` : "";
+        // The page can show the number elsewhere too (the Files tab on the details page)
+        root.dispatchEvent(new CustomEvent("attachmentscount", { bubbles: true, detail: { count: loadState === "ready" ? saved : null } }));
 
         if (loadState === "loading") return list.append(message("Loading attachments…"));
         if (loadState === "error") return list.append(errorMessage());

@@ -1,0 +1,22 @@
+/* Form box (molecule). A titled group of fields inside a stage card, such as
+   Engineering's two boxes. A <fieldset>, so a screen reader reads the legend
+   on entering it; the legend is a visible heading, not a colour.
+
+   <fieldset class="form-box">
+       <legend class="form-box__legend">Engineer information</legend>
+       <div class="field-grid">...fields...</div>
+   </fieldset> */
+.form-box {
+    min-width: 0; /* a fieldset otherwise grows to its widest child and scrolls sideways */
+    margin: var(--space-3) 0 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+}
+
+.form-box__legend {
+    padding: 0 var(--space-2);
+    color: var(--ink);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+}

@@ -6,7 +6,7 @@ import { query, transaction } from "../db/index.js";
 import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, ClearNcrDraft, DeleteNcr, closeNcr, cancelNcr, MAX_CLOSE_REASON } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength } from "../lib/validation.js";
-import { STAGES, SECTION_STAGE, DISPLAY_STATUSES, nextStage, displayStatus as workOutDisplayStatus } from "../lib/workflow.js";
+import { STAGES, STATUSES, PROCESS_TYPES, DISPOSITIONS, SECTION_STAGE, DISPLAY_STATUSES, nextStage, displayStatus as workOutDisplayStatus } from "../lib/workflow.js";
 import { insertNotification, getGroupId } from "../db/notification-repo.js";
 import { requireRoles, hasRole } from "../lib/access.js";
 import { toCsv, csvDateTime, todayInOntario } from "../lib/csv.js";
@@ -14,12 +14,9 @@ import { toCsv, csvDateTime, todayInOntario } from "../lib/csv.js";
 const SECTIONS = ["quality", "engineering", "operations", "procurement", "closure"];
 // The sections the server can save and submit so far
 const BUILT_SECTIONS = ["quality", "engineering"];
-const STATUSES = ["Active", "Closed"];
 // The cancel reason is kept whole on the NCR (ncrCancelReason VARCHAR(500))
 const MIN_CANCEL_REASON = 10;
 const MAX_CANCEL_REASON = 500;
-const PROCESS_TYPES = ["Supplier or Rec-Insp", "WIP (Production Order)"];
-const DISPOSITIONS = ["Use As Is", "Repair", "Rework", "Scrap"];
 const WHOLE_NUMBER = /^[1-9]\d*$/;
 // Who may save and submit each section (Administrators can do any of them)
 const SECTION_ROLES = {
@@ -152,14 +149,13 @@ async function draftErrors(sent) {
 const numberOrNull = (value) => (value == null ? null : Number(value));
 
 // The notice a submit makes (docs/api-contract.md -> When notices are made), or null for none.
-// Quality goes to Engineering, or to Operations (Purchasing) when Engineering is not required;
-// Engineering goes to Operations and names the disposition.
+// Quality goes to Engineering, or to Operations when Engineering is not required;
+// Engineering goes to Operations and names the disposition. The group has the stage's name.
 function noticeFor(section, ncr, merged, toStage) {
-  const group = toStage === "Engineering" ? "Engineering" : toStage === "Operations" ? "Operations" : null;
-  if (!group || (section !== "quality" && section !== "engineering")) return null;
-  const target = group === "Engineering" ? "Engineering" : "Purchasing";
+  if (toStage !== "Engineering" && toStage !== "Operations") return null;
+  if (section !== "quality" && section !== "engineering") return null;
   const detail = section === "engineering" ? ` (Engineering: ${merged.engDisposition})` : "";
-  return { group, message: `NCR ${ncr.ncrNumber} is ready for ${target}${detail}` };
+  return { group: toStage, message: `NCR ${ncr.ncrNumber} is ready for ${toStage}${detail}` };
 }
 
 function notFound(reply, id) {
@@ -177,7 +173,9 @@ function readListFilters(query, user) {
 
   const errors = {};
   if (status && !STATUSES.includes(status)) errors.status = "status must be Active or Closed";
-  if (stage && !STAGES.includes(stage)) errors.stage = `stage must be one of: ${STAGES.join(", ")}`;
+  // One stage, or several separated by commas (?stage=Quality,Quality Close-out)
+  const stages = stage ? stage.split(",").map((name) => name.trim()) : undefined;
+  if (stages && !stages.every((name) => STAGES.includes(name))) errors.stage = `stage must be one or more of: ${STAGES.join(", ")}`;
   if (processType && !PROCESS_TYPES.includes(processType)) errors.processType = `processType must be one of: ${PROCESS_TYPES.join(", ")}`;
   if (supplierId && !WHOLE_NUMBER.test(supplierId)) errors.supplierId = "supplierId must be a whole number above 0";
   if (from && !isDate(from)) errors.from = "from must be a date like 2026-01-31";
@@ -189,7 +187,7 @@ function readListFilters(query, user) {
 
   return {
     filters: {
-      status, stage, processType, supplierId, search, from, to, limit, displayStatus,
+      status, stages, processType, supplierId, search, from, to, limit, displayStatus,
       // Drafts are only ever the current user's, so asking for Draft means ?draft=mine
       draft: displayStatus === "Draft" ? "mine" : draft, userId: user?.Id,
     },

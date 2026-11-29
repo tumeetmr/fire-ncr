@@ -1,13 +1,43 @@
-/* K23 server-backed draft list inside the shared modal.
-   Each draft is a .draft-row molecule (css/molecules/draft-row.css). */
+/* The New NCR dialog (js/components/draft-prompt.js): the Start a new NCR
+   button on top, then the drafts, one .draft-row each (css/molecules/draft-row.css).
+
+   <div class="modal__body">
+       <button type="button" class="btn btn--primary btn--block">Start a new NCR</button>
+       <h3 class="draft-list__heading">Or continue a draft (2)</h3>
+       <div class="draft-list">...draft rows...</div>
+   </div> */
 .draft-list {
     display: grid;
     gap: var(--space-2);
 }
 
-.draft-list__empty {
-    margin: 0;
-    padding: var(--space-3);
+.draft-list__heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 var(--space-2);
     color: var(--muted);
-    text-align: center;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+    /* A rule after the words, so the list reads as the secondary choice */
+    .draft-list__heading::after {
+        content: "";
+        flex: 1;
+        height: var(--border-width);
+        background: var(--line);
+    }
+
+.draft-list__error {
+    margin: 0 0 var(--space-3);
+    color: var(--red);
+}
+
+.draft-list__error-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
 }
