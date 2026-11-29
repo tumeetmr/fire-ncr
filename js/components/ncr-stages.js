@@ -1,6 +1,6 @@
 /* Where one NCR is in the workflow, and the stepper that shows it
    (css/molecules/stepper.css) under the header card. */
-import { STAGES } from "../utils/workflow.js";
+import { STAGES, STAGE_LABEL } from "../utils/workflow.js";
 import { icon } from "../utils/icons.js";
 import { el } from "../utils/dom.js";
 
@@ -25,9 +25,10 @@ const STEP_CLASS = {
     unreached: "stepper__step--locked"
 };
 
-// A closed NCR that never reached Quality Close-out (closed as wrong data, or replaced)
+// A closed NCR whose Purchasing section was never completed (closed by hand, replaced or cancelled).
+// The API sends ncrPurchasingComplete; completing Purchasing is what closes an NCR normally.
 export function isClosedEarly(ncr) {
-    return ncr.ncrStatus === "Closed" && ncr.ncrStage !== "Quality Close-out";
+    return ncr.ncrStatus === "Closed" && !ncr.ncrPurchasingComplete;
 }
 
 // done, current, upcoming, skipped, stopped or unreached, for the stage at this index
@@ -70,7 +71,7 @@ function buildMarker(state, index) {
     return marker;
 }
 
-/* The five-step stepper. links maps a stage index to the id of the card that
+/* The stepper, one step per stage. links maps a stage index to the id of the card that
    shows it ({ 0: "stage-card" }): those steps become links that jump to the
    card (see initJumpLinks in js/components/stage-card.js). */
 export function renderStepper(container, ncr, links = {}) {
@@ -89,7 +90,7 @@ export function renderStepper(container, ncr, links = {}) {
             item.classList.add("stepper__step--link");
             item.append(body);
         }
-        body.append(buildMarker(state, index), el("span", "stepper__name", stage), el("span", "stepper__state", STATE_TEXT[state]));
+        body.append(buildMarker(state, index), el("span", "stepper__name", STAGE_LABEL[stage]), el("span", "stepper__state", STATE_TEXT[state]));
         list.append(item);
     });
     container.replaceChildren(list);

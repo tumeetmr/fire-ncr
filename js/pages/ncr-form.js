@@ -19,7 +19,7 @@ import { formatUserName, formatDateTime, productLabel, ncrLabel } from "../utils
 import { validateSection } from "../utils/validation.js";
 import { el, button, errorText } from "../utils/dom.js";
 import { ncrDetailsUrl, ncrEditUrl } from "../utils/paths.js";
-import { PROCESS_TYPES, stageAfterQuality } from "../utils/workflow.js";
+import { PROCESS_TYPES, STAGE_LABEL, stageAfterQuality } from "../utils/workflow.js";
 import { QUALITY_FIELDS, ENGINEERING_FIELDS, ENGINEERING_GROUPS, SECTION_FIELDS, PICKER_RECORDS, YES_NO } from "../utils/ncr-fields.js";
 
 const params = new URLSearchParams(window.location.search);
@@ -229,8 +229,8 @@ function applyStageState(card, state) {
 
 // == Quality's submit button: locked until the "I have checked this section" box is ticked
 
-// Where Quality is sent: Engineering, or Operations when Engineering is not required
-const qualityDestination = () => stageAfterQuality(form.querySelector('[name="ncrEngineeringRequired"]:checked')?.value === "true");
+// Where Quality is sent, as people call it: Engineering, or Purchasing when Engineering is not required
+const qualityDestination = () => STAGE_LABEL[stageAfterQuality(form.querySelector('[name="ncrEngineeringRequired"]:checked')?.value === "true")];
 
 function setupQualitySubmit() {
     const submit = $("#submit-btn");
@@ -430,7 +430,7 @@ function setupChecklist(ncr, user) {
         watch: sectionRoot(section),
         check: () => validateSection(section, readSection(section)),
         labels: Object.fromEntries(SECTION_FIELDS[section].map((field) => [field.name, field.label])),
-        destination: section === "quality" ? qualityDestination : () => "Operations"
+        destination: section === "quality" ? qualityDestination : () => STAGE_LABEL.Operations
     });
 }
 

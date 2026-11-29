@@ -1,13 +1,12 @@
 /* Fills the NCR header card (css/organisms/ncr-header-card.css) from an NCR the API returned. */
 import { supplierLabel } from "../utils/formatters.js";
+import { STAGE_LABEL } from "../utils/workflow.js";
 
 // The stage chip colour for each stage, spelled as the API sends ncrStage
 const STAGE_CHIP = {
     "Quality": "chip--quality",
     "Engineering": "chip--engineering",
-    "Operations": "chip--operations",
-    "Procurement": "chip--procurement",
-    "Quality Close-out": "chip--closed"
+    "Operations": "chip--operations"
 };
 
 // Draft and Cancelled are labels on top of Active and Closed; the chip says them in words
@@ -22,7 +21,7 @@ export function renderHeaderChips(ncr) {
     status.className = `chip ${STATUS_CHIP[statusText] ?? "chip--grey"}`;
 
     const stage = document.querySelector("#ncr-stage");
-    stage.textContent = ncr.ncrStage || "";
+    stage.textContent = STAGE_LABEL[ncr.ncrStage] ?? ncr.ncrStage ?? "";
     stage.className = `chip ${STAGE_CHIP[ncr.ncrStage] ?? "chip--grey"}`;
     stage.hidden = !ncr.ncrStage;
 }

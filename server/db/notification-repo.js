@@ -40,6 +40,14 @@ export async function insertNotification(row, run = query) {
     return rows[0].Id;
 }
 
+// == One notice for each group that works on a stage (STAGE_GROUPS in server/lib/workflow.js), e.g. Purchasing
+// == is the Operations and Procurement groups. row is insertNotification's row without notGroupId.
+export async function insertNotificationForGroups(groups, row, run = query) {
+    for (const group of groups) {
+        await insertNotification({ ...row, notGroupId: await getGroupId(group, run) }, run);
+    }
+}
+
 // == Notices for one group (by grpName), newest first. unread: true -> only notices with no notReadAt
 export async function listNotifications({ group, unread = false }) {
     const sql = `${SELECT_NOTICE}

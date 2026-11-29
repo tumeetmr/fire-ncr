@@ -98,7 +98,7 @@ const ncrs = [
             { age: 20, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 19, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
             { age: 16, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 13, user: "operations@firencr.com", action: "Closed", from: "Operations", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 13, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -109,7 +109,7 @@ const ncrs = [
             { age: 19, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 18, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
             { age: 15, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 12, user: "operations@firencr.com", action: "Closed", from: "Operations", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 12, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -120,7 +120,7 @@ const ncrs = [
             { age: 17, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 16, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
             { age: 14, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 10, user: "operations@firencr.com", action: "Closed", from: "Operations", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 10, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -130,8 +130,8 @@ const ncrs = [
         events: [
             { age: 16, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 15, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 12, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Procurement" },
-            { age: 8, user: "procurement@firencr.com", action: "Closed", from: "Procurement", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 12, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
+            { age: 8, user: "procurement@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -171,7 +171,7 @@ const ncrs = [
         events: [
             { age: 8, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 7, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 5, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Procurement" },
+            { age: 5, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
         ],
     },
     {
@@ -191,7 +191,7 @@ const ncrs = [
             { age: 5, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 4, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
             { age: 2, user: "engineering@firencr.com", action: "Updated", to: "Engineering" },
-            { age: 1, user: "quality@firencr.com", action: "Closed", from: "Engineering", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 1, user: "quality@firencr.com", action: "Closed", from: "Engineering", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -210,7 +210,7 @@ const ncrs = [
         events: [
             { age: 30, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 28, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Operations" },
-            { age: 25, user: "operations@firencr.com", action: "Closed", from: "Operations", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 25, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -220,8 +220,8 @@ const ncrs = [
         events: [
             { age: 27, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 26, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 23, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Procurement" },
-            { age: 19, user: "procurement@firencr.com", action: "Closed", from: "Procurement", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 23, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
+            { age: 19, user: "procurement@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -232,7 +232,7 @@ const ncrs = [
             { age: 25, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 24, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
             { age: 21, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 17, user: "operations@firencr.com", action: "Closed", from: "Operations", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 17, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -242,7 +242,7 @@ const ncrs = [
         events: [
             { age: 21, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 20, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 17, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Procurement" },
+            { age: 17, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
         ],
     },
     {
@@ -271,8 +271,8 @@ const ncrs = [
         events: [
             { age: 13, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 12, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 9, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Procurement" },
-            { age: 6, user: "procurement@firencr.com", action: "Closed", from: "Procurement", to: "Quality Close-out", fromStatus: "Active", toStatus: "Closed" },
+            { age: 9, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
+            { age: 6, user: "procurement@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -282,7 +282,7 @@ const ncrs = [
         events: [
             { age: 9, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
             { age: 8, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 6, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Procurement" },
+            { age: 6, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
         ],
     },
     {

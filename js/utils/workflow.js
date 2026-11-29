@@ -2,35 +2,42 @@
 // server/lib/workflow.js: keep the two lists in step.
 import { daysBetween } from "./formatters.js";
 
-// The stages in order, spelled exactly as the API sends ncrStage
-export const STAGES = ["Quality", "Engineering", "Operations", "Procurement", "Quality Close-out"];
+// The stages in order, spelled exactly as the API sends ncrStage. Purchasing (section 3 of the paper
+// form) is the last stage; its stage name stays "Operations", so always show STAGE_LABEL on screen.
+export const STAGES = ["Quality", "Engineering", "Operations"];
 
-// The group that works on each stage (Quality also closes the NCR out)
-const STAGE_GROUP = {
-    "Quality": "Quality",
-    "Engineering": "Engineering",
-    "Operations": "Operations",
-    "Procurement": "Procurement",
-    "Quality Close-out": "Quality"
+// The name people see for each stage
+export const STAGE_LABEL = {
+    Quality: "Quality",
+    Engineering: "Engineering",
+    Operations: "Purchasing"
+};
+
+// What the Status shows while an Active NCR waits at each stage ("With Purchasing")
+export const STAGE_DISPLAY_STATUS = Object.fromEntries(STAGES.map((stage) => [stage, `With ${STAGE_LABEL[stage]}`]));
+
+// The groups that work on each stage (the server's STAGE_GROUPS)
+const STAGE_GROUPS = {
+    Quality: ["Quality"],
+    Engineering: ["Engineering"],
+    Operations: ["Operations", "Procurement"]
 };
 
 // The stages this user works on: their groups' stages, or every stage for an Administrator
 export function stagesForUser(user) {
     const groups = user?.groups ?? [];
     if (groups.includes("Administrator")) return [...STAGES];
-    return STAGES.filter((stage) => groups.includes(STAGE_GROUP[stage]));
+    return STAGES.filter((stage) => STAGE_GROUPS[stage].some((group) => groups.includes(group)));
 }
 
 // The values of displayStatus the server sends, in the order the Status column sorts
-export const DISPLAY_STATUSES = [
-    "Draft",
-    "With Quality",
-    "With Engineering",
-    "With Operations",
-    "With Purchasing",
-    "Awaiting Quality close-out",
-    "Closed",
-    "Cancelled"
+export const DISPLAY_STATUSES = ["Draft", ...Object.values(STAGE_DISPLAY_STATUS), "Closed", "Cancelled"];
+
+export const PURCHASING_DECISIONS = [
+    "Return to Supplier (rework / replacement)",
+    "Rework In-House",
+    "Scrap in House",
+    "Defer for HBC Engineering Review"
 ];
 
 export const PROCESS_TYPES = {
