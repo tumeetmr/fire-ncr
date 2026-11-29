@@ -7,6 +7,8 @@ import { insertHistory } from "../db/history-repo.js";
 export const ACTIONS = {
   created: "Created",
   draftSaved: "Draft saved",
+  // An Engineering draft save on a submitted NCR. It is what puts the NCR in the engineer's My drafts.
+  engineeringDraftSaved: "Engineering draft saved",
   updated: "Updated",
   sectionCompleted: "Section completed",
   sentBack: "Sent back",

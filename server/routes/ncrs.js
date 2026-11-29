@@ -166,6 +166,10 @@ function sectionNotFound(reply, section) {
   return reply.code(404).send(fail({ _form: `Section ${section} does not exist` }));
 }
 
+// ?draft=mine: the user's unsubmitted NCRs. ?draft=engineering: submitted NCRs at Engineering whose
+// Engineering section the user saved as a draft. ?draft=all: both (the dashboard's My drafts).
+const DRAFT_FILTERS = ["mine", "engineering", "all"];
+
 // The filters of GET /api/ncrs (also used by GET /api/ncrs/export, so both give the same rows).
 // Returns { errors } when a filter is wrong, otherwise { filters } ready for listNcrs.
 function readListFilters(query, user) {
@@ -181,7 +185,7 @@ function readListFilters(query, user) {
   if (from && !isDate(from)) errors.from = "from must be a date like 2026-01-31";
   if (to && !isDate(to)) errors.to = "to must be a date like 2026-12-31";
   if (displayStatus && !DISPLAY_STATUSES.includes(displayStatus)) errors.displayStatus = `displayStatus must be one of: ${DISPLAY_STATUSES.join(", ")}`;
-  if (draft && draft !== "mine") errors.draft = "draft must be mine";
+  if (draft && !DRAFT_FILTERS.includes(draft)) errors.draft = `draft must be one of: ${DRAFT_FILTERS.join(", ")}`;
   if (limit && !WHOLE_NUMBER.test(limit)) errors.limit = "limit must be a whole number above 0";
   if (Object.keys(errors).length) return { errors };
 
@@ -439,7 +443,9 @@ export default async function ncrRoutes(app) {
       await saveSectionFields(id, section, body, request.currentUser.Id, run);
       // While the NCR is still a draft, saving again adds no history row (only "Draft saved" at the first save)
       if (!ncr.ncrIsDraft) {
-        await appendHistory({ ncrId: Number(id), userId: request.currentUser.Id, action: ACTIONS.updated }, run);
+        // An Engineering draft gets its own action, so My drafts can find it (GET /api/ncrs?draft=all)
+        const action = isDraft && section === "engineering" ? ACTIONS.engineeringDraftSaved : ACTIONS.updated;
+        await appendHistory({ ncrId: Number(id), userId: request.currentUser.Id, action }, run);
       }
     });
 

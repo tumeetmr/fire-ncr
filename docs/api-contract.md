@@ -183,7 +183,7 @@ out any filter you do not need. Filters combine with AND.
 | `processType` | `?processType=WIP%20(Production%20Order)` | `Supplier or Rec-Insp` or `WIP (Production Order)`. |
 | `from` | `?from=2026-01-01` | `ncrQualityDate` on or after this date. |
 | `to` | `?to=2026-12-31` | `ncrQualityDate` on or before this date. |
-| `draft` | `?draft=mine` | Only `mine` is allowed. Gives the current user's drafts. Without it, drafts are **not** in the list. |
+| `draft` | `?draft=all` | Only the current user's drafts. `mine`: NCRs they created and have not submitted. `engineering`: Active NCRs at Engineering whose Engineering section they saved as a draft (`PATCH …/sections/engineering?draft=true`) since it last arrived there. `all`: both (the dashboard's My drafts). Each item then has `ncrDraftSection`, `quality` or `engineering`. Without it, unsubmitted drafts are **not** in the list. |
 | `limit` | `?limit=5` | Return at most this many. Leave it out to get all of them. |
 
 Example: `GET /api/ncrs?status=Active&search=acme`
@@ -588,7 +588,9 @@ Use it to refresh the page.
 
 The server also adds an `Updated` row to the history, except while the NCR is
 still a draft (`ncrIsDraft` is `1`): the `Draft saved` row from the first save
-is enough.
+is enough. An Engineering save with `?draft=true` adds `Engineering draft saved`
+instead of `Updated`: that row is what puts the NCR in the user's My drafts
+(`GET /api/ncrs?draft=all`) until Engineering is submitted.
 
 ### Errors
 

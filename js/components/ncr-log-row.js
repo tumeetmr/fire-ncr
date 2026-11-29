@@ -45,10 +45,11 @@ export function stageBar(ncr) {
 }
 
 // One chip with the displayStatus in words (never colour alone). A draft in the list is always
-// the user's own (GET /api/ncrs?draft=mine), so it also says "Your draft".
+// the user's own (GET /api/ncrs?draft=all), so it also says "Your draft" or "Your Engineering draft".
 export function statusChips(ncr) {
     const chips = [el("span", `chip chip--${STATUS_CHIP_COLOUR[ncr.displayStatus] ?? "grey"}`, ncr.displayStatus)];
     if (ncr.displayStatus === "Draft") chips.push(el("span", "cell-main__detail", "Your draft"));
+    else if (ncr.ncrDraftSection === "engineering") chips.push(el("span", "cell-main__detail", "Your Engineering draft"));
     return chips;
 }
 
@@ -99,7 +100,7 @@ export function buildNcrRow(ncr, { onDeleteDraft } = {}) {
     const actions = el("div", "cell-actions");
     const open = el("a", "cell-open");
     open.href = detailsUrl;
-    open.append(ncr.ncrIsDraft ? "Continue " : "Open ", el("span", null, "→"), el("span", "sr-only", ` ${ncrLabel(ncr)}`));
+    open.append(ncr.ncrIsDraft || ncr.ncrDraftSection ? "Continue " : "Open ", el("span", null, "→"), el("span", "sr-only", ` ${ncrLabel(ncr)}`));
     open.children[0].setAttribute("aria-hidden", "true");
     actions.append(open);
     // Only the signed-in user's own drafts are in the list (GET /api/ncrs?draft=mine). A submitted or Closed NCR never gets the button.

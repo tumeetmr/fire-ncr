@@ -22,8 +22,9 @@ export const ncrDetailsUrl = (id, extra) => withId(PAGES.ncrDetails, id, extra);
 export const ncrEditUrl = (id) => withId(PAGES.ncrEdit, id);
 export const ncrReportUrl = (id) => withId(PAGES.ncrReport, id);
 
-// A draft opens in the edit form, every other NCR on its details page
-export const ncrUrl = (ncr) => (ncr.ncrIsDraft ? ncrEditUrl(ncr.Id) : ncrDetailsUrl(ncr.Id));
+// A draft (an unsubmitted NCR, or an Engineering draft from ?draft=all) opens in the edit form,
+// every other NCR on its details page
+export const ncrUrl = (ncr) => (ncr.ncrIsDraft || ncr.ncrDraftSection ? ncrEditUrl(ncr.Id) : ncrDetailsUrl(ncr.Id));
 
 // The id in this page's address, or null when it is missing or not a positive whole number
 export function idFromUrl() {
