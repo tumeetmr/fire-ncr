@@ -1,8 +1,11 @@
 .report-page {
-    width: 210mm;
-    min-height: 297mm;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 8.5in;
+    min-height: 11in;
     margin: 0 auto;
-    padding: 18mm 16mm 16mm;
+    padding: 12mm;
     background: var(--surface);
     color: var(--ink);
     box-shadow: var(--shadow-md);
@@ -46,7 +49,7 @@
 }
 
 .report-page__section {
-    margin-top: var(--space-4);
+    margin-top: 5mm;
     break-inside: avoid;
 }
 
@@ -81,6 +84,7 @@
     padding: var(--space-3);
     border: var(--border-width) solid var(--line);
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .report-page__evidence-grid {
@@ -155,6 +159,60 @@
     font-weight: var(--font-weight-semibold);
 }
 
+.report-page__box-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2mm;
+}
+
+.report-page__box {
+    min-width: 0;
+    padding: 2mm;
+    border: var(--border-width) solid var(--line-strong);
+    break-inside: avoid;
+}
+
+.report-page__box-title {
+    margin: 0 0 2mm;
+    font-size: var(--font-size-sm);
+}
+
+.report-page__box .report-page__facts {
+    gap: 1.5mm;
+}
+
+.report-page__box .report-page__facts--form > div {
+    min-width: 0;
+    padding: 1.5mm;
+}
+
+.report-page__box .report-page__facts--form dt {
+    margin-bottom: 0.5mm;
+}
+
+.report-page__box .report-page__facts dd {
+    overflow-wrap: anywhere;
+}
+
+.report-page__box .report-page__description {
+    min-height: 12mm;
+    padding: 1.5mm;
+}
+
+.report-page__box-grid--purchasing [data-report-group="close"],
+.report-page__box-grid--purchasing .report-page__box:last-child {
+    grid-column: 1 / -1;
+}
+
+.report-page__box-grid--purchasing .report-page__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.report-page__replaced-by {
+    margin: 2mm 0 0;
+    font-weight: var(--font-weight-semibold);
+}
+
 .report-page__value-box {
     min-height: 10mm;
     margin: 0;
@@ -170,8 +228,8 @@
 .report-page__footer {
     display: flex;
     justify-content: space-between;
-    margin-top: 20mm;
-    padding-top: var(--space-2);
+    margin-top: auto;
+    padding-top: 3mm;
     border-top: var(--border-width) solid var(--line-strong);
     color: var(--muted);
     font-size: var(--font-size-sm);
@@ -198,5 +256,14 @@
     .report-page__engineering-row--two,
     .report-page__engineering-row--signoff {
         grid-template-columns: 1fr;
+    }
+
+    .report-page__box-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .report-page__box-grid--purchasing [data-report-group="close"],
+    .report-page__box-grid--purchasing .report-page__box:last-child {
+        grid-column: auto;
     }
 }

@@ -4,6 +4,7 @@ import { fillReport } from "../components/report-fields.js";
 import { initReportPreviews } from "../components/report-preview.js";
 import { errorText } from "../utils/dom.js";
 import { idFromUrl, ncrDetailsUrl } from "../utils/paths.js";
+import { isWip } from "../utils/workflow.js";
 
 const id = idFromUrl();
 const loading = document.querySelector("#report-loading");
@@ -32,6 +33,28 @@ function showEngineering(ncr) {
     document.querySelector("[data-engineering-content]").hidden = !done;
 }
 
+function showPurchasing(ncr) {
+    const done = Boolean(ncr.purchasing);
+    document.querySelector("[data-purchasing-pending]").hidden = done;
+    document.querySelector("[data-purchasing-content]").hidden = !done && !isWip(ncr);
+}
+
+function printedDate() {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function updatePrintedDate() {
+    content.querySelectorAll("[data-report-printed-date]").forEach((date) => {
+        date.textContent = printedDate();
+    });
+}
+
+window.addEventListener("beforeprint", updatePrintedDate);
+
 async function loadReport() {
     if (!id) {
         showError("A valid NCR ID was not provided in the URL.");
@@ -47,6 +70,8 @@ async function loadReport() {
     const ncr = result.data;
     fillReport(content, ncr);
     showEngineering(ncr);
+    showPurchasing(ncr);
+    updatePrintedDate();
 
     document.title = reportFileName(ncr);
     preview.dataset.reportFilename = reportFileName(ncr);

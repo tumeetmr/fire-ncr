@@ -2680,7 +2680,75 @@ closeModal();</code></pre>
 
                 <section id="c-048-report-page-paper" class="kit-component" aria-labelledby="c-048-report-page-paper-title">
                     <h3 id="c-048-report-page-paper-title">Report page (paper) <span class="kit-id mono">C-048</span></h3>
-                    <p class="kit-todo">Not built yet. <a href="https://github.com/tumeetmr/Fire-NCR/issues/379">UI15 #379</a> adds: printable A4/Letter page: header, sections, evidence grid, footer; @media print.</p>
+                    <p>Two Letter pages in paper-form order: the ISO header and Quality on page 1, then Engineering and the three Purchasing boxes on page 2. Choices come from the NCR field lists.</p>
+                    <div class="kit-demo">
+                        <section class="report-preview" aria-label="Completed NCR report sample">
+                            <div class="report-preview__pages">
+                                <article class="report-preview__page">
+                                    <div class="report-page">
+                                        <header class="report-page__header report-page__iso-header">
+                                            <div>
+                                                <img class="report-page__logo" src="/assets/images/crossfire-wordmark.png" alt="Crossfire">
+                                                <h4 class="report-page__title">Non-Conformance Report</h4>
+                                            </div>
+                                            <dl class="report-page__identifiers">
+                                                <dt>Document No.</dt><dd class="mono" data-report-field="isoDocumentNo"></dd>
+                                                <dt>Title</dt><dd data-report-field="isoTitle"></dd>
+                                                <dt>Revision</dt><dd data-report-field="isoRevisionNo"></dd>
+                                                <dt>Document date</dt><dd data-report-field="isoDocumentDate"></dd>
+                                                <dt>Revision date</dt><dd data-report-field="isoRevisionDate"></dd>
+                                                <dt>Approved by</dt><dd data-report-field="isoApprovedBy"></dd>
+                                            </dl>
+                                        </header>
+                                        <section class="report-page__section">
+                                            <h5 class="report-page__section-title">1 / Quality Representative</h5>
+                                            <dl class="report-page__facts report-page__facts--form">
+                                                <div><dt>Identify Process Applicable</dt><dd class="report-page__choices" data-report-choice="ncrProcessType"></dd></div>
+                                                <div><dt>Supplier Name</dt><dd data-report-field="supplier"></dd></div>
+                                                <div><dt>NCR No.</dt><dd class="mono" data-report-field="ncrNumber"></dd></div>
+                                                <div><dt>Description of Item (including SAP No.)</dt><dd data-report-field="item"></dd></div>
+                                                <div><dt>PO or Prod. No.</dt><dd class="mono" data-report-field="ncrPOProductionNo"></dd></div>
+                                                <div><dt>Sales Order No.</dt><dd class="mono" data-report-field="ncrSalesOrderNo"></dd></div>
+                                                <div><dt>Quantity Received</dt><dd data-report-field="ncrQuantityReceived"></dd></div>
+                                                <div><dt>Quantity Defective</dt><dd data-report-field="ncrQuantityDefective"></dd></div>
+                                                <div class="report-page__fact--full"><dt>Description of Defect (in as much detail as possible)</dt><dd class="report-page__description" data-report-field="ncrDefectDescription"></dd></div>
+                                                <div><dt>Item marked Nonconforming</dt><dd class="report-page__choices" data-report-choice="ncrItemMarked"></dd></div>
+                                                <div><dt>Engineering required</dt><dd class="report-page__choices" data-report-choice="ncrEngineeringRequired"></dd></div>
+                                                <div><dt>Quality Representative's Name</dt><dd data-report-field="qualityUser"></dd></div>
+                                                <div><dt>Date</dt><dd data-report-field="ncrQualityDate"></dd></div>
+                                            </dl>
+                                        </section>
+                                        <footer class="report-page__footer">NCR <span data-report-field="ncrNumber"></span> · Page 1 of 2 · Printed <time data-report-printed-date></time></footer>
+                                    </div>
+                                </article>
+                                <article class="report-preview__page">
+                                    <div class="report-page">
+                                        <header class="report-page__header">
+                                            <h4 class="report-page__title">Non-Conformance Report</h4>
+                                            <p class="mono">NCR <span data-report-field="ncrNumber"></span></p>
+                                        </header>
+                                        <section class="report-page__section">
+                                            <h5 class="report-page__section-title">2 / Engineering</h5>
+                                            <div class="report-page__box-grid report-page__box-grid--engineering">
+                                                <section data-engineering-box data-report-group="engineer"></section>
+                                                <section data-engineering-box data-report-group="disposition"></section>
+                                            </div>
+                                        </section>
+                                        <section class="report-page__section">
+                                            <h5 class="report-page__section-title">3 / Purchasing</h5>
+                                            <div class="report-page__box-grid report-page__box-grid--purchasing">
+                                                <section data-purchasing-box data-report-group="decision"></section>
+                                                <section data-purchasing-box data-report-group="return"></section>
+                                                <section data-purchasing-box data-report-group="close"></section>
+                                            </div>
+                                            <p class="report-page__replaced-by" data-report-replaced-by hidden></p>
+                                        </section>
+                                        <footer class="report-page__footer">NCR <span data-report-field="ncrNumber"></span> · Page 2 of 2 · Printed <time data-report-printed-date></time></footer>
+                                    </div>
+                                </article>
+                            </div>
+                        </section>
+                    </div>
                 </section>
             </section>
             <section id="templates" class="kit-level" aria-labelledby="templates-title">

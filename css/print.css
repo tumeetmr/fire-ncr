@@ -1,6 +1,6 @@
 @page {
-    size: auto;
-    margin: 12mm;
+    size: letter;
+    margin: 0;
 }
 
 @media print {
@@ -42,16 +42,29 @@
     }
 
     .report-page {
-        width: 100% !important;
-        min-height: 0 !important;
+        box-sizing: border-box !important;
+        width: 8.5in !important;
+        height: 11in !important;
+        min-height: 11in !important;
         margin: 0 !important;
+        padding: 10mm !important;
         box-shadow: none !important;
-        break-inside: auto;
+        background: #fff !important;
+        color: #000 !important;
+        break-inside: avoid;
     }
 
-    .report-preview__page:not(:last-child) {
+    .report-preview__page {
+        width: 8.5in !important;
+        height: 11in !important;
+        margin: 0 !important;
         break-after: page;
         page-break-after: always;
+    }
+
+    .report-preview__page:last-child {
+        break-after: auto;
+        page-break-after: auto;
     }
 
     .report-page__section,
@@ -61,8 +74,137 @@
         page-break-inside: avoid;
     }
 
+    .report-page {
+        font-size: 8pt !important;
+        line-height: 1.1 !important;
+    }
+
+    .report-page__header {
+        gap: 2mm !important;
+        padding-bottom: 2mm !important;
+    }
+
+    .report-page__title {
+        margin-top: 2mm !important;
+        font-size: 14pt !important;
+    }
+
+    .report-page__identifiers {
+        gap: 0 2mm !important;
+        font-size: 7pt !important;
+    }
+
+    .report-page__section {
+        margin-top: 2mm !important;
+    }
+
+    .report-page__section-title {
+        margin-bottom: 1mm !important;
+        padding-bottom: 1mm !important;
+        font-size: 9pt !important;
+    }
+
+    .report-page__facts {
+        gap: 1mm !important;
+    }
+
+    .report-page__facts dt {
+        font-size: 7pt !important;
+        line-height: 1 !important;
+    }
+
+    .report-page__facts dd {
+        font-size: 8pt !important;
+        line-height: 1.1 !important;
+    }
+
+    .report-page__facts--form > div {
+        padding: 1mm !important;
+    }
+
+    .report-page__facts--form dt {
+        margin-bottom: 0 !important;
+    }
+
+    .report-page__facts--form dd {
+        min-height: 0 !important;
+    }
+
+    .report-page__choices {
+        min-height: 0 !important;
+        gap: 0 2mm !important;
+        padding: 0 !important;
+        font-size: 7.5pt !important;
+        line-height: 1.1 !important;
+    }
+
+    .report-page__description {
+        padding: 2mm !important;
+        font-size: 8pt !important;
+    }
+
+    .report-page__box-grid {
+        gap: 1.5mm !important;
+    }
+
+    .report-page__box {
+        padding: 1.5mm !important;
+    }
+
+    .report-page__box-title {
+        margin-bottom: 1mm !important;
+        font-size: 8pt !important;
+    }
+
+    .report-page__box-grid--purchasing {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    .report-page__box-grid--purchasing .report-page__facts {
+        grid-template-columns: 1fr !important;
+    }
+
+    .report-page__box-grid--purchasing [data-report-group="close"],
+    .report-page__box-grid--purchasing .report-page__box:last-child {
+        grid-column: auto !important;
+    }
+
+    .report-page__box .report-page__facts--form > div {
+        padding: 0.75mm !important;
+    }
+
+    .report-page__box .report-page__description {
+        min-height: 8mm !important;
+        padding: 1mm !important;
+    }
+
     .report-preview__toolbar,
-    .report-preview button {
+    .report-preview button,
+    .report-preview .btn,
+    .app-header button,
+    .side-nav button,
+    .tab-bar button {
+        display: none !important;
+    }
+
+    .report-page,
+    .report-page * {
+        border-color: #000 !important;
+        background-color: #fff !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .report-page__logo {
+        filter: grayscale(1);
+    }
+
+    button,
+    .btn,
+    [role="button"],
+    input[type="button"],
+    input[type="submit"] {
         display: none !important;
     }
 

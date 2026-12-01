@@ -35,8 +35,7 @@
     min-width: 0;
 }
 
-/* On screen the A4 sheet shrinks to the column instead of running under the
-   rail. Printing and the full report page keep the real 210mm width. */
+/* On screen the Letter sheet shrinks to the column instead of running under the rail. */
 @media screen {
     .report-preview__pages > .report-preview__page {
         min-width: 0;
@@ -44,7 +43,7 @@
 
     .report-preview__page .report-page {
         width: 100%;
-        max-width: 210mm;
+        max-width: 8.5in;
         min-height: 0;
         padding: var(--space-5) var(--space-4);
     }

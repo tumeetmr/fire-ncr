@@ -26,6 +26,8 @@ export const QUALITY_FIELDS = [
     { name: "ncrQualityDate", label: "Date", type: "date", required: true }
 ];
 
+export const DISPOSITIONS = ["Use As Is", "Repair", "Rework", "Scrap"];
+
 // Engineering is two boxes: who is filling it in, then what is decided and what the customer must be told
 export const ENGINEERING_GROUPS = [
     { key: "engineer", legend: "Engineer information" },
@@ -37,7 +39,7 @@ export const ENGINEERING_FIELDS = [
     { name: "engDate", label: "Engineering Date", type: "date", group: "engineer", required: true },
     {
         name: "engDisposition", label: "Disposition", type: "choice", group: "disposition", required: true,
-        options: ["Use As Is", "Repair", "Rework", "Scrap"].map((value) => ({ value, label: value }))
+        options: DISPOSITIONS.map((value) => ({ value, label: value }))
     },
     { name: "engDispositionSteps", label: "Disposition Steps", type: "textarea", group: "disposition", rows: 8, placeholder: "Describe the steps required for the disposition." },
     { name: "engCustomerNotify", label: "Customer Notification", type: "choice", group: "disposition", options: YES_NO },
