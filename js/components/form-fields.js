@@ -6,13 +6,16 @@
    { name, label, type: "text" | "number" | "date" | "textarea" | "choice" | "select",
      required, readonly, placeholder, help, rows, options: [{ value, label }], value }
 
-   Every field is in exactly one state, shown by a text marker beside the label
-   (so the state never depends on colour): required, optional or readonly. */
+   Every field is in exactly one state, shown beside the label: required has a
+   star (*), optional and readonly have a text marker. The Help legend on the
+   form says what the star means, and a required input announces "required"
+   itself, so the state never depends on colour. */
 import { el } from "../utils/dom.js";
 import { icon } from "../utils/icons.js";
 import { buildSearchablePicker } from "./searchable-picker.js";
 
-const MARKER_TEXT = { required: "Required", optional: "Optional", readonly: "Read-only" };
+// Required shows only the star, so it has no text marker
+const MARKER_TEXT = { optional: "Optional", readonly: "Read-only" };
 
 export function fieldState(required, readonly = false) {
     if (readonly) return "readonly";
@@ -37,44 +40,29 @@ function buildStar() {
     return star;
 }
 
-function applyMarker(marker, state) {
-    marker.className = `field-marker field-marker--${state}`;
-    marker.textContent = MARKER_TEXT[state];
-    // A required input already announces "required", so that marker is for eyes only
-    if (state === "required") marker.setAttribute("aria-hidden", "true");
-    else marker.removeAttribute("aria-hidden");
+// The star for a required field, or the text marker for an optional or read-only one
+function buildStateMark(state) {
+    if (state === "required") return buildStar();
+    return el("span", `field-marker field-marker--${state}`, MARKER_TEXT[state]);
 }
 
-function buildMarker(state) {
-    const marker = el("span");
-    applyMarker(marker, state);
-    return marker;
-}
-
-// <label class="label"> with the star (eyes only) and the text marker
+// <label class="label"> with the field's state mark after the text
 export function buildLabel(text, forId, required, readonly = false) {
     const label = el("label", "label");
     label.htmlFor = forId;
-    label.append(text);
-    if (required && !readonly) label.append(buildStar());
-    label.append(buildMarker(fieldState(required, readonly)));
+    label.append(text, buildStateMark(fieldState(required, readonly)));
     return label;
 }
 
-// Keeps the wrapper class, the star and the text marker in step when a field changes state
+// Keeps the wrapper class and the state mark in step when a field changes state
 export function setLabelState(wrap, state) {
     wrap.classList.remove("is-required", "is-optional", "is-readonly");
     wrap.classList.add(`is-${state}`);
 
     const label = wrap.querySelector(".label");
     if (!label) return;
-    const star = label.querySelector(".label__star");
-    if (state === "required" && !star) label.insertBefore(buildStar(), label.querySelector(".field-marker"));
-    if (state !== "required" && star) star.remove();
-
-    const marker = label.querySelector(".field-marker");
-    if (marker) applyMarker(marker, state);
-    else label.append(buildMarker(state));
+    label.querySelector(".label__star, .field-marker")?.remove();
+    label.append(buildStateMark(state));
 }
 
 function describeWith(input, wrap, help) {
@@ -128,12 +116,8 @@ function buildChoiceField({ name, label, required = false, options, value = "", 
 
     const title = el("span", "label");
     title.id = `f-${name}-label`;
-    title.append(label);
-    if (required) {
-        title.append(buildStar());
-        wrap.setAttribute("aria-required", "true");
-    }
-    title.append(buildMarker(fieldState(required)));
+    title.append(label, buildStateMark(fieldState(required)));
+    if (required) wrap.setAttribute("aria-required", "true");
     wrap.setAttribute("aria-labelledby", title.id);
 
     const row = el("div", "choice-group__options");

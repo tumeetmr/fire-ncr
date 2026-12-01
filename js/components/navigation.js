@@ -59,7 +59,7 @@ const headerHtml = () => `
         <button type="button" class="icon-btn icon-btn--on-dark app-header__menu" aria-label="Menu" aria-expanded="false" aria-controls="side-nav">
             ${icon("menu")}
         </button>
-        <a class="app-header__brand" href="${PAGES.home}">
+        <a class="app-header__brand" href="${PAGES.dashboard}">
             <span class="app-header__brand-mark">
                 <img src="/assets/images/crossfire-wordmark.png" alt="Crossfire" width="600" height="143">
             </span>
