@@ -131,7 +131,7 @@ _As an Engineer, I want to know when an NCR is ready for me, but waiting for an 
     - And the NCR should be at the Operations stage
 - **Scenario: Engineer sees only NCRs waiting on Engineering**
     - Given there are NCRs at every stage
-    - When the Engineer chooses the "Awaiting Engineering" filter
+    - When the Engineer chooses the "Awaiting my section" filter
     - Then only Active NCRs at the Engineering stage should be listed
 - **Scenario: Engineer reviews fully complete NCRs**
     - When the Engineer chooses the "Complete" filter

@@ -1,16 +1,19 @@
 import { query } from "./index.js";
 
 // The shape the API returns (docs/api-contract.md -> GET /api/notifications)
-function toNotice({ ncrId, ncrNumber, userId, usrFirstName, usrLastName, ...row }) {
+function toNotice({ ncrId, ncrNumber, ncrStage, ncrStatus, userId, usrFirstName, usrLastName, ...row }) {
     return {
         ...row,
-        ncr: { Id: ncrId, ncrNumber },
+        ncr: { Id: ncrId, ncrNumber, ncrStage, ncrStatus },
         createdBy: { Id: userId, usrFirstName, usrLastName },
     };
 }
 
 const SELECT_NOTICE = `SELECT n.Id, n.notType, n.notMessage, n.notCreatedAt, n.notReadAt,
-                              r.Id AS ncrId, r.ncrNumber,
+                              r.Id AS ncrId, r.ncrNumber, r.ncrStatus,
+                              (SELECT hstToStage FROM ncr_history
+                               WHERE hstNCRId = r.Id AND hstToStage IS NOT NULL
+                               ORDER BY hstTimestamp DESC, Id DESC LIMIT 1) AS ncrStage,
                               u.Id AS userId, u.usrFirstName, u.usrLastName
                        FROM notification n
                        JOIN ncr r ON r.Id = n.notNCRId

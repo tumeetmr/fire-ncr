@@ -126,12 +126,42 @@
                                 <div class="stage-card__body">
                                     <!-- Says why there is nothing to show (not required, not started yet, closed first) -->
                                     <p class="stage-card__empty" id="engineering-empty" hidden></p>
-                                    <dl id="engineering-data" class="kv kv--stacked"></dl>
+                                    <div id="engineering-data"></div>
                                 </div>
                                 <div class="stage-card__footer action-bar"
                                      id="engineering-actions" hidden>
                                     <a class="btn btn--primary" id="engineering-edit-link" href="#">
                                         Start Engineering
+                                    </a>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="stage-card" id="purchasing-stage-card"
+                                 data-state="current"
+                                 aria-labelledby="purchasing-stage-title">
+                            <header class="stage-card__header">
+                                <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
+                                <h2 class="stage-card__title" id="purchasing-stage-title" tabindex="-1">
+                                    <button type="button" class="stage-card__toggle" aria-expanded="true" aria-controls="purchasing-card-body">
+                                        <span class="stage-card__toggle-name">Purchasing</span>
+                                        <span class="stage-card__toggle-text" data-toggle-text>Collapse</span>
+                                        <svg class="icon stage-card__toggle-icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                    </button>
+                                </h2>
+                                <span class="chip chip--grey" id="purchasing-status">Not Started</span>
+                            </header>
+                            <div id="purchasing-card-body">
+                                <div class="stage-card__body">
+                                    <!-- Says why there is nothing to show (not started yet, closed first) -->
+                                    <p class="stage-card__empty" id="purchasing-empty" hidden></p>
+                                    <div id="purchasing-data"></div>
+                                </div>
+                                <div class="stage-card__footer action-bar"
+                                     id="purchasing-actions" hidden>
+                                    <a class="btn btn--primary" id="purchasing-edit-link" href="#"
+                                       data-roles="Operations,Procurement,Administrator">
+                                        Open Purchasing section
                                     </a>
                                 </div>
                             </div>

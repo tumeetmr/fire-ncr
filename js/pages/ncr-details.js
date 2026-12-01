@@ -8,7 +8,9 @@ import { formatDate, formatDateTime, formatDuration, formatUserName, yesNo, prod
 import { el, errorText } from "../utils/dom.js";
 import { idFromUrl, ncrDetailsUrl, ncrEditUrl, ncrReportUrl } from "../utils/paths.js";
 import { stageState, isClosedEarly, renderStepper } from "../components/ncr-stages.js";
-import { daysOpen, STAGE_LABEL } from "../utils/workflow.js";
+import { daysOpen, isWip, STAGE_LABEL } from "../utils/workflow.js";
+import { ENGINEERING_FIELDS, PURCHASING_FIELDS, PURCHASING_GROUPS } from "../utils/ncr-fields.js";
+import { renderSectionFacts } from "../components/section-facts.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
 import { setStageCardState, markStageCardSkipped, SKIPPED_ENGINEERING_TEXT, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
 import { renderSummary, setSummaryFiles, renderActivity } from "../components/rail-cards.js";
@@ -42,6 +44,12 @@ const page = {
     engineeringEmpty: $("#engineering-empty"),
     engineeringActions: $("#engineering-actions"),
     engineeringLink: $("#engineering-edit-link"),
+    purchasingData: $("#purchasing-data"),
+    purchasingStatus: $("#purchasing-status"),
+    purchasingCard: $("#purchasing-stage-card"),
+    purchasingEmpty: $("#purchasing-empty"),
+    purchasingActions: $("#purchasing-actions"),
+    purchasingLink: $("#purchasing-edit-link"),
     filesCount: $("[data-files-count]"),
     summary: $("#rail-summary")
 };
@@ -65,8 +73,8 @@ const actions = {
     moreButton: $("#ncr-more [data-menu-trigger]")
 };
 
-// The stepper's Quality and Engineering steps jump to their cards
-const STAGE_CARD_IDS = { 0: "stage-card", 1: "engineering-stage-card" };
+// The stepper's steps jump to their cards
+const STAGE_CARD_IDS = { 0: "stage-card", 1: "engineering-stage-card", 2: "purchasing-stage-card" };
 
 // What the Engineering card says when it has no Engineering record to show
 const ENGINEERING_EMPTY_TEXT = {
@@ -116,21 +124,6 @@ function qualityRows(ncr) {
     ];
 }
 
-// Same order as the Engineering form's two boxes: engineer first, then disposition
-function engineeringRows(eng) {
-    return [
-        ["Engineer", eng.engineerUser && formatUserName(eng.engineerUser)],
-        ["Engineering date", eng.engDate && formatDate(eng.engDate)],
-        ["Disposition", eng.engDisposition],
-        ["Disposition steps", eng.engDispositionSteps],
-        ["Customer notification", yesNo(eng.engCustomerNotify)],
-        ["Drawing update", yesNo(eng.engDrawingUpdate)],
-        ["Original revision", eng.engOriginalRev],
-        ["Updated revision", eng.engUpdatedRev],
-        ["Revision date", eng.engRevisionDate && formatDate(eng.engRevisionDate)]
-    ];
-}
-
 function engineeringStatus(ncr) {
     const eng = ncr.engineering;
     if (!ncr.ncrEngineeringRequired) return "Not Required";
@@ -152,11 +145,44 @@ function showEngineering(ncr) {
         return;
     }
     if (ncr.engineering) {
-        for (const [label, value] of engineeringRows(ncr.engineering)) addRow(page.engineeringData, label, value);
+        page.engineeringData.replaceChildren(renderSectionFacts(ENGINEERING_FIELDS, ncr.engineering));
     } else {
         page.engineeringEmpty.textContent = ENGINEERING_EMPTY_TEXT[status] ?? "";
         page.engineeringEmpty.hidden = false;
         page.engineeringData.hidden = true;
+    }
+}
+
+const PURCHASING_STATUS_CHIPS = {
+    "Not Started": "chip--grey",
+    "Not Completed": "chip--grey",
+    "Draft": "chip--amber",
+    "Complete": "chip--green"
+};
+
+function purchasingStatus(ncr) {
+    if (ncr.ncrStatus === "Closed") return ncr.ncrPurchasingComplete ? "Complete" : "Not Completed";
+    if (ncr.ncrStage === "Operations" && !ncr.ncrIsDraft) return ncr.purchasing ? "Draft" : "Not Started";
+    return "Not Started";
+}
+
+// The Purchasing card: every field read-only, or one sentence saying why there are none.
+// A WIP NCR has no supplier, so it leaves out the Supplier return box.
+function showPurchasing(ncr) {
+    const status = purchasingStatus(ncr);
+    page.purchasingStatus.textContent = status;
+    page.purchasingStatus.className = `chip ${PURCHASING_STATUS_CHIPS[status]}`;
+
+    if (ncr.purchasing) {
+        const hidden = new Set(PURCHASING_GROUPS.filter((group) => group.supplierOnly && isWip(ncr)).map((group) => group.key));
+        const fields = PURCHASING_FIELDS.filter((field) => !hidden.has(field.group));
+        page.purchasingData.replaceChildren(renderSectionFacts(fields, ncr.purchasing));
+    } else {
+        page.purchasingEmpty.textContent = status === "Not Completed"
+            ? "This NCR was closed before Purchasing was done."
+            : "Purchasing has not started yet.";
+        page.purchasingEmpty.hidden = false;
+        page.purchasingData.hidden = true;
     }
 }
 
@@ -213,6 +239,12 @@ function showActions(ncr, user) {
         page.engineeringLink.textContent = ncr.engineering ? "Continue Engineering" : "Start Engineering";
         page.engineeringActions.hidden = false;
     }
+
+    // The whole footer is gated here so other groups never see an empty bar (the link's data-roles matches)
+    if (hasRole(user, ["Operations", "Procurement", "Administrator"]) && open && !ncr.ncrIsDraft && ncr.ncrStage === "Operations") {
+        page.purchasingLink.href = ncrEditUrl(ncr.Id);
+        page.purchasingActions.hidden = false;
+    }
 }
 
 // The form adds ?sent=<stage> after sending a section on; show it once, then drop it from the address
@@ -248,6 +280,7 @@ function render(ncr, user) {
     setStageCardState(page.qualityCard, stageState(ncr, 0) === "done" ? "done" : "current");
     for (const [label, value] of qualityRows(ncr)) addRow(page.qualityData, label, value);
     showEngineering(ncr);
+    showPurchasing(ncr);
 
     showHistory(ncr, events);
 
