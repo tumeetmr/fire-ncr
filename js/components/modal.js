@@ -12,8 +12,14 @@
    Pass the button that opened it as opener: Safari does not focus a button
    when it is clicked, so document.activeElement cannot be trusted. Focus
    starts on the first [autofocus] element, or the first focusable one.
-   The dialog fires "close" when it is closed, however that happened. */
+   The dialog fires "close" when it is closed, however that happened.
+
+   buildModal(title, titleId) makes the dialog in script: { dialog, panel, body }.
+   The caller fills the body, appends a .modal__foot to the panel if it needs
+   one, adds the dialog to the page and opens it. */
 import { trapFocus } from "./focus-trap.js";
+import { el, button } from "../utils/dom.js";
+import { icon } from "../utils/icons.js";
 
 let active = null;
 
@@ -63,6 +69,30 @@ export function openModal(dialog, { opener = document.activeElement } = {}) {
     });
 
     active = { dialog, release, controller };
+}
+
+// A <dialog class="modal"> with a title and a close button. It is removed from
+// the page when it closes, however it closes (close button, Esc, the dark layer).
+export function buildModal(titleText, titleId) {
+    const dialog = el("dialog", "modal");
+    dialog.setAttribute("aria-labelledby", titleId);
+
+    const title = el("h2", "modal__title", titleText);
+    title.id = titleId;
+    const close = button("", "icon-btn");
+    close.setAttribute("data-modal-close", "");
+    close.setAttribute("aria-label", "Close dialog");
+    close.append(icon("close"));
+
+    const header = el("header", "modal__head");
+    header.append(title, close);
+    const body = el("div", "modal__body");
+    const panel = el("div", "modal__panel");
+    panel.append(header, body);
+    dialog.append(panel);
+
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    return { dialog, panel, body };
 }
 
 // <button data-modal-open="dialog-id"> opens that dialog. Call once per page.

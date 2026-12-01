@@ -8,6 +8,7 @@
    </dl>
 
    kv--stacked puts the label above the value, for long values (full page lists).
+   kv__row--stacked does the same for one row (a long text in a short list).
    .divider is a plain line between blocks: <hr class="divider">. */
 .kv {
     margin: 0;
@@ -39,13 +40,20 @@
     text-align: right;
 }
 
-.kv--stacked .kv__row {
+.kv--stacked .kv__row,
+.kv__row--stacked {
     flex-direction: column;
     justify-content: flex-start;
 }
 
-.kv--stacked dd {
+.kv--stacked dd,
+.kv__row--stacked dd {
     text-align: left;
+}
+
+/* Keeps the line breaks typed in a text box */
+.kv__row--stacked dd {
+    white-space: pre-line;
 }
 
 .divider {

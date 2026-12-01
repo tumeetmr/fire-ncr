@@ -82,19 +82,12 @@
                         </div>
                         <div class="stage-card__footer action-bar action-bar--stacked" id="quality-footer">
                             <p id="last-saved" class="save-status action-bar__note" hidden></p>
-                            <label for="quality-submit-unlock" id="quality-submit-unlock-label" class="action-bar__confirmation">
-                                <input type="checkbox" id="quality-submit-unlock" autocomplete="off">
-                                I have checked this section and I am ready to send it on.
-                            </label>
-                            <p id="quality-submit-reason" class="helper-text action-bar__reason">
-                                <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>
-                                <span>Locked. Tick the box to send this to Engineering</span>
-                            </p>
                             <div class="action-bar__buttons">
                                 <button type="button" class="btn btn--danger" id="delete-draft-btn" hidden>Delete draft</button>
                                 <a class="btn btn--secondary" href="/pages/dashboard.html" id="cancel-link">Cancel</a>
                                 <button type="button" class="btn btn--secondary" id="save-draft-btn">Save draft</button>
-                                <button type="submit" class="btn btn--primary" id="submit-btn" aria-describedby="quality-submit-reason" disabled>Send to Engineering</button>
+                                <!-- Opens the Check before you send dialog (js/components/send-confirm.js) -->
+                                <button type="submit" class="btn btn--primary" id="submit-btn" disabled>Send to Engineering</button>
                             </div>
                         </div>
                     </section>
@@ -117,6 +110,7 @@
                         </header>
 
                         <div class="stage-card__body" id="engineering-body" data-section="engineering">
+                            <p class="helper-text" data-help-text>Fields marked * are required to send. Save a draft at any time.</p>
                             <!-- The two Engineering boxes are built by js/pages/ncr-form.js (ENGINEERING_GROUPS) -->
                         </div>
 
