@@ -4,7 +4,8 @@
 import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
 import { getCurrentUser } from "../services/auth-service.js";
 import { HOME_PATH, hasRole } from "../services/access.js";
-import { buildField, setFieldRequired, setFieldVisible, setLabelState, setReadOnly } from "../components/form-fields.js";
+import { buildField, fieldWrapper, setFieldRequired, setFieldVisible, setLabelState, setReadOnly } from "../components/form-fields.js";
+import { confirmSend } from "../components/send-confirm.js";
 import { setupSearchablePicker } from "../components/searchable-picker.js";
 import { showErrors, clearErrors, showFormError } from "../components/form-errors.js";
 import { stageState, renderStepper } from "../components/ncr-stages.js";
@@ -15,7 +16,7 @@ import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group
 import { setupAutosave, readDraft, clearDraft } from "../components/draft-autosave.js";
 import { confirmDeleteDraft } from "../components/draft-prompt.js";
 import { showToast, showToastNextPage, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
-import { formatUserName, formatDateTime, productLabel, ncrLabel } from "../utils/formatters.js";
+import { formatUserName, formatDate, formatDateTime, productLabel, ncrLabel } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { el, button, errorText } from "../utils/dom.js";
 import { ncrDetailsUrl, ncrEditUrl } from "../utils/paths.js";
@@ -30,6 +31,9 @@ const $ = (selector) => document.querySelector(selector);
 
 // The stepper's Quality and Engineering steps jump to their cards
 const STAGE_CARD_IDS = { 0: "section-quality", 1: "section-engineering" };
+
+// Each form section's name on screen (Purchasing's stage is called Operations)
+const SECTION_LABEL = { quality: STAGE_LABEL.Quality, engineering: STAGE_LABEL.Engineering, purchasing: STAGE_LABEL.Operations };
 
 // "YYYY-MM-DD" today in local time (toISOString would be tomorrow after 8 pm in Ontario)
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -65,6 +69,31 @@ function readSection(section) {
         }
     }
     return data;
+}
+
+// One field's answer in the words shown on screen ("Yes", the supplier's name, "Dec 1, 2026"), or "" when empty
+function shownValue(root, field) {
+    if (field.type === "choice") {
+        const ticked = root.querySelector(`[data-name="${field.name}"] input:checked`)?.value;
+        return field.options.find((option) => option.value === ticked)?.label ?? "";
+    }
+    if (field.type === "select") {
+        // Text typed in the search box but never picked is not an answer
+        const picker = root.querySelector(`[data-picker-name="${field.name}"]`);
+        const picked = picker.querySelector(`input[name="${field.name}"]`).value;
+        return picked ? picker.querySelector('[role="combobox"]').value : "";
+    }
+    const value = root.querySelector(`[name="${field.name}"]`).value.trim();
+    return field.type === "date" && value ? formatDate(value) : value;
+}
+
+// What the confirm dialog lists for one section: the filled-in fields on screen, in screen order
+function summarizeSection(section) {
+    const root = sectionRoot(section);
+    return SECTION_FIELDS[section]
+        .filter((field) => !fieldWrapper(form, field.name)?.closest("[hidden]"))
+        .map((field) => ({ label: field.label, value: shownValue(root, field), long: field.type === "textarea" }))
+        .filter((item) => item.value);
 }
 
 // Fills one section from a saved record or a local draft
@@ -168,7 +197,7 @@ function setupPickers(lookups) {
 const HELP_LEGEND_HTML = `
     <h3 class="sr-only" id="form-help-legend-title">Field legend</h3>
     <ul class="rail-legend">
-        <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required">Required <span aria-hidden="true">*</span></span> Must be filled in</span></li>
+        <li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required" aria-hidden="true">*</span> Required: must be filled in</span></li>
         <li><span class="rail-legend__swatch rail-legend__swatch--optional" aria-hidden="true"></span><span><span class="field-marker field-marker--optional">Optional</span> Can be left empty</span></li>
         <li><span class="rail-legend__swatch rail-legend__swatch--readonly" aria-hidden="true"></span><span><span class="field-marker field-marker--readonly">Read-only</span> Filled in by the system</span></li>
     </ul>`;
@@ -227,48 +256,27 @@ function applyStageState(card, state) {
     toggle.setAttribute("aria-controls", controls.join(" "));
 }
 
-// == Quality's submit button: locked until the "I have checked this section" box is ticked
+// == Quality's submit button
 
 // Where Quality is sent, as people call it: Engineering, or Purchasing when Engineering is not required
 const qualityDestination = () => STAGE_LABEL[stageAfterQuality(form.querySelector('[name="ncrEngineeringRequired"]:checked')?.value === "true")];
 
+// The button names where Quality goes, and follows the Engineering required answer
 function setupQualitySubmit() {
     const submit = $("#submit-btn");
-    const unlock = $("#quality-submit-unlock");
-    const reason = $("#quality-submit-reason");
-
-
-    function refresh() {
-        submit.textContent = `Send to ${qualityDestination()}`;
-        submit.disabled = !unlock.checked;
-        // A disabled button always says why, and the reason is linked to it
-        reason.hidden = !submit.disabled;
-        if (submit.disabled) submit.setAttribute("aria-describedby", reason.id);
-        else submit.removeAttribute("aria-describedby");
-        reason.querySelector("span").textContent = `Locked. Tick the box to send this to ${qualityDestination()}`;
-    }
-
-    unlock.addEventListener("change", refresh);
+    const refresh = () => { submit.textContent = `Send to ${qualityDestination()}`; };
     form.querySelector('[data-name="ncrEngineeringRequired"]').addEventListener("change", refresh);
-    // Back from the details page, the browser can restore this page as it was left
-    window.addEventListener("pageshow", (event) => {
-        if (event.persisted) relock();
-    });
-
-    function relock() {
-        unlock.checked = false;
-        refresh();
-    }
-
     refresh();
-    return { relock, refresh };
+    return { refresh };
 }
 
 // == Saving
 
-// Checks a section in the browser, then sends it; the server checks it again.
-// send(data) resolves to { ok, data } or { ok: false, errors }; onDone(res) runs on success.
-async function sendSection(section, sendButton, send, onDone) {
+/* Checks a section in the browser, asks the user to confirm what they are sending
+   (js/components/send-confirm.js), then sends it; the server checks it again.
+   send(data) resolves to { ok, data } or { ok: false, errors }; onDone(res) runs on success.
+   Resolves true once sent, false when it was stopped by an error or Cancel. */
+async function sendSection({ section, sendButton, destination, send, onDone }) {
     const data = readSection(section);
     const errors = validateSection(section, data);
     if (Object.keys(errors).length) {
@@ -276,6 +284,15 @@ async function sendSection(section, sendButton, send, onDone) {
         showToast("Check the messages on the form", "error");
         return false;
     }
+    clearErrors(form);
+
+    const confirmed = await confirmSend({
+        section: SECTION_LABEL[section],
+        destination,
+        items: summarizeSection(section),
+        opener: sendButton
+    });
+    if (!confirmed) return false;
 
     sendButton.disabled = true;
     const res = await send(data);
@@ -381,10 +398,18 @@ function setupEngineering(ncr, pickers) {
         autosave.saveNow();
     });
 
-    submit.addEventListener("click", () => sendSection("engineering", submit, (data) => submitSection(id, "engineering", data), (res) => {
-        autosave.clear();
-        window.location.href = ncrDetailsUrl(id, { sent: res.data.ncrStage ?? "Operations" });
-    }));
+    submit.addEventListener("click", () => {
+        sendSection({
+            section: "engineering",
+            sendButton: submit,
+            destination: STAGE_LABEL.Operations,
+            send: (data) => submitSection(id, "engineering", data),
+            onDone: (res) => {
+                autosave.clear();
+                window.location.href = ncrDetailsUrl(id, { sent: res.data.ncrStage ?? "Operations" });
+            }
+        });
+    });
 
     // A local Engineering draft is offered only while Engineering is the current stage
     const draft = readDraft(storageId);
@@ -449,16 +474,22 @@ function showNcr(ncr) {
 
     renderHeaderChips(ncr);
     renderHeaderMeta(ncr);
-    renderStepper($("#stage-tracker"), ncr, STAGE_CARD_IDS);
+    const qualityState = stageState(ncr, 0);
+    const engineeringState = stageState(ncr, 1);
+
+    // While Quality is still being filled in, Engineering has nothing to show yet,
+    // so its card, its stepper link and Collapse all are left out
+    const engineeringUpcoming = engineeringState === "upcoming";
+    $("#section-engineering").hidden = engineeringUpcoming;
+    $("[data-collapse-all]").hidden = engineeringUpcoming;
+
+    renderStepper($("#stage-tracker"), ncr, engineeringUpcoming ? { 0: STAGE_CARD_IDS[0] } : STAGE_CARD_IDS);
     renderSummary($("#rail-summary"), ncr);
     renderActivity($("#rail-activity-card"), ncr);
 
-    const qualityState = stageState(ncr, 0);
-    const engineeringState = stageState(ncr, 1);
     applyStageState($("#section-quality"), qualityState);
     applyStageState($("#section-engineering"), engineeringState);
     if (engineeringState === "skipped") markStageCardSkipped($("#section-engineering"), SKIPPED_ENGINEERING_TEXT);
-
 
     // A finished Quality starts minimized to a one-line summary, so Engineering is on screen
     if (qualityState === "done") {
@@ -519,15 +550,27 @@ async function init() {
 
     // Send Quality on to the next stage. sendSection checks every Quality field first,
     // and the server checks them all again.
-    form.addEventListener("submit", async (event) => {
+    form.addEventListener("submit", (event) => {
         event.preventDefault();
         autosave.cancel(); // a waiting autosave must not race the send
-        const sent = await sendSection("quality", submit, (data) => submitSection(id, "quality", data), (res) => {
-            autosave.clear();
-            // A toast here would vanish with the page, so the details page shows it
-            window.location.href = ncrDetailsUrl(id, { sent: res.data.ncrStage ?? "" });
+        sendSection({
+            section: "quality",
+            sendButton: submit,
+            destination: qualityDestination(),
+            send: (data) => submitSection(id, "quality", data),
+            onDone: (res) => {
+                autosave.clear();
+                // A toast here would vanish with the page, so the details page shows it
+                window.location.href = ncrDetailsUrl(id, { sent: res.data.ncrStage ?? "" });
+            }
         });
-        if (!sent) qualitySubmit.relock();
+    });
+    submit.disabled = false;
+
+    // Back from the details page, the browser can restore this page as it was left,
+    // with the Send button still switched off from the last send
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) form.querySelectorAll(".stage-card__footer .btn--primary").forEach((sendButton) => { sendButton.disabled = false; });
     });
 }
 

@@ -12,7 +12,7 @@
    --sla (turnaround), --disposition, --signatures, --cad, --return.
    A placeholder holds <p class="rail-card__empty">…</p> in its body.
 
-   Field legend:     <ul class="rail-legend"><li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required">Required</span> Must be filled in</span></li>…</ul>
+   Field legend:     <ul class="rail-legend"><li><span class="rail-legend__swatch rail-legend__swatch--required" aria-hidden="true"></span><span><span class="field-marker field-marker--required" aria-hidden="true">*</span> Required: must be filled in</span></li>…</ul>
                      The words are the legend; the swatch is only a sample of the field fill.
    At a glance:      <dl class="kv" id="rail-summary"> built by renderSummary() in js/components/rail-cards.js
    Before you send:  built by initSendChecklist(): <p class="rail-checklist__lead"> and <ul class="rail-checklist">

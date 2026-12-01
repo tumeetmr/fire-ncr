@@ -3,7 +3,7 @@
    to continue or delete. With no drafts, New NCR goes straight on: the edit page
    with ?new makes an empty draft and opens it (js/pages/ncr-form.js).
    The one old localStorage draft is moved to the server before the list loads. */
-import { openModal, closeModal } from "./modal.js";
+import { buildModal, openModal, closeModal } from "./modal.js";
 import { readDraft, clearDraft, DRAFTS_CHANGED } from "./draft-autosave.js";
 import { buildDraftRow } from "./draft-row.js";
 import { icon } from "../utils/icons.js";
@@ -59,30 +59,6 @@ async function getMyDrafts() {
     const drafts = Array.isArray(response.data) ? response.data : [];
     announceDraftCount(drafts.length);
     return { ok: true, drafts };
-}
-
-// A <dialog class="modal"> with a title and a close button; the caller fills the body
-function buildModal(titleText, titleId) {
-    const dialog = el("dialog", "modal");
-    dialog.setAttribute("aria-labelledby", titleId);
-
-    const title = el("h2", "modal__title", titleText);
-    title.id = titleId;
-    const close = button("", "icon-btn");
-    close.setAttribute("data-modal-close", "");
-    close.setAttribute("aria-label", "Close dialog");
-    close.append(icon("close"));
-
-    const header = el("header", "modal__head");
-    header.append(title, close);
-    const body = el("div", "modal__body");
-    const panel = el("div", "modal__panel");
-    panel.append(header, body);
-    dialog.append(panel);
-
-    // Removed when it closes, however it closes (close button, Esc, the dark layer)
-    dialog.addEventListener("close", () => dialog.remove(), { once: true });
-    return { dialog, body };
 }
 
 function startNewButton(onStartNew) {
