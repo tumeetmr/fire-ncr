@@ -5,6 +5,7 @@ import { initSearch } from "../components/search.js";
 import { initTabs } from "../components/tabs.js";
 import { createPagination } from "../components/pagination.js";
 import { initModals, closeModal } from "../components/modal.js";
+import { confirmSend } from "../components/send-confirm.js";
 import { initMenu } from "../components/menu.js";
 import { buildField } from "../components/form-fields.js";
 import { setupSearchablePicker } from "../components/searchable-picker.js";
@@ -362,6 +363,23 @@ initModals();
 document.querySelector("[data-kit-modal-confirm]").addEventListener("click", () => {
     closeModal();
     showResult("kit-modal-result", "NCR closed (demo only, nothing was saved)");
+});
+
+const sendConfirmDemo = document.querySelector("[data-kit-send-confirm]");
+sendConfirmDemo.addEventListener("click", async () => {
+    const sent = await confirmSend({
+        section: "Quality",
+        destination: "Engineering",
+        items: [
+            { label: "Identify Process Applicable", value: "Supplier or Rec-Insp" },
+            { label: "Supplier Name", value: "Elexar Inc." },
+            { label: "Quantity Received", value: "40" },
+            { label: "Quantity Defective", value: "4" },
+            { label: "Description of Defect", value: "Holes drilled 3 mm off centre on four plates.", long: true }
+        ],
+        opener: sendConfirmDemo
+    });
+    showResult("kit-modal-result", sent ? "Sent to Engineering (demo only, nothing was saved)" : "Cancelled, nothing was sent");
 });
 
 // == C-056: draft autosave and the continue-or-new dialog

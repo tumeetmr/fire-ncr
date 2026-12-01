@@ -279,6 +279,12 @@ GET http://localhost:3000/api/notifications?group=Engineering
 ### Only the unread notices — 200
 GET http://localhost:3000/api/notifications?group=Operations&unread=true
 
+### P3-3: the bell as the Operations user (Marcus Cole, user 3). Needs ALLOW_DEMO_USER=true — 200, newest first.
+### Each notice's ncr has ncrStage and ncrStatus, so the bell knows which page to open.
+### "NCR … is ready for Purchasing (Engineering: Rework)" appears after Engineering is submitted.
+GET http://localhost:3000/api/notifications?group=Operations&unread=true
+X-Demo-User-Id: 3
+
 ### Failure case: a missing group gives a 400
 GET http://localhost:3000/api/notifications
 

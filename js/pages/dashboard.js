@@ -44,17 +44,19 @@ const QUEUES = {
         matches: isSubmitted,
         exportFilters: () => ({ status: "Active" })
     },
-    engineering: {
-        matches: (ncr) => isSubmitted(ncr) && ncr.ncrStage === "Engineering",
-        exportFilters: () => ({ status: "Active", stage: "Engineering" })
+    // Waiting for a section the user works on (stagesForUser says which, so it fits every role)
+    section: {
+        matches: (ncr) => isSubmitted(ncr) && myStages.includes(ncr.ncrStage),
+        exportFilters: () => ({ status: "Active", stage: myStages.join(",") })
     },
+    // Closed with every section done (not closed early, or cancelled)
     complete: {
-        matches: (ncr) => !isDraftRow(ncr) && ncr.ncrStatus === "Closed",
+        matches: (ncr) => !isDraftRow(ncr) && ncr.ncrStatus === "Closed" && Boolean(ncr.ncrPurchasingComplete),
         exportFilters: () => ({ status: "Closed" })
     }
 };
-// Old links used ?view=closed
-const QUEUE_ALIASES = { closed: "complete" };
+// Old links used ?view=closed and ?view=engineering
+const QUEUE_ALIASES = { closed: "complete", engineering: "section" };
 
 // Every NCR the log loaded (drafts included), so a delete can redraw without asking the server again
 let allRows = [];

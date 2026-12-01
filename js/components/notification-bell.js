@@ -1,7 +1,8 @@
 import { get, request } from "../services/api-client.js";
 import { trapFocus } from "./focus-trap.js";
 import { el } from "../utils/dom.js";
-import { ncrDetailsUrl } from "../utils/paths.js";
+import { ncrDetailsUrl, ncrEditUrl } from "../utils/paths.js";
+import { stagesForUser } from "../utils/workflow.js";
 
 export function setNotificationCount(button, count) {
     button.querySelector(".icon-btn__badge")?.remove();
@@ -48,7 +49,14 @@ function setPanelMessage(panel, message, state = "info") {
     content.replaceChildren(notice);
 }
 
-function renderNotices(panel, notices, onChoose, groups) {
+// An NCR waiting for the user's section opens where they fill it in; any other NCR opens on its details page
+function noticeUrl(notice, user) {
+    const { Id, ncrStage, ncrStatus } = notice.ncr;
+    const waitingForUser = ncrStatus === "Active" && stagesForUser(user).includes(ncrStage);
+    return waitingForUser ? ncrEditUrl(Id) : ncrDetailsUrl(Id);
+}
+
+function renderNotices(panel, notices, onChoose, groups, user) {
     const content = panel.querySelector("[data-notification-content]");
     if (!notices.length) {
         setPanelMessage(panel, `Nothing waiting for ${groups.join(" or ")}.`, "empty");
@@ -61,7 +69,7 @@ function renderNotices(panel, notices, onChoose, groups) {
     for (const notice of notices) {
         const item = el("li", "notification-panel__item");
         const link = el("a", "notification-panel__link");
-        link.href = ncrDetailsUrl(notice.ncr.Id);
+        link.href = noticeUrl(notice, user);
         link.dataset.notificationId = String(notice.Id);
 
         const message = el("span", "notification-panel__text", notice.notMessage);
@@ -128,7 +136,7 @@ export function initNotificationBell(shell, user) {
             if (!panel.hidden) {
                 const activeNoticeId = document.activeElement?.dataset?.notificationId;
                 const closeWasFocused = document.activeElement?.hasAttribute("data-notification-close");
-                renderNotices(panel, notices, chooseNotice, groups);
+                renderNotices(panel, notices, chooseNotice, groups, user);
                 if (activeNoticeId) {
                     panel.querySelector(`[data-notification-id="${CSS.escape(activeNoticeId)}"]`)?.focus();
                 } else if (closeWasFocused) {
@@ -158,7 +166,7 @@ export function initNotificationBell(shell, user) {
         }
         panel.hidden = false;
         button.setAttribute("aria-expanded", "true");
-        renderNotices(panel, notices, chooseNotice, groups);
+        renderNotices(panel, notices, chooseNotice, groups, user);
         releaseFocus = trapFocus(panel, {
             onEscape: close,
             initialFocus: panel.querySelector("[data-notification-close]"),
