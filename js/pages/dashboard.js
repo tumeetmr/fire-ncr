@@ -44,19 +44,14 @@ const QUEUES = {
         matches: isSubmitted,
         exportFilters: () => ({ status: "Active" })
     },
-    // Waiting for a section the user works on (stagesForUser says which, so it fits every role)
-    section: {
-        matches: (ncr) => isSubmitted(ncr) && myStages.includes(ncr.ncrStage),
-        exportFilters: () => ({ status: "Active", stage: myStages.join(",") })
-    },
-    // Closed with every section done (not closed early, or cancelled)
-    complete: {
-        matches: (ncr) => !isDraftRow(ncr) && ncr.ncrStatus === "Closed" && Boolean(ncr.ncrPurchasingComplete),
+    // Every closed NCR: completed, closed early or cancelled (the Status filter tells Closed from Cancelled)
+    closed: {
+        matches: (ncr) => !isDraftRow(ncr) && ncr.ncrStatus === "Closed",
         exportFilters: () => ({ status: "Closed" })
     }
 };
-// Old links used ?view=closed and ?view=engineering
-const QUEUE_ALIASES = { closed: "complete", engineering: "section" };
+// Old links: "Complete" became Closed; "Awaiting Engineering" / "Awaiting my section" were the same rows as My queue
+const QUEUE_ALIASES = { complete: "closed", engineering: "mine", section: "mine" };
 
 // Every NCR the log loaded (drafts included), so a delete can redraw without asking the server again
 let allRows = [];
@@ -79,6 +74,8 @@ async function deleteDraftFromLog(ncr, opener) {
     allRows = allRows.filter((row) => row.Id !== ncr.Id);
     updateCounts();
     table.setRows(allRows);
+    // The last draft with that status may be gone, so the Status list may lose it
+    table.setFilters({ status: fillStatusOptions(table.getFilters().queue) });
     // The New NCR cue counts only unsubmitted NCRs, not Engineering drafts
     document.dispatchEvent(new CustomEvent(DRAFTS_CHANGED, { detail: { count: allRows.filter((row) => row.ncrIsDraft).length } }));
     showToast(`Draft ${ncrLabel(ncr)} deleted`, "success");
@@ -144,10 +141,21 @@ function updateCounts() {
     }
 }
 
+// The Status list offers only the statuses the chosen queue holds, so a pick can always match.
+// Returns the status to keep: the one chosen, or "" when this queue has no NCR with it.
+function fillStatusOptions(queue) {
+    const inQueue = new Set(allRows.filter(QUEUES[queue].matches).map((ncr) => ncr.displayStatus));
+    const statuses = DISPLAY_STATUSES.filter((status) => inQueue.has(status));
+    const keep = statuses.includes(statusSelect.value) ? statusSelect.value : "";
+    statusSelect.replaceChildren(new Option("All statuses", ""), ...statuses.map((status) => new Option(status, status)));
+    statusSelect.value = keep;
+    return keep;
+}
+
 // Keep the chosen queue in the address, so a refresh or a shared link opens the same view
 function selectQueue(queue) {
     setPressed(queueFilter, queue);
-    table.setFilters({ queue });
+    table.setFilters({ queue, status: fillStatusOptions(queue) });
     const params = new URLSearchParams(window.location.search);
     params.set("view", queue);
     history.replaceState(null, "", `${window.location.pathname}?${params}`);
@@ -201,7 +209,6 @@ async function loadLookups() {
     const res = await getLookups();
     if (!res.ok) return;
     supplierSelect.append(...res.data.suppliers.map((s) => new Option(s.supName, s.Id)));
-    statusSelect.append(...DISPLAY_STATUSES.map((status) => new Option(status, status)));
 }
 
 async function loadLog() {
@@ -217,6 +224,7 @@ async function loadLog() {
     updateCounts();
     // An empty My queue opens on All active instead
     if (table.getFilters().queue === "mine" && !allRows.some(QUEUES.mine.matches)) selectQueue("active");
+    else fillStatusOptions(table.getFilters().queue);
     table.setRows(allRows);
 }
 
