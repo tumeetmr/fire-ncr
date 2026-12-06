@@ -14,6 +14,7 @@ import { createTableControls } from "../components/table-controls.js";
 import { buildNcrRow } from "../components/ncr-log-row.js";
 import { STAGES, STAGE_DISPLAY_STATUS, DISPLAY_STATUSES } from "../utils/workflow.js";
 import { initReportPreviews } from "../components/report-preview.js";
+import { fillReport } from "../components/report-fields.js";
 import { initAttachmentsPanel } from "../components/attachments-panel.js";
 import { createDemoAttachmentService } from "../services/fake-upload-service.js";
 import { buildCatalog, buildCatalogRow, matchesCatalog, exportCatalogCsv } from "../components/catalog-row.js";
@@ -37,6 +38,71 @@ initSegmented();
 initSearch();
 initTabs();
 initReportPreviews();
+
+// C-048: a completed Supplier NCR that failed re-inspection, so every report box is filled
+const reportSample = document.querySelector("#c-048-report-page-paper .report-preview__pages");
+if (reportSample) {
+    fillReport(reportSample, {
+        Id: 3,
+        ncrNumber: "2026-003",
+        ncrStatus: "Closed",
+        ncrProcessType: "Supplier or Rec-Insp",
+        ncrSupplierId: 1,
+        ncrPOProductionNo: "PO-44821",
+        ncrSalesOrderNo: "SO-10233",
+        ncrQualityDate: "2026-12-01",
+        ncrDefectDescription: "Four shafts measured above the permitted runout tolerance at the coupling end.",
+        ncrQuantityReceived: 40,
+        ncrQuantityDefective: 4,
+        ncrItemMarked: 1,
+        ncrEngineeringRequired: 1,
+        qualityUser: { usrFirstName: "Morgan", usrLastName: "Lee" },
+        supplier: { supName: "Acme Fasteners Inc." },
+        product: { prodSAPNumber: "4001872", prodDescription: "Drive shaft" },
+        isoDocument: {
+            isoDocumentNo: "OPS-00011",
+            isoTitle: "Non-Conformance Report",
+            isoRevisionNo: "013",
+            isoDocumentDate: "2013-08-12",
+            isoRevisionDate: "2020-07-14",
+            isoApprovedBy: "L. Pentland, Operations Manager"
+        },
+        engineering: {
+            engineerUser: { usrFirstName: "Alex", usrLastName: "Chen" },
+            engDate: "2026-12-02",
+            engDisposition: "Rework",
+            engDispositionSteps: "Rework the coupling end and verify runout against the drawing.",
+            engCustomerNotify: 1,
+            engDrawingUpdate: 0,
+            engOriginalRev: "B",
+            engUpdatedRev: "B",
+            engRevisionDate: "2026-12-02"
+        },
+        purchasing: {
+            purDecision: "Rework In-House",
+            purCARRaised: 1,
+            purCARNumber: "CAR-0142",
+            purFollowUpRequired: 1,
+            purFollowUpType: "Supplier corrective action",
+            purFollowUpDate: "2026-12-18",
+            purReturnRequested: 1,
+            purRMANumber: "RMA-5521",
+            purCarrierName: "Purolator",
+            purCarrierAccountNo: "448120",
+            purDisposeOnSite: 0,
+            purReplacementDate: "2026-12-15",
+            purSapReturnDone: 1,
+            purCreditExpected: 0,
+            purBillSupplier: 1,
+            managerUser: { usrFirstName: "Taylor", usrLastName: "Brooks" },
+            purDate: "2026-12-03",
+            purReinspectAcceptable: 0,
+            inspectorUser: { usrFirstName: "Morgan", usrLastName: "Lee" },
+            purInspectDate: "2026-12-04"
+        },
+        replacement: { ncrNumber: "2026-031" }
+    });
+}
 initAttachmentsPanel(document.querySelector("[data-attachments-panel]"), { service: createDemoAttachmentService() });
 document.querySelectorAll("[data-menu]").forEach(initMenu);
 

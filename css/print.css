@@ -1,6 +1,6 @@
 @page {
-    size: auto;
-    margin: 12mm;
+    size: letter;
+    margin: 0;
 }
 
 @media print {
@@ -41,17 +41,57 @@
         display: none !important;
     }
 
+    /* Smaller spacing so each section fits its Letter page (the names are in css/organisms/report-page.css) */
     .report-page {
-        width: 100% !important;
-        min-height: 0 !important;
+        --report-page-padding: 10mm;
+        --report-header-gap: 2mm;
+        --report-title-gap: 2mm;
+        --report-identifiers-gap: 0 2mm;
+        --report-section-gap: 2mm;
+        --report-section-title-gap: 1mm;
+        --report-section-title-padding: 1mm;
+        --report-facts-gap: 1mm;
+        --report-field-gap: 1mm;
+        --report-field-padding: 1mm;
+        --report-label-gap: 0;
+        --report-value-height: 0;
+        --report-choice-gap: 0 2mm;
+        --report-choice-padding: 0;
+        --report-choice-height: 0;
+        --report-description-padding: 2mm;
+        --report-box-gap: 1.5mm;
+        --report-box-padding: 1.5mm;
+        --report-box-title-gap: 1mm;
+        --report-box-field-gap: 1mm;
+        --report-box-field-padding: 0.75mm;
+        --report-box-label-gap: 0;
+        --report-box-description-padding: 1mm;
+        --report-box-description-height: 8mm;
+
+        box-sizing: border-box !important;
+        width: var(--report-page-width) !important;
+        height: var(--report-page-height) !important;
+        min-height: var(--report-page-height) !important;
         margin: 0 !important;
         box-shadow: none !important;
-        break-inside: auto;
+        background: #fff !important;
+        color: #000 !important;
+        font-size: 8pt !important;
+        line-height: 1.1 !important;
+        break-inside: avoid;
     }
 
-    .report-preview__page:not(:last-child) {
+    .report-preview__page {
+        width: var(--report-page-width) !important;
+        height: var(--report-page-height) !important;
+        margin: 0 !important;
         break-after: page;
         page-break-after: always;
+    }
+
+    .report-preview__page:last-child {
+        break-after: auto;
+        page-break-after: auto;
     }
 
     .report-page__section,
@@ -61,8 +101,71 @@
         page-break-inside: avoid;
     }
 
+    /* Print type sizes, in points */
+    .report-page__title {
+        font-size: 14pt !important;
+    }
+
+    .report-page__identifiers,
+    .report-page__facts dt {
+        font-size: 7pt !important;
+    }
+
+    .report-page__section-title {
+        font-size: 9pt !important;
+    }
+
+    .report-page__facts dt {
+        line-height: 1 !important;
+    }
+
+    .report-page__facts dd,
+    .report-page__description,
+    .report-page__box-title {
+        font-size: 8pt !important;
+    }
+
+    .report-page__facts dd {
+        line-height: 1.1 !important;
+    }
+
+    .report-page__choices {
+        font-size: 7.5pt !important;
+        line-height: 1.1 !important;
+    }
+
+    /* Purchasing's three boxes sit side by side, one field per row */
+    .report-page__box-grid--purchasing {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    .report-page__box-grid--purchasing .report-page__facts {
+        grid-template-columns: 1fr !important;
+    }
+
+    .report-page__box-grid--purchasing [data-report-group="close"] {
+        grid-column: auto !important;
+    }
+
+    .report-page,
+    .report-page * {
+        border-color: #000 !important;
+        background-color: #fff !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .report-page__logo {
+        filter: grayscale(1);
+    }
+
     .report-preview__toolbar,
-    .report-preview button {
+    button,
+    .btn,
+    [role="button"],
+    input[type="button"],
+    input[type="submit"] {
         display: none !important;
     }
 

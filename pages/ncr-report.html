@@ -19,7 +19,7 @@
             <div class="report-preview__toolbar">
                 <div>
                     <h1 id="report-title">NCR report</h1>
-                    <p class="helper-text">Quality and Engineering sections · OPS-00011</p>
+                    <p class="helper-text">Quality, Engineering and Purchasing sections · OPS-00011</p>
                 </div>
                 <div class="report-preview__actions">
                     <a class="btn btn--secondary" data-report-back href="/pages/ncr-details.html">Back to NCR</a>
@@ -51,34 +51,24 @@
                         <section class="report-page__section">
                             <h3 class="report-page__section-title">1 / Quality Representative</h3>
                             <dl class="report-page__facts report-page__facts--form">
-                                <div><dt>NCR No.</dt><dd class="mono" data-report-field="ncrNumber"></dd></div>
-                                <div><dt>Identify Process Applicable</dt><dd class="report-page__choices" data-report-choice="ncrProcessType">
-                                    <span data-value="Supplier or Rec-Insp">☐ Supplier or Rec-Insp</span>
-                                    <span data-value="WIP (Production Order)">☐ WIP (Production Order)</span>
-                                </dd></div>
+                                <div><dt>Identify Process Applicable</dt><dd class="report-page__choices" data-report-choice="ncrProcessType"></dd></div>
                                 <div><dt>Supplier Name</dt><dd data-report-field="supplier"></dd></div>
+                                <div><dt>NCR No.</dt><dd class="mono" data-report-field="ncrNumber"></dd></div>
+                                <div><dt>Description of Item (including SAP No.)</dt><dd data-report-field="item"></dd></div>
                                 <div><dt>PO or Prod. No.</dt><dd class="mono" data-report-field="ncrPOProductionNo"></dd></div>
                                 <div><dt>Sales Order No.</dt><dd class="mono" data-report-field="ncrSalesOrderNo"></dd></div>
-                                <div><dt>Description of Item (including SAP No.)</dt><dd data-report-field="item"></dd></div>
                                 <div><dt>Quantity Received</dt><dd data-report-field="ncrQuantityReceived"></dd></div>
                                 <div><dt>Quantity Defective</dt><dd data-report-field="ncrQuantityDefective"></dd></div>
-                                <div class="report-page__fact--full"><dt>Description of Defect</dt><dd class="report-page__description" data-report-field="ncrDefectDescription"></dd></div>
-                                <div><dt>Item marked Nonconforming</dt><dd class="report-page__choices" data-report-choice="ncrItemMarked">
-                                    <span data-value="Yes">☐ Yes</span>
-                                    <span data-value="No">☐ No</span>
-                                </dd></div>
-                                <div><dt>Engineering required</dt><dd class="report-page__choices" data-report-choice="ncrEngineeringRequired">
-                                    <span data-value="Yes">☐ Yes</span>
-                                    <span data-value="No">☐ No</span>
-                                </dd></div>
+                                <div class="report-page__fact--full"><dt>Description of Defect (in as much detail as possible)</dt><dd class="report-page__description" data-report-field="ncrDefectDescription"></dd></div>
+                                <div><dt>Item marked Nonconforming</dt><dd class="report-page__choices" data-report-choice="ncrItemMarked"></dd></div>
+                                <div><dt>Engineering required</dt><dd class="report-page__choices" data-report-choice="ncrEngineeringRequired"></dd></div>
                                 <div><dt>Quality Representative's Name</dt><dd data-report-field="qualityUser"></dd></div>
                                 <div><dt>Date</dt><dd data-report-field="ncrQualityDate"></dd></div>
                             </dl>
                         </section>
 
                         <footer class="report-page__footer">
-                            <span>Fire-NCR · Confidential</span>
-                            <span>NCR <span data-report-field="ncrNumber"></span> · Section 1</span>
+                            <span>NCR <span data-report-field="ncrNumber"></span> · Page 1 of 2 · Printed <time data-report-printed-date></time></span>
                         </footer>
                     </div>
                 </article>
@@ -95,35 +85,26 @@
                             <p class="report-page__not-required" data-engineering-not-required hidden>Engineering not required</p>
                             <p class="report-page__not-required" data-engineering-pending hidden>Engineering section not completed</p>
                             <div data-engineering-content>
-                                <dl class="report-page__facts report-page__facts--form">
-                                    <!-- Same order as the Engineering form's two boxes (#475) -->
-                                    <div><dt>Engineer's name</dt><dd data-report-field="engineerUser"></dd></div>
-                                    <div><dt>Date</dt><dd data-report-field="engDate"></dd></div>
-                                    <div class="report-page__fact--full"><dt>Review by CF Engineering — Disposition</dt><dd class="report-page__choices" data-report-choice="engDisposition">
-                                        <span data-value="Use As Is">☐ Use As Is</span>
-                                        <span data-value="Repair">☐ Repair</span>
-                                        <span data-value="Rework">☐ Rework</span>
-                                        <span data-value="Scrap">☐ Scrap</span>
-                                    </dd></div>
-                                    <div class="report-page__fact--full"><dt>Disposition steps</dt><dd class="report-page__description" data-report-field="engDispositionSteps"></dd></div>
-                                    <div><dt>Customer notification required</dt><dd class="report-page__choices" data-report-choice="engCustomerNotify">
-                                        <span data-value="Yes">☐ Yes</span>
-                                        <span data-value="No">☐ No</span>
-                                    </dd></div>
-                                    <div><dt>Drawing update required</dt><dd class="report-page__choices" data-report-choice="engDrawingUpdate">
-                                        <span data-value="Yes">☐ Yes</span>
-                                        <span data-value="No">☐ No</span>
-                                    </dd></div>
-                                    <div><dt>Original revision number</dt><dd data-report-field="engOriginalRev"></dd></div>
-                                    <div><dt>Updated revision number</dt><dd data-report-field="engUpdatedRev"></dd></div>
-                                    <div><dt>Revision date</dt><dd data-report-field="engRevisionDate"></dd></div>
-                                </dl>
+                                <div class="report-page__box-grid report-page__box-grid--engineering">
+                                    <section data-engineering-box data-report-group="engineer"></section>
+                                    <section data-engineering-box data-report-group="disposition"></section>
+                                </div>
                             </div>
                         </section>
 
+                        <section class="report-page__section">
+                            <h3 class="report-page__section-title">3 / Purchasing</h3>
+                            <p class="report-page__not-required" data-purchasing-pending hidden>Purchasing section not completed</p>
+                            <div class="report-page__box-grid report-page__box-grid--purchasing" data-purchasing-content>
+                                <section data-purchasing-box data-report-group="decision"></section>
+                                <section data-purchasing-box data-report-group="return"></section>
+                                <section data-purchasing-box data-report-group="close"></section>
+                            </div>
+                            <p class="report-page__replaced-by" data-report-replaced-by hidden></p>
+                        </section>
+
                         <footer class="report-page__footer">
-                            <span>Fire-NCR · Confidential</span>
-                            <span>NCR <span data-report-field="ncrNumber"></span> · Section 2</span>
+                            <span>NCR <span data-report-field="ncrNumber"></span> · Page 2 of 2 · Printed <time data-report-printed-date></time></span>
                         </footer>
                     </div>
                 </article>

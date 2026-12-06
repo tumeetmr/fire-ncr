@@ -1,22 +1,28 @@
+.report-page {
+    /* The full report packs the tick boxes closer than the report tab */
+    --report-choice-gap: 1mm 3mm;
+}
+
 .report-page__iso-header {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
 }
 
 .report-page__facts--form {
-    gap: var(--space-3);
+    gap: var(--report-field-gap);
 }
 
 .report-page__facts--form > div {
-    padding: var(--space-2);
+    min-width: 0;
+    padding: var(--report-field-padding);
     border: var(--border-width) solid var(--line);
 }
 
 .report-page__facts--form dt {
-    margin-bottom: var(--space-1);
+    margin-bottom: var(--report-label-gap);
 }
 
 .report-page__facts--form dd {
-    min-height: 1.5em;
+    min-height: var(--report-value-height);
 }
 
 .report-page__fact--full {
@@ -24,14 +30,7 @@
 }
 
 .report-page__choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
     font-weight: var(--font-weight-normal);
-}
-
-.report-page__choices .is-selected {
-    font-weight: var(--font-weight-semibold);
 }
 
 @media (max-width: 800px) {

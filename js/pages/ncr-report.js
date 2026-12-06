@@ -1,9 +1,10 @@
 // The printable NCR report (?id=), laid out like the paper form.
 import { getNcrById } from "../services/ncr-service.js";
-import { fillReport } from "../components/report-fields.js";
+import { fillReport, fillPrintedDate } from "../components/report-fields.js";
 import { initReportPreviews } from "../components/report-preview.js";
 import { errorText } from "../utils/dom.js";
 import { idFromUrl, ncrDetailsUrl } from "../utils/paths.js";
+import { isWip } from "../utils/workflow.js";
 
 const id = idFromUrl();
 const loading = document.querySelector("#report-loading");
@@ -32,6 +33,16 @@ function showEngineering(ncr) {
     document.querySelector("[data-engineering-content]").hidden = !done;
 }
 
+// Purchasing: its boxes, or "not completed yet". A WIP NCR still shows that Supplier return does not apply.
+function showPurchasing(ncr) {
+    const done = Boolean(ncr.purchasing);
+    document.querySelector("[data-purchasing-pending]").hidden = done;
+    document.querySelector("[data-purchasing-content]").hidden = !done && !isWip(ncr);
+}
+
+// Printing the next day still shows the day it was printed
+window.addEventListener("beforeprint", () => fillPrintedDate(content));
+
 async function loadReport() {
     if (!id) {
         showError("A valid NCR ID was not provided in the URL.");
@@ -47,6 +58,7 @@ async function loadReport() {
     const ncr = result.data;
     fillReport(content, ncr);
     showEngineering(ncr);
+    showPurchasing(ncr);
 
     document.title = reportFileName(ncr);
     preview.dataset.reportFilename = reportFileName(ncr);

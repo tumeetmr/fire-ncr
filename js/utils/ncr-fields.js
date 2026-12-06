@@ -27,6 +27,9 @@ export const QUALITY_FIELDS = [
     { name: "ncrQualityDate", label: "Date", type: "date", required: true, help: "The day the defect was found. Today is filled in for you." }
 ];
 
+// The server's copy is DISPOSITIONS in server/lib/workflow.js: keep the two lists in step
+export const DISPOSITIONS = ["Use As Is", "Repair", "Rework", "Scrap"];
+
 // Engineering is two boxes: who is filling it in, then what is decided and what the customer must be told
 export const ENGINEERING_GROUPS = [
     { key: "engineer", legend: "Engineer information" },
@@ -38,7 +41,7 @@ export const ENGINEERING_FIELDS = [
     { name: "engDate", label: "Engineering Date", type: "date", group: "engineer", required: true, help: "The day the engineering review was done. Today is filled in for you." },
     {
         name: "engDisposition", label: "Disposition", type: "choice", group: "disposition", required: true,
-        options: ["Use As Is", "Repair", "Rework", "Scrap"].map((value) => ({ value, label: value })),
+        options: DISPOSITIONS.map((value) => ({ value, label: value })),
         help: "What to do with the parts. Repair and Rework need the steps written below."
     },
     { name: "engDispositionSteps", label: "Disposition Steps", type: "textarea", group: "disposition", rows: 8, placeholder: "Describe the steps required for the disposition.", help: "The steps the shop must follow to repair or rework the parts." },
