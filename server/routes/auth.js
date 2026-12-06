@@ -1,12 +1,13 @@
-// Login, register, logout and "who am I". Rules and messages: docs/api-contract.md → Authentication.
+// Login, register, logout, "who am I" and Set your password. Rules and messages: docs/api-contract.md → Authentication.
 // Never put a password, hash or token in a response, a log line or the history.
 
 import { ok, fail } from "../lib/respond.js";
-import { validateRegister, validateLogin } from "../lib/validation.js";
+import { validateRegister, validateLogin, validateSetPassword, EMAIL_TAKEN } from "../lib/validation.js";
 import { hashPassword, verifyPassword, DUMMY_HASH } from "../lib/password.js";
 import { SESSION_COOKIE, readCookie } from "../lib/current-user.js";
+import { NOT_SIGNED_IN } from "../lib/access.js";
 import { createSession, deleteSession, SESSION_SECONDS, MAX_FAILED_LOGINS, countRecentFailures, recordFailure, clearFailures } from "../db/session-repo.js";
-import { emailExists, findLoginByEmail, getActiveUserById, insertUser } from "../db/user-repo.js";
+import { emailExists, findLoginByEmail, getActiveUserById, insertUser, setPassword } from "../db/user-repo.js";
 
 const secure = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
 
@@ -18,7 +19,6 @@ function clearSessionCookie(reply) {
   reply.header("Set-Cookie", `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`);
 }
 
-const EMAIL_TAKEN = "That email is already registered";
 const BAD_LOGIN = "Email or password is wrong";
 
 export default async function authRoutes(app) {
@@ -77,7 +77,20 @@ export default async function authRoutes(app) {
   });
 
   app.get("/api/auth/me", async (request, reply) => {
-    if (!request.signedIn) return reply.code(401).send(fail({ _form: "Not signed in" }));
+    if (!request.signedIn) return reply.code(401).send(fail({ _form: NOT_SIGNED_IN }));
     return ok({ user: request.currentUser });
+  });
+
+  // The signed-in user chooses their own password. After a temporary one from an Administrator,
+  // this is the only thing they can do (server/lib/access.js); it clears usrMustChangePassword.
+  app.post("/api/auth/set-password", async (request, reply) => {
+    if (!request.signedIn) return reply.code(401).send(fail({ _form: NOT_SIGNED_IN }));
+    const body = request.body ?? {};
+    const errors = validateSetPassword(body);
+    if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
+
+    const userId = request.currentUser.Id;
+    await setPassword(userId, await hashPassword(body.password), false);
+    return ok({ user: await getActiveUserById(userId) });
   });
 }

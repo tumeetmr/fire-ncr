@@ -7,6 +7,8 @@ export const PAGES = {
     register: "/pages/register.html",
     dashboard: "/pages/dashboard.html",
     suppliers: "/pages/suppliers.html",
+    users: "/pages/users.html",
+    setPassword: "/pages/set-password.html",
     help: "/pages/help.html",
     ncrEdit: "/pages/ncr-edit.html",
     ncrDetails: "/pages/ncr-details.html",

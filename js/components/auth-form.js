@@ -1,6 +1,7 @@
-// Error display shared by the login and register pages: a message next to each
+// Error display shared by the sign-in, register, set-password and Users forms: a message next to each
 // field, plus one box for problems that are not about a field. Both are announced
 // to screen readers (role="alert"), and focus moves to the first field with a problem.
+// A group of tick boxes with one name (like groups) gets its message under the .choice-group.
 import { iconHtml } from "../utils/icons.js";
 
 export function clearErrors(form) {
@@ -22,7 +23,9 @@ export function showErrors(form, errors) {
     let firstInvalid = null;
 
     for (const [name, message] of Object.entries(errors)) {
-        const input = form.elements[name];
+        const named = form.elements[name];
+        // Several inputs with one name come back as a list: the first one carries the error
+        const input = named instanceof RadioNodeList ? named[0] : named;
         if (!input) {
             general.push(message);
             continue;
@@ -34,8 +37,9 @@ export function showErrors(form, errors) {
         note.innerHTML = iconHtml("alert", "icon--sm");
         note.append(message);
 
-        input.closest(".field").classList.add("has-error");
-        input.closest(".field").append(note);
+        const wrap = input.closest(".field, .choice-group");
+        wrap.classList.add("has-error");
+        wrap.append(note);
         input.setAttribute("aria-invalid", "true");
         input.setAttribute("aria-describedby", [input.getAttribute("aria-describedby"), note.id].filter(Boolean).join(" "));
         firstInvalid ??= input;

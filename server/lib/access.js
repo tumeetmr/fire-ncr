@@ -6,12 +6,17 @@
 //
 // A "roles" value is ANY_GROUP (member of at least one group) or a list of group names,
 // e.g. ["Quality", "Engineering"] (member of at least one of them).
-// The group names are the ones in server/db/seed.js: Quality, Engineering, Operations, Procurement, Administrator.
+// The group names are GROUPS below (the user_group rows made by server/db/seed.js).
 // The frontend has the same idea in js/services/access.js; keep the two in step.
+//
+// A user with a temporary password (usrMustChangePassword = 1) can only use /api/auth/* until they
+// set their own (POST /api/auth/set-password).
 
 import { fail } from "./respond.js";
 
 export const ANY_GROUP = "any-group";
+export const ADMINISTRATOR = "Administrator";
+export const GROUPS = ["Quality", "Engineering", "Operations", "Procurement", ADMINISTRATOR];
 
 const WRITE = ["POST", "PATCH", "PUT", "DELETE"];
 
@@ -24,11 +29,13 @@ export const PUBLIC_PREFIXES = ["/api/auth/", "/api/health"];
 export const ROLE_RULES = [
   { prefix: "/api/ncrs", methods: WRITE, roles: ANY_GROUP },
   { prefix: "/api/notifications", methods: WRITE, roles: ANY_GROUP },
+  { prefix: "/api/users", roles: [ADMINISTRATOR] },
 ];
 
 export const NOT_SIGNED_IN = "Not signed in";
 export const READ_ONLY = "You have read-only access";
 export const NOT_ALLOWED = "You do not have access to this";
+export const SET_PASSWORD_FIRST = "Set your password first";
 
 export function hasRole(user, roles) {
   const groups = user?.groups ?? [];
@@ -43,6 +50,7 @@ function denyForRoles(roles) {
 export function checkAccess(user, method, path) {
   if (PUBLIC_PREFIXES.some((prefix) => path.startsWith(prefix))) return null;
   if (!user) return { code: 401, message: NOT_SIGNED_IN };
+  if (user.usrMustChangePassword === 1) return { code: 403, message: SET_PASSWORD_FIRST };
 
   const rule = ROLE_RULES.find((r) => path.startsWith(r.prefix) && (!r.methods || r.methods.includes(method)));
   if (rule && !hasRole(user, rule.roles)) return { code: 403, message: denyForRoles(rule.roles) };

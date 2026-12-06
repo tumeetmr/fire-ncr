@@ -1,6 +1,7 @@
 import { login, getCurrentUser, safeNext } from "../services/auth-service.js";
 import { validateLogin } from "../utils/validation.js";
 import { showErrors, clearErrors, setBusy } from "../components/auth-form.js";
+import { mustSetPassword, SET_PASSWORD_PATH } from "../services/access.js";
 
 const form = document.getElementById("login-form");
 const button = document.getElementById("login-btn");
@@ -26,7 +27,8 @@ form.addEventListener("submit", async (event) => {
     setBusy(button, true);
     const res = await login(data);
     if (res.ok) {
-        window.location.href = next;
+        // A temporary password from an Administrator: choose their own first (js/app.js sends them back otherwise)
+        window.location.href = mustSetPassword(res.data.user) ? SET_PASSWORD_PATH : next;
         return; // stays disabled while the next page loads
     }
     form.password.value = "";

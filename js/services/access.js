@@ -10,25 +10,33 @@
 //        <button data-roles="Quality,Engineering">Approve</button>        one of these groups
 //    Content added later by a script is handled too. In script code use hasRole(user, roles).
 //
-// A "roles" value is ANY_GROUP or a list of group names (Quality, Engineering, Operations, Procurement, Administrator).
+// A "roles" value is ANY_GROUP or a list of names from GROUPS.
+//
+// 4. Someone signed in with a temporary password (usrMustChangePassword = 1) is sent to
+//    SET_PASSWORD_PATH from every page until they choose their own (js/app.js).
 import { PAGES } from "../utils/paths.js";
 
 export const LOGIN_PATH = PAGES.login;
 export const REGISTER_PATH = PAGES.register;
 export const HOME_PATH = PAGES.dashboard;
+export const SET_PASSWORD_PATH = PAGES.setPassword;
 
 export const ANY_GROUP = "any-group";
+export const ADMINISTRATOR = "Administrator";
+export const GROUPS = ["Quality", "Engineering", "Operations", "Procurement", ADMINISTRATOR];
 
 // Open to signed-out visitors
 export const PUBLIC_PAGES = [PAGES.login, PAGES.register, PAGES.help, "/", PAGES.home];
 
 // Pages that need a role as well as a login. A signed-in person without it goes to HOME_PATH.
 export const PAGE_ROLES = {
-    [PAGES.ncrEdit]: ANY_GROUP
+    [PAGES.ncrEdit]: ANY_GROUP,
+    [PAGES.users]: [ADMINISTRATOR]
 };
 
 export const isPublicPage = (path) => PUBLIC_PAGES.includes(path);
 export const rolesForPage = (path) => PAGE_ROLES[path];
+export const mustSetPassword = (user) => user?.usrMustChangePassword === 1;
 
 // roles: ANY_GROUP, a list of group names, or undefined (no requirement)
 export function hasRole(user, roles) {

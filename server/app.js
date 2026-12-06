@@ -7,6 +7,7 @@ import statsRoutes from "./routes/stats.js";
 import authRoutes from "./routes/auth.js";
 import notificationRoutes from "./routes/notifications.js";
 import attachmentRoutes from "./routes/attachments.js";
+import userRoutes from "./routes/users.js";
 import { registerCurrentUser } from "./lib/current-user.js";
 import { ok, fail } from "./lib/respond.js";
 
@@ -66,6 +67,7 @@ app.register(attachmentRoutes);
 app.register(notificationRoutes);
 app.register(lookupRoutes);
 app.register(statsRoutes);
+app.register(userRoutes);
 
 // On Vercel, api/index.js hands requests to the app, so we only listen locally
 if (!process.env.VERCEL) {

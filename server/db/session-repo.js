@@ -38,6 +38,12 @@ export async function deleteSession(token) {
     await query("DELETE FROM user_session WHERE sesTokenHash = $1", [hashToken(token)]);
 }
 
+// == Signs a user out everywhere (their account was turned off or their password was reset).
+// == Pass a transaction's run to join it (server/db/index.js).
+export async function deleteSessionsForUser(userId, run = query) {
+    await run("DELETE FROM user_session WHERE sesUserId = $1", [userId]);
+}
+
 // == Failed sign-ins, counted per email in the database
 
 export const MAX_FAILED_LOGINS = 5;

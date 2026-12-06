@@ -2,6 +2,8 @@
 // extra checks in qualityErrors() in server/routes/ncrs.js) for the browser,
 // which cannot load files from server/. Keep all three in step.
 
+import { GROUPS } from "./access.js";
+
 export const isRequired = (v) =>
     v !== null && v !== undefined && String(v).trim() !== "";
 
@@ -147,14 +149,15 @@ export function validateSection(section, data, { isWip = false } = {}) {
   return errors;
 }
 
-// == Login and register (issue #438). js/utils/validation.js has the same rules for the browser.
+// == Login and register (issue #438), the Users page and Set your password (P3-6).
+// == js/utils/validation.js has the same rules for the browser.
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 72;
 export const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v));
+export const EMAIL_TAKEN = "That email is already registered";
 
-// Needs the database for "already registered", so that check is in the route
-export function validateRegister(data) {
-  const errors = {};
+// First name, last name and email. "Already registered" needs the database, so that check is in the route.
+function nameAndEmailErrors(data, errors) {
   for (const [field, label] of [["usrFirstName", "First name"], ["usrLastName", "Last name"]]) {
     if (!isRequired(data[field])) errors[field] = `${label} is required`;
     else if (!maxLength(String(data[field]).trim(), 50)) errors[field] = `${label} must be 50 characters or fewer`;
@@ -162,16 +165,33 @@ export function validateRegister(data) {
   if (!isRequired(data.usrEmail)) errors.usrEmail = "Email is required";
   else if (!isEmail(String(data.usrEmail).trim())) errors.usrEmail = "Enter an email like name@example.com";
   else if (!maxLength(String(data.usrEmail).trim(), 100)) errors.usrEmail = "Email must be 100 characters or fewer";
+}
 
+// The password, and confirmPassword when the form asks for it twice
+function passwordErrors(data, errors, { confirm }) {
   const password = typeof data.password === "string" ? data.password : "";
   if (!password) errors.password = "Password is required";
   else if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
     errors.password = `Password must be ${PASSWORD_MIN} to ${PASSWORD_MAX} characters`;
   }
-  if (!errors.password) {
+  if (confirm && !errors.password) {
     if (!data.confirmPassword) errors.confirmPassword = "Confirm your password";
     else if (data.confirmPassword !== password) errors.confirmPassword = "Passwords do not match";
   }
+}
+
+// groups: a list of names from GROUPS, each at most once. An empty list means read-only.
+export function groupsError(groups) {
+  if (!Array.isArray(groups)) return "Groups must be a list";
+  if (groups.some((group) => !GROUPS.includes(group))) return `Each group must be one of: ${GROUPS.join(", ")}`;
+  if (new Set(groups).size !== groups.length) return "A group is listed twice";
+  return null;
+}
+
+export function validateRegister(data) {
+  const errors = {};
+  nameAndEmailErrors(data, errors);
+  passwordErrors(data, errors, { confirm: true });
   return errors;
 }
 
@@ -179,5 +199,29 @@ export function validateLogin(data) {
   const errors = {};
   if (!isRequired(data.usrEmail)) errors.usrEmail = "Email is required";
   if (typeof data.password !== "string" || !data.password) errors.password = "Password is required";
+  return errors;
+}
+
+// An Administrator adds a user: the same name and email rules, groups, and a temporary password typed once
+export function validateNewUser(data) {
+  const errors = {};
+  nameAndEmailErrors(data, errors);
+  const groups = groupsError(data.groups);
+  if (groups) errors.groups = groups;
+  passwordErrors(data, errors, { confirm: false });
+  return errors;
+}
+
+// A temporary password from an Administrator (Reset password)
+export function validateTemporaryPassword(data) {
+  const errors = {};
+  passwordErrors(data, errors, { confirm: false });
+  return errors;
+}
+
+// Set your password: typed twice
+export function validateSetPassword(data) {
+  const errors = {};
+  passwordErrors(data, errors, { confirm: true });
   return errors;
 }

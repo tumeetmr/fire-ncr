@@ -16,11 +16,15 @@ CREATE TABLE IF NOT EXISTS app_user (
     usrLastName VARCHAR(50) NOT NULL,
     usrEmail VARCHAR(100) UNIQUE NOT NULL,
     usrActive SMALLINT NOT NULL CHECK (usrActive IN (0, 1)),
-    usrPasswordHash VARCHAR(255)
+    usrPasswordHash VARCHAR(255),
+    -- 1 while the user signs in with a temporary password from an Administrator (P3-6)
+    usrMustChangePassword SMALLINT NOT NULL DEFAULT 0 CHECK (usrMustChangePassword IN (0, 1))
 );
 
 -- Databases made before login existed need the column added (a no-op when it is there)
 ALTER TABLE app_user ADD COLUMN IF NOT EXISTS usrPasswordHash VARCHAR(255);
+-- Databases made before the Users page (P3-6) need the column added (a no-op when it is there)
+ALTER TABLE app_user ADD COLUMN IF NOT EXISTS usrMustChangePassword SMALLINT NOT NULL DEFAULT 0 CHECK (usrMustChangePassword IN (0, 1));
 
 -- The unique constraint on usrEmail cares about capital letters; this one does not
 CREATE UNIQUE INDEX IF NOT EXISTS app_user_email_lower ON app_user (lower(usrEmail));
