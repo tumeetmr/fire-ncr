@@ -53,6 +53,10 @@
     --space-5: 32px;
     --space-6: 48px;
 
+    /* Printed report sheet (US Letter), in paper units */
+    --report-page-width: 8.5in;
+    --report-page-height: 11in;
+
     /* Border radius */
     --radius-sm: 4px;
     --radius: 6px;

@@ -43,7 +43,7 @@
 
     .report-preview__page .report-page {
         width: 100%;
-        max-width: 8.5in;
+        max-width: var(--report-page-width);
         min-height: 0;
         padding: var(--space-5) var(--space-4);
     }

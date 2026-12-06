@@ -38,6 +38,8 @@ initSegmented();
 initSearch();
 initTabs();
 initReportPreviews();
+
+// C-048: a completed Supplier NCR that failed re-inspection, so every report box is filled
 const reportSample = document.querySelector("#c-048-report-page-paper .report-preview__pages");
 if (reportSample) {
     fillReport(reportSample, {
@@ -99,11 +101,6 @@ if (reportSample) {
             purInspectDate: "2026-12-04"
         },
         replacement: { ncrNumber: "2026-031" }
-    });
-    const today = new Date();
-    const printed = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    reportSample.querySelectorAll("[data-report-printed-date]").forEach((date) => {
-        date.textContent = printed;
     });
 }
 initAttachmentsPanel(document.querySelector("[data-attachments-panel]"), { service: createDemoAttachmentService() });

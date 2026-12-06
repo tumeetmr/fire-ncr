@@ -1,6 +1,6 @@
 // The printable NCR report (?id=), laid out like the paper form.
 import { getNcrById } from "../services/ncr-service.js";
-import { fillReport } from "../components/report-fields.js";
+import { fillReport, fillPrintedDate } from "../components/report-fields.js";
 import { initReportPreviews } from "../components/report-preview.js";
 import { errorText } from "../utils/dom.js";
 import { idFromUrl, ncrDetailsUrl } from "../utils/paths.js";
@@ -33,27 +33,15 @@ function showEngineering(ncr) {
     document.querySelector("[data-engineering-content]").hidden = !done;
 }
 
+// Purchasing: its boxes, or "not completed yet". A WIP NCR still shows that Supplier return does not apply.
 function showPurchasing(ncr) {
     const done = Boolean(ncr.purchasing);
     document.querySelector("[data-purchasing-pending]").hidden = done;
     document.querySelector("[data-purchasing-content]").hidden = !done && !isWip(ncr);
 }
 
-function printedDate() {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-}
-
-function updatePrintedDate() {
-    content.querySelectorAll("[data-report-printed-date]").forEach((date) => {
-        date.textContent = printedDate();
-    });
-}
-
-window.addEventListener("beforeprint", updatePrintedDate);
+// Printing the next day still shows the day it was printed
+window.addEventListener("beforeprint", () => fillPrintedDate(content));
 
 async function loadReport() {
     if (!id) {
@@ -71,7 +59,6 @@ async function loadReport() {
     fillReport(content, ncr);
     showEngineering(ncr);
     showPurchasing(ncr);
-    updatePrintedDate();
 
     document.title = reportFileName(ncr);
     preview.dataset.reportFilename = reportFileName(ncr);
