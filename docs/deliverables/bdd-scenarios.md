@@ -131,10 +131,10 @@ _As an Engineer, I want to know when an NCR is ready for me, but waiting for an 
     - And the NCR should be at the Operations stage
 - **Scenario: Engineer sees only NCRs waiting on Engineering**
     - Given there are NCRs at every stage
-    - When the Engineer chooses the "Awaiting my section" filter
+    - When the Engineer chooses the "My queue" filter
     - Then only Active NCRs at the Engineering stage should be listed
-- **Scenario: Engineer reviews fully complete NCRs**
-    - When the Engineer chooses the "Complete" filter
+- **Scenario: Engineer reviews closed NCRs**
+    - When the Engineer chooses the "Closed" filter
     - Then only Closed NCRs should be listed
 
 **JTBD 5: Completing the Engineering section**  
