@@ -349,3 +349,127 @@ X-Demo-User-Id: 3
 
 ### Quality's notices — 200, the two "Closed" notices above
 GET http://localhost:3000/api/notifications?group=Quality
+
+### ===== P3-6 Users and Set your password (#520). Run these in order, from top to bottom.
+### They use the session cookie that the REST Client keeps after a login (X-Demo-User-Id is not enough for set-password).
+### After `npm run seed`, user 5 is Tumenbayar Enkhbat (Administrator) and the first added user gets Id 10.
+
+### Log in as an Administrator first (the Users endpoints are admin only)
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "usrEmail": "tumee@firencr.com", "password": "admin123" }
+
+### Every user — 200, turned-off ones too, sorted by last name, each with groups, usrActive and usrMustChangePassword
+GET http://localhost:3000/api/users
+
+### Add a user in two groups — 201 with the new user, usrActive 1 and usrMustChangePassword 1 (change the email if it is already used)
+POST http://localhost:3000/api/users
+Content-Type: application/json
+
+{ "usrFirstName": "Dana", "usrLastName": "Ray", "usrEmail": "dana@firencr.com", "groups": ["Operations", "Procurement"], "password": "Temp-pass-123" }
+
+### Failure case: same email again, short password, no first name — 400 with usrEmail, password and usrFirstName (same messages as Register)
+POST http://localhost:3000/api/users
+Content-Type: application/json
+
+{ "usrFirstName": "", "usrLastName": "Ray", "usrEmail": "DANA@firencr.com", "groups": [], "password": "short" }
+
+### Failure case: a group that does not exist — 400 { groups: "Each group must be one of: …" }
+POST http://localhost:3000/api/users
+Content-Type: application/json
+
+{ "usrFirstName": "Alex", "usrLastName": "Kim", "usrEmail": "alex@firencr.com", "groups": ["Shipping"], "password": "Temp-pass-123" }
+
+### Change a user's groups — 200, groups are now exactly ["Engineering", "Operations"] (change 10 to the new user's Id)
+PATCH http://localhost:3000/api/users/10
+Content-Type: application/json
+
+{ "groups": ["Engineering", "Operations"] }
+
+### Failure case: removing your own Administrator group — 400 { groups: "You cannot remove your own Administrator group. Ask another Administrator." }
+PATCH http://localhost:3000/api/users/5
+Content-Type: application/json
+
+{ "groups": ["Quality"] }
+
+### Failure case: turning yourself off — 400 { usrActive: "You cannot turn off your own account. Ask another Administrator." }
+PATCH http://localhost:3000/api/users/5
+Content-Type: application/json
+
+{ "usrActive": 0 }
+
+### Failure case: an empty body — 400 { _form: "Send groups, usrActive or both" }
+PATCH http://localhost:3000/api/users/10
+Content-Type: application/json
+
+{}
+
+### Failure case: a user that does not exist — 404 "User 9999 was not found"
+PATCH http://localhost:3000/api/users/9999
+Content-Type: application/json
+
+{ "usrActive": 1 }
+
+### Turn an account off — 200, usrActive 0; the user is signed out everywhere and cannot sign in
+PATCH http://localhost:3000/api/users/10
+Content-Type: application/json
+
+{ "usrActive": 0 }
+
+### Turn it back on — 200, usrActive 1
+PATCH http://localhost:3000/api/users/10
+Content-Type: application/json
+
+{ "usrActive": 1 }
+
+### Reset a password — 200, usrMustChangePassword 1; the user is signed out everywhere
+POST http://localhost:3000/api/users/10/reset-password
+Content-Type: application/json
+
+{ "password": "Temp-pass-456" }
+
+### Failure case: resetting your own password — 400 { _form: "You cannot reset your own password here. Ask another Administrator." }
+POST http://localhost:3000/api/users/5/reset-password
+Content-Type: application/json
+
+{ "password": "Temp-pass-456" }
+
+### Now sign in as the new user. Log out the Administrator first — 200
+POST http://localhost:3000/api/auth/logout
+
+### Log in with the temporary password — 200, user.usrMustChangePassword is 1
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "usrEmail": "dana@firencr.com", "password": "Temp-pass-456" }
+
+### Failure case: anything outside /api/auth/ before setting a password — 403 "Set your password first"
+GET http://localhost:3000/api/ncrs
+
+### Failure case: the two passwords do not match — 400 { confirmPassword: "Passwords do not match" }
+POST http://localhost:3000/api/auth/set-password
+Content-Type: application/json
+
+{ "password": "my-own-password", "confirmPassword": "something-else" }
+
+### Set your password — 200 with the user, usrMustChangePassword 0; the session stays signed in
+POST http://localhost:3000/api/auth/set-password
+Content-Type: application/json
+
+{ "password": "my-own-password", "confirmPassword": "my-own-password" }
+
+### The NCR list works now — 200
+GET http://localhost:3000/api/ncrs
+
+### Failure case: a non-admin (Dana is Engineering and Operations) — 403 "You do not have access to this"
+GET http://localhost:3000/api/users
+
+### Log out, then the old temporary password no longer works — 401 "Email or password is wrong"
+POST http://localhost:3000/api/auth/logout
+
+###
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "usrEmail": "dana@firencr.com", "password": "Temp-pass-456" }
