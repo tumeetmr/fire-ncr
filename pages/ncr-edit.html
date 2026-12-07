@@ -121,6 +121,36 @@
                         </div>
                     </section>
                     <!-- END ENGINEERING SECTION -->
+                    <!-- PURCHASING SECTION -->
+                    <section class="stage-card" id="section-purchasing" data-state="locked" aria-labelledby="purchasing-card-title">
+                        <header class="stage-card__header">
+                            <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
+                            <h2 class="stage-card__title" id="purchasing-card-title" tabindex="-1">
+                                <button type="button" class="stage-card__toggle" aria-expanded="true" aria-controls="purchasing-body purchasing-footer">
+                                    <span class="stage-card__toggle-name">Purchasing</span>
+                                    <span class="stage-card__toggle-text" data-toggle-text>Collapse</span>
+                                    <svg class="icon stage-card__toggle-icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                </button>
+                            </h2>
+                            <span class="chip chip--grey" data-stage-status>Locked</span>
+
+                            <!-- Displays the Purchasing draft save status separately from the workflow status. -->
+                            <p class="stage-card__status save-status" aria-live="polite"></p>
+                        </header>
+
+                        <div class="stage-card__body" id="purchasing-body" data-section="purchasing">
+                            <p class="helper-text" data-help-text>Fields marked * are required to complete. Save a draft at any time.</p>
+                            <!-- The three Purchasing boxes are built by js/pages/ncr-form.js (PURCHASING_GROUPS) -->
+                        </div>
+
+                        <div class="stage-card__footer action-bar" id="purchasing-footer">
+                            <a class="btn btn--secondary" href="/pages/dashboard.html" id="purchasing-cancel-link">Cancel</a>
+                            <button type="button" class="btn btn--secondary" id="purchasing-save-draft-btn" data-roles="Operations,Procurement,Administrator">Save draft</button>
+                            <!-- Completing Purchasing closes the NCR (and opens a new one when re-inspection failed) -->
+                            <button type="button" class="btn btn--primary" id="purchasing-submit-btn" data-roles="Operations,Procurement,Administrator">Complete and close NCR</button>
+                        </div>
+                    </section>
+                    <!-- END PURCHASING SECTION -->
                 </form>
             </div>
         </div>
