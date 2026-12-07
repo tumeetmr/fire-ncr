@@ -1,4 +1,4 @@
-// The NCR form (pages/ncr-edit.html?id=): the Quality and Engineering sections of one NCR.
+// The NCR form (pages/ncr-edit.html?id=): the Quality, Engineering and Purchasing sections of one NCR.
 // New NCR opens pages/ncr-edit.html?new, which first makes an empty draft and then edits it here.
 // The fields are described in js/utils/ncr-fields.js and built by js/components/form-fields.js.
 import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
@@ -20,7 +20,7 @@ import { formatUserName, formatDate, formatDateTime, productLabel, ncrLabel } fr
 import { validateSection } from "../utils/validation.js";
 import { el, button, errorText } from "../utils/dom.js";
 import { ncrDetailsUrl, ncrEditUrl } from "../utils/paths.js";
-import { PROCESS_TYPES, STAGE_LABEL, stageAfterQuality } from "../utils/workflow.js";
+import { PROCESS_TYPES, STAGE_LABEL, isWip, stageAfterQuality } from "../utils/workflow.js";
 import {
     QUALITY_FIELDS,
     ENGINEERING_FIELDS,
@@ -38,15 +38,20 @@ let id = params.get("id");
 const form = document.getElementById("ncr-form");
 const $ = (selector) => document.querySelector(selector);
 
-// The stepper's Quality and Engineering steps jump to their cards
-const STAGE_CARD_IDS = {
-    0: "section-quality",
-    1: "section-engineering",
-    2: "section-purchasing"
-};
+// The stepper's steps jump to their cards
+const STAGE_CARD_IDS = { 0: "section-quality", 1: "section-engineering", 2: "section-purchasing" };
 
 // Each form section's name on screen (Purchasing's stage is called Operations)
 const SECTION_LABEL = { quality: STAGE_LABEL.Quality, engineering: STAGE_LABEL.Engineering, purchasing: STAGE_LABEL.Operations };
+
+// Who fills in Purchasing (the same list as the card's data-roles in pages/ncr-edit.html)
+const PURCHASING_ROLES = ["Operations", "Procurement", "Administrator"];
+
+// Purchasing is the last stage, so completing it closes the NCR instead of sending it on
+const PURCHASING_DESTINATION = "Complete and close the NCR";
+
+// True while the form's process type is WIP (it can still change while Quality is current)
+const formIsWip = () => form.querySelector(`[name="ncrProcessType"][value="${PROCESS_TYPES.wip}"]`)?.checked ?? false;
 
 // "YYYY-MM-DD" today in local time (toISOString would be tomorrow after 8 pm in Ontario)
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -126,7 +131,6 @@ function fillSection(section, record, pickers) {
             form.elements[field.name].value = field.type === "date" ? value?.slice(0, 10) ?? "" : value ?? "";
         }
     }
-
     if (section === "engineering") syncEngineeringRules();
     if (section === "purchasing") syncPurchasingRules();
 }
@@ -136,9 +140,9 @@ function fillSection(section, record, pickers) {
 // A WIP NCR is made in-house, so it has no supplier
 function syncSupplier(pickers) {
     const wrap = form.querySelector('[data-picker-name="ncrSupplierId"]');
-    const isWip = form.querySelector(`[name="ncrProcessType"][value="${PROCESS_TYPES.wip}"]`).checked;
-    pickers.ncrSupplierId.setDisabled(isWip);
-    setLabelState(wrap, isWip ? "readonly" : "required");
+    const wip = formIsWip();
+    pickers.ncrSupplierId.setDisabled(wip);
+    setLabelState(wrap, wip ? "readonly" : "required");
 }
 
 /* Engineering:
@@ -183,18 +187,15 @@ function syncPurchasingRules() {
 
 // == Building the form
 
-// Builds one form box for either Engineering or Purchasing
+// One Engineering or Purchasing box: a <fieldset> (css/molecules/form-box.css), so its legend is read on entering it.
+// A supplier-only box is marked, so a WIP NCR can hide it (showNcr).
 function buildSectionBox(fields, group) {
     const box = el("fieldset", "form-box");
     box.dataset.group = group.key;
+    if (group.supplierOnly) box.dataset.supplierOnly = "";
     const grid = el("div", "field-grid field-grid--wide");
-
-    grid.append(...fields
-        .filter((field) => field.group === group.key)
-        .map(buildField));
-
+    grid.append(...fields.filter((field) => field.group === group.key).map(buildField));
     box.append(el("legend", "form-box__legend", group.legend), grid);
-
     return box;
 }
 
@@ -211,22 +212,16 @@ function buildForm() {
         engineering.addEventListener("change", syncEngineeringRules);
     }
 
-    // Build the three Purchasing boxes
     const purchasing = sectionRoot("purchasing");
-
     if (purchasing) {
         purchasing.append(...PURCHASING_GROUPS.map((group) => buildSectionBox(PURCHASING_FIELDS, group)));
 
-        const supplierReturnBox = purchasing.querySelector('[data-group="return"]');
-        const supplierReturnNote = el("div", "notice");
-        supplierReturnNote.dataset.supplierReturnNote = "";
-
-        const noteBody = el("div", "notice__body");
-        noteBody.append(el("p", "notice__text", "WIP NCRs are made in-house, so there is no supplier return."));
-        supplierReturnNote.append(noteBody);
-        supplierReturnNote.hidden = true;
-
-        supplierReturnBox.after(supplierReturnNote);
+        // Shown in place of the supplier-only boxes on a WIP NCR (showNcr)
+        const wipNote = el("div");
+        wipNote.dataset.wipNote = "";
+        wipNote.hidden = true;
+        purchasing.querySelector("[data-supplier-only]").after(wipNote);
+        showInlineAlert(wipNote, "WIP NCRs are made in-house, so there is no supplier return.", "info");
 
         initChoiceGroups(purchasing);
         syncPurchasingRules();
@@ -326,7 +321,11 @@ function applyStageState(card, state) {
 
     if (state === "done") setReadOnly(card);
     else card.querySelectorAll("input, textarea").forEach((input) => { input.disabled = true; });
+    removeFooter(card);
+}
 
+// Takes a card's action footer out, and out of what its toggle shows
+function removeFooter(card) {
     const footer = card.querySelector(".stage-card__footer");
     if (!footer) return;
     footer.hidden = true;
@@ -351,16 +350,8 @@ function setupQualitySubmit() {
 
 // == Saving
 
-
-
-// Runs section validation with the NCR's process type
-function validateCurrentSection(section, data) {
-    const isWip = form.querySelector(
-        `[name="ncrProcessType"][value="${PROCESS_TYPES.wip}"]`
-    )?.checked ?? false;
-
-    return validateSection(section, data, { isWip });
-}
+// The browser check for one section; Purchasing's rules depend on whether the NCR is WIP
+const checkSection = (section, data) => validateSection(section, data, { isWip: formIsWip() });
 
 /* Checks a section in the browser, asks the user to confirm what they are sending
    (js/components/send-confirm.js), then sends it; the server checks it again.
@@ -368,8 +359,7 @@ function validateCurrentSection(section, data) {
    Resolves true once sent, false when it was stopped by an error or Cancel. */
 async function sendSection({ section, sendButton, destination, confirmationMessage, send, onDone }) {
     const data = readSection(section);
-    const errors = validateCurrentSection(section, data);
-
+    const errors = checkSection(section, data);
     if (Object.keys(errors).length) {
         showErrors(form, errors);
         showToast("Check the messages on the form", "error");
@@ -460,36 +450,51 @@ function setupQualityDrafts(ncr, pickers) {
     return autosave;
 }
 
-function setupEngineering(ncr, pickers) {
-    const card = $("#section-engineering");
-    const storageId = `${id}:engineering`;
-    const statusLine = card.querySelector(".stage-card__status");
-    const submit = $("#engineering-submit-btn");
+/* Engineering and Purchasing drafts: autosave a moment after typing stops (quietly), the
+   card's Save draft button (with a toast), and a draft kept in this browser, offered back
+   only while the section is the current stage. Returns the autosave. */
+function setupSectionDrafts(section, stageIndex, ncr, pickers) {
+    const root = sectionRoot(section);
+    const storageId = `${id}:${section}`;
+    const statusLine = $(`#section-${section} .stage-card__status`);
+    const label = SECTION_LABEL[section];
 
-    // Autosave stays quiet; only the Save draft button also shows a toast
     let toastNext = false;
     const autosave = setupAutosave({
         form,
         id,
         storageId,
-        watch: sectionRoot("engineering"),
-        collect: () => readSection("engineering"),
-        saveRemote: (data) => saveSectionDraft(id, "engineering", data),
+        watch: root,
+        collect: () => readSection(section),
+        saveRemote: (data) => saveSectionDraft(id, section, data),
         clearLocalOnRemote: true,
         onStatus: (status, iso, keptLocally) => {
             showSaveStatus(statusLine, status, keptLocally ? "(kept on this device)" : "");
             if (!toastNext) return;
             toastNext = false;
-            if (status === SAVE_STATUS.DRAFT_SAVED) showToast("Engineering draft saved", "success");
-            else showToast(keptLocally ? "Could not reach the server. Draft kept on this device" : "Could not save the Engineering draft", "error");
+            if (status === SAVE_STATUS.DRAFT_SAVED) showToast(`${label} draft saved`, "success");
+            else showToast(keptLocally ? "Could not reach the server. Draft kept on this device" : `Could not save the ${label} draft`, "error");
         }
     });
 
-    $("#engineering-save-draft-btn").addEventListener("click", () => {
+    $(`#${section}-save-draft-btn`).addEventListener("click", () => {
         toastNext = true;
         autosave.saveNow();
     });
 
+    const draft = readDraft(storageId);
+    if (draft && stageState(ncr, stageIndex) === "current") {
+        showDraftNotice(root.querySelector(".form-box"), draft, storageId, () => fillSection(section, draft.data, pickers));
+    } else if (draft) {
+        clearDraft(storageId);
+    }
+
+    return autosave;
+}
+
+function setupEngineering(ncr, pickers) {
+    const autosave = setupSectionDrafts("engineering", 1, ncr, pickers);
+    const submit = $("#engineering-submit-btn");
 
     submit.addEventListener("click", () => {
         sendSection({
@@ -499,92 +504,38 @@ function setupEngineering(ncr, pickers) {
             send: (data) => submitSection(id, "engineering", data),
             onDone: (res) => {
                 autosave.clear();
-                window.location.href = ncrDetailsUrl(id, {
-                    sent: res.data.ncrStage ?? "Operations"
-                });
+                window.location.href = ncrDetailsUrl(id, { sent: res.data.ncrStage ?? "Operations" });
             }
         });
     });
-
-
-    // A local Engineering draft is offered only while Engineering is the current stage
-    const draft = readDraft(storageId);
-    if (draft && stageState(ncr, 1) === "current") {
-        showDraftNotice(sectionRoot("engineering").querySelector(".form-box"), draft, storageId, () => fillSection("engineering", draft.data, pickers));
-    } else if (draft) {
-        clearDraft(storageId);
-    }
 }
 
+/* Completing Purchasing closes the NCR. A failed re-inspection also opens a new NCR for
+   Quality, so the confirm dialog says so first. The NCR was not sent on to a stage, so the
+   details page gets the closed message (no ?sent=). */
 function setupPurchasing(ncr, pickers) {
-    const card = $("#section-purchasing");
-    const storageId = `${id}:purchasing`;
-    const statusLine = card.querySelector(".stage-card__status");
+    const autosave = setupSectionDrafts("purchasing", 2, ncr, pickers);
     const submit = $("#purchasing-submit-btn");
 
-    // Autosave stays quiet; only the Save draft button also shows a toast
-    let toastNext = false;
-    const autosave = setupAutosave({
-        form,
-        id,
-        storageId,
-        watch: sectionRoot("purchasing"),
-        collect: () => readSection("purchasing"),
-        saveRemote: (data) => saveSectionDraft(id, "purchasing", data),
-        clearLocalOnRemote: true,
-        onStatus: (status, iso, keptLocally) => {
-            showSaveStatus(statusLine, status, keptLocally ? "(kept on this device)" : "");
-            if (!toastNext) return;
-            toastNext = false;
-            if (status === SAVE_STATUS.DRAFT_SAVED) showToast("Purchasing draft saved", "success");
-            else showToast(keptLocally ? "Could not reach the server. Draft kept on this device" : "Could not save the Purchasing draft", "error");
-        }
-    });
-
-    $("#purchasing-save-draft-btn").addEventListener("click", () => {
-        toastNext = true;
-        autosave.saveNow();
-    });
-
     submit.addEventListener("click", () => {
-        const data = readSection("purchasing");
-        const failedReinspection = data.purReinspectAcceptable === false;
-
+        const failedReinspection = readSection("purchasing").purReinspectAcceptable === false;
         sendSection({
             section: "purchasing",
             sendButton: submit,
-            destination: "Complete and close the NCR",
-            confirmationMessage: failedReinspection
-                ? `Re-inspection failed. This will close NCR ${ncrLabel(ncr)} and automatically create a new NCR for Quality.`
-                : undefined,
+            destination: PURCHASING_DESTINATION,
+            confirmationMessage: failedReinspection ? `This closes ${ncrLabel(ncr)} and opens a new NCR for Quality.` : undefined,
             send: (data) => submitSection(id, "purchasing", data),
             onDone: (res) => {
                 autosave.clear();
-
                 const replacementNumber = res.data.replacement?.ncrNumber;
-
-                showToastNextPage(
-                    replacementNumber
-                        ? `NCR ${ncrLabel(ncr)} closed. Quality has been told to start NCR ${replacementNumber}.`
-                        : `NCR ${ncrLabel(ncr)} closed by Purchasing.`
-                );
-
-                window.location.href = ncrDetailsUrl(id, {
-                    sent: res.data.ncrStage ?? "Closed"
-                });
+                showToastNextPage(replacementNumber
+                    ? `${ncrLabel(ncr)} closed. Quality has been told to start NCR ${replacementNumber}`
+                    : `${ncrLabel(ncr)} closed`);
+                window.location.href = ncrDetailsUrl(id);
             }
         });
     });
-
-    // A local Purchasing draft is offered only while Purchasing is the current stage
-    const draft = readDraft(storageId);
-    if (draft && stageState(ncr, 2) === "current") {
-        showDraftNotice(sectionRoot("purchasing").querySelector(".form-box"), draft, storageId, () => fillSection("purchasing", draft.data, pickers));
-    } else if (draft) {
-        clearDraft(storageId);
-    }
 }
-
 
 // Delete draft: only for the person who created the NCR, and only while it is a draft. The server checks both again.
 function setupDeleteDraft(ncr, user, autosave) {
@@ -599,23 +550,21 @@ function setupDeleteDraft(ncr, user, autosave) {
             showToast(result.message, "error");
             return;
         }
-
         autosave.clear();
         clearDraft(`${id}:engineering`);
         clearDraft(`${id}:purchasing`);
-
         showToastNextPage(`Draft ${ncrLabel(ncr)} deleted`);
         window.location.replace(HOME_PATH);
     });
 }
 
 /* Before you send: the section that is this user's to send (Quality while it is
-   current; Engineering while it is current, for Engineering and Administrators).
+   current; Engineering or Purchasing while it is current, for that stage's groups and Administrators).
    It runs the same check as that section's Send button. */
 function setupChecklist(ncr, user) {
     const qualityIsCurrent = stageState(ncr, 0) === "current";
     const engineeringIsMine = stageState(ncr, 1) === "current" && hasRole(user, ["Engineering", "Administrator"]);
-    const purchasingIsMine = stageState(ncr, 2) === "current" && hasRole(user, ["Operations", "Procurement", "Administrator"]);
+    const purchasingIsMine = stageState(ncr, 2) === "current" && hasRole(user, PURCHASING_ROLES);
 
     const section = qualityIsCurrent
         ? "quality"
@@ -631,13 +580,13 @@ function setupChecklist(ncr, user) {
         card: $("#rail-checklist"),
         form,
         watch: sectionRoot(section),
-        check: () => validateCurrentSection(section, readSection(section)),
+        check: () => checkSection(section, readSection(section)),
         labels: Object.fromEntries(SECTION_FIELDS[section].map((field) => [field.name, field.label])),
         destination: section === "quality"
             ? qualityDestination
             : section === "engineering"
                 ? () => STAGE_LABEL.Operations
-                : () => "Complete and close the NCR"
+                : () => PURCHASING_DESTINATION
     });
 }
 
@@ -653,17 +602,19 @@ function showNcr(ncr, user) {
     // A draft has nothing to show on a details page yet, so its Cancel goes back to the log
     $("#cancel-link").href = ncr.ncrIsDraft ? HOME_PATH : ncrDetailsUrl(id);
     $("#engineering-cancel-link").href = ncrDetailsUrl(id);
+    $("#purchasing-cancel-link").href = ncrDetailsUrl(id);
 
     renderHeaderChips(ncr);
     renderHeaderMeta(ncr);
     const qualityState = stageState(ncr, 0);
     const engineeringState = stageState(ncr, 1);
     const purchasingState = stageState(ncr, 2);
-    const purchasing = sectionRoot("purchasing");
-    const isWip = ncr.ncrProcessType === PROCESS_TYPES.wip;
+    const purchasingCard = $("#section-purchasing");
 
-    purchasing.querySelector('[data-group="return"]').hidden = isWip;
-    purchasing.querySelector("[data-supplier-return-note]").hidden = !isWip;
+    // A WIP NCR has no supplier: its supplier-only boxes give way to one line saying why
+    const wip = isWip(ncr);
+    purchasingCard.querySelectorAll("[data-supplier-only]").forEach((box) => { box.hidden = wip; });
+    purchasingCard.querySelector("[data-wip-note]").hidden = !wip;
 
     // While Quality is still being filled in, Engineering has nothing to show yet,
     // so its card, its stepper link and Collapse all are left out
@@ -671,7 +622,7 @@ function showNcr(ncr, user) {
     const purchasingUpcoming = purchasingState === "upcoming" || purchasingState === "unreached";
 
     $("#section-engineering").hidden = engineeringUpcoming;
-    $("#section-purchasing").hidden = purchasingUpcoming;
+    purchasingCard.hidden = purchasingUpcoming;
     $("[data-collapse-all]").hidden = engineeringUpcoming;
 
     const visibleStageLinks = engineeringUpcoming
@@ -686,16 +637,11 @@ function showNcr(ncr, user) {
 
     applyStageState($("#section-quality"), qualityState);
     applyStageState($("#section-engineering"), engineeringState);
-    applyStageState($("#section-purchasing"), purchasingState);
-    // Only Purchasing roles can edit the Purchasing section
-    if (
-        purchasingState === "current" &&
-        !hasRole(user, ["Operations", "Procurement", "Administrator"])
-    ) {
-        setReadOnly(purchasing);
-
-        const footer = purchasing.querySelector(".stage-card__footer");
-        if (footer) footer.hidden = true;
+    applyStageState(purchasingCard, purchasingState);
+    // Only Purchasing roles fill in Purchasing: everyone else sees it read-only, with no buttons
+    if (purchasingState === "current" && !hasRole(user, PURCHASING_ROLES)) {
+        setReadOnly(purchasingCard);
+        removeFooter(purchasingCard);
     }
 
     if (engineeringState === "skipped") markStageCardSkipped($("#section-engineering"), SKIPPED_ENGINEERING_TEXT);

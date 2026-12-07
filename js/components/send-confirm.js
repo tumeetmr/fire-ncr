@@ -43,13 +43,8 @@ export function confirmSend({ section, destination, items, opener, message }) {
         let confirmed = false;
         const { dialog, panel, body } = buildModal(`Send ${section} to ${destination}?`, TITLE_ID);
 
-        const intro = el(
-            "p",
-            "",
-            message
-                ? `${message} Check what you entered. Once sent, the ${section} section can no longer be edited.`
-                : `Check what you entered. Once sent, the ${section} section can no longer be edited.`
-        );
+        // message: an optional first sentence for a send with a side effect (a failed re-inspection opens a new NCR)
+        const intro = el("p", "", `${message ? `${message} ` : ""}Check what you entered. Once sent, the ${section} section can no longer be edited.`);
         const { label, tick } = buildTickBox(destination);
         // A locked button always says why, and the reason is linked to it
         const locked = el("p", "hint", "Send is locked until the box is ticked.");
