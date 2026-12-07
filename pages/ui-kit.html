@@ -1519,6 +1519,42 @@
                     </div>
                 </section>
 
+                <section id="c-065-demo-bar" class="kit-component" aria-labelledby="c-065-demo-bar-title">
+                    <h3 id="c-065-demo-bar-title">Demo bar <span class="kit-id mono">C-065</span></h3>
+                    <p>In <code>css/molecules/demo-bar.css</code>, built by <code>js/components/demo-bar.js</code>. A floating <strong>Demo</strong> button in the bottom-right corner that opens a panel of demo actions: one-click sign-in, switch user, and Good / Bad quick fill on the NCR form (<code>js/components/demo-tools.js</code>, values in <code>js/utils/demo-data.js</code>). It is only built in demo mode (<code>GET /api/config</code>): only when <code>.env</code> has <code>DEMO_MODE=true</code>. The dashed amber border marks it as not part of the product. Shown here in the page flow with <code>.demo-bar--inline</code>.</p>
+                    <div class="kit-demo">
+                        <aside class="demo-bar demo-bar--inline" aria-label="Demo tools (example)">
+                            <div class="demo-bar__panel" id="kit-demo-bar-panel">
+                                <div class="demo-bar__header">
+                                    <p class="demo-bar__title">Demo tools</p>
+                                    <p class="demo-bar__note">Test site only. Not part of the product</p>
+                                </div>
+                                <div class="demo-bar__groups">
+                                    <section class="demo-bar__group" aria-labelledby="kit-demo-bar-fill">
+                                        <h2 class="demo-bar__group-title" id="kit-demo-bar-fill">Quick fill: Quality</h2>
+                                        <div class="demo-bar__row">
+                                            <button type="button" class="btn btn--secondary btn--sm" aria-label="Fill Quality with good data">Good data</button>
+                                            <button type="button" class="btn btn--secondary btn--sm" aria-label="Fill Quality with bad data">Bad data</button>
+                                        </div>
+                                    </section>
+                                    <section class="demo-bar__group" aria-labelledby="kit-demo-bar-switch">
+                                        <h2 class="demo-bar__group-title" id="kit-demo-bar-switch">Switch user</h2>
+                                        <div class="demo-bar__row">
+                                            <button type="button" class="btn btn--secondary btn--sm" aria-label="Switch user to Engineering">Engineering</button>
+                                            <button type="button" class="btn btn--secondary btn--sm" aria-label="Switch user to Purchasing">Purchasing</button>
+                                            <button type="button" class="btn btn--secondary btn--sm" aria-label="Switch user to Admin">Admin</button>
+                                        </div>
+                                    </section>
+                                </div>
+                            </div>
+                            <button type="button" class="demo-bar__toggle" aria-expanded="true" aria-controls="kit-demo-bar-panel">
+                                <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-shield"></use></svg>
+                                <span class="demo-bar__toggle-text">Demo</span>
+                            </button>
+                        </aside>
+                    </div>
+                </section>
+
                 <section id="c-024-notice-callout" class="kit-component" aria-labelledby="c-024-notice-callout-title">
                     <h3 id="c-024-notice-callout-title">Notice / callout <span class="kit-id mono">C-024</span></h3>
                     <p>A message that sits in the page, <code>.notice</code> in <code>css/molecules/notice.css</code>. Each kind has an icon and a text heading as well as a colour. Use <code>role="alert"</code> for an error that appears after an action and <code>role="status"</code> for other messages that appear later; text that is there on load needs no role.</p>

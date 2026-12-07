@@ -1,6 +1,6 @@
 import { renderNavigation } from "./components/navigation.js";
 import { initDraftPrompt } from "./components/draft-prompt.js";
-import { getCurrentUser } from "./services/auth-service.js";
+import { getCurrentUser, isDemoMode } from "./services/auth-service.js";
 import { isPublicPage, rolesForPage, hasRole, mustSetPassword, redirectToLogin, watchRoleVisibility, HOME_PATH, SET_PASSWORD_PATH } from "./services/access.js";
 
 // Page guard. Rules live in js/services/access.js. Protected pages start hidden
@@ -21,4 +21,10 @@ if (!isPublicPage(path) && !user) {
     initDraftPrompt(user);
     watchRoleVisibility(user);
     document.documentElement.classList.remove("auth-pending");
+
+    // Demo mode only: switch user from the floating demo bar
+    if (user && (await isDemoMode())) {
+        const { addSwitchUser } = await import("./components/demo-tools.js");
+        addSwitchUser(user);
+    }
 }

@@ -21,7 +21,7 @@ export const GROUPS = ["Quality", "Engineering", "Operations", "Procurement", AD
 const WRITE = ["POST", "PATCH", "PUT", "DELETE"];
 
 // Open to signed-out visitors
-export const PUBLIC_PREFIXES = ["/api/auth/", "/api/health"];
+export const PUBLIC_PREFIXES = ["/api/auth/", "/api/health", "/api/config"];
 
 // Role checks on top of "signed in". Add a line here to lock a route down further, e.g.
 //   { prefix: "/api/reports", methods: ["GET"], roles: ["Quality", "Administrator"] }

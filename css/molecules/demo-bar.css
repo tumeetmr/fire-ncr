@@ -1,0 +1,118 @@
+/* Demo bar (molecule). The floating Demo button and its panel of demo actions:
+   one-click sign-in, switch user and Good / Bad quick fill. Built by js/components/demo-bar.js,
+   only in demo mode (DEMO_MODE=true in .env, GET /api/config). The dashed amber border marks it as
+   "not part of the product".
+
+   <aside class="demo-bar" aria-label="Demo tools">
+       <div class="demo-bar__panel" id="demo-bar-panel">
+           <div class="demo-bar__header"><p class="demo-bar__title">Demo tools</p><p class="demo-bar__note">…</p></div>
+           <div class="demo-bar__groups">
+               <section class="demo-bar__group" aria-labelledby="demo-bar-group-1">
+                   <h2 class="demo-bar__group-title" id="demo-bar-group-1">Sign in as</h2>
+                   <div class="demo-bar__row"><button type="button" class="btn btn--secondary btn--sm">Quality</button>…</div>
+               </section>
+           </div>
+       </div>
+       <button type="button" class="demo-bar__toggle" aria-expanded="true" aria-controls="demo-bar-panel">… Demo</button>
+   </aside>
+
+   .demo-bar--inline places it in the page flow instead (ui-kit.html). */
+.demo-bar {
+    position: fixed;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+    max-width: calc(100vw - 2 * var(--space-3));
+}
+
+.demo-bar--inline {
+    position: static;
+    align-items: flex-start;
+}
+
+.demo-bar__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: 2px dashed var(--amber);
+    border-radius: var(--radius-pill);
+    background: var(--amber-soft);
+    color: var(--amber);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+}
+
+.demo-bar__toggle:hover {
+    background: var(--surface);
+}
+
+.demo-bar__toggle[aria-expanded="true"] {
+    background: var(--surface);
+}
+
+.demo-bar__panel {
+    width: 22rem;
+    max-width: 100%;
+    max-height: calc(100vh - var(--touch-target) - 3 * var(--space-3));
+    overflow-y: auto;
+    padding: var(--space-3);
+    border: 2px dashed var(--amber);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-md);
+}
+
+.demo-bar__panel[hidden] {
+    display: none;
+}
+
+.demo-bar__header {
+    margin-bottom: var(--space-3);
+}
+
+.demo-bar__title {
+    margin: 0;
+    font-weight: var(--font-weight-semibold);
+}
+
+.demo-bar__note {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+}
+
+.demo-bar__groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.demo-bar__group-title {
+    margin: 0 0 var(--space-2);
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--letter-spacing-brand);
+    text-transform: uppercase;
+}
+
+.demo-bar__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+@media print {
+    .demo-bar {
+        display: none;
+    }
+}
