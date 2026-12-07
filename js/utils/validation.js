@@ -176,14 +176,13 @@ export function validateSection(section, data, { isWip = false } = {}) {
     return errors;
 }
 
-// == Login and register (issue #438). Same rules as validateRegister/validateLogin in
+// == Login and register (issue #438), the Users page and Set your password (P3-6). Same rules as
 // == server/lib/validation.js; "email already registered" can only come from the server.
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 72;
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v));
 
-export function validateRegister(data) {
-    const errors = {};
+function nameAndEmailErrors(data, errors) {
     for (const [field, label] of [["usrFirstName", "First name"], ["usrLastName", "Last name"]]) {
         if (!isRequired(data[field])) errors[field] = `${label} is required`;
         else if (!maxLength(String(data[field]).trim(), 50)) errors[field] = `${label} must be 50 characters or fewer`;
@@ -191,16 +190,25 @@ export function validateRegister(data) {
     if (!isRequired(data.usrEmail)) errors.usrEmail = "Email is required";
     else if (!isEmail(String(data.usrEmail).trim())) errors.usrEmail = "Enter an email like name@example.com";
     else if (!maxLength(String(data.usrEmail).trim(), 100)) errors.usrEmail = "Email must be 100 characters or fewer";
+}
 
+// The password, and confirmPassword when the form asks for it twice
+function passwordErrors(data, errors, { confirm }) {
     const password = typeof data.password === "string" ? data.password : "";
     if (!password) errors.password = "Password is required";
     else if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
         errors.password = `Password must be ${PASSWORD_MIN} to ${PASSWORD_MAX} characters`;
     }
-    if (!errors.password) {
-      if (!data.confirmPassword) errors.confirmPassword = "Confirm your password";
-      else if (data.confirmPassword !== password) errors.confirmPassword = "Passwords do not match";
+    if (confirm && !errors.password) {
+        if (!data.confirmPassword) errors.confirmPassword = "Confirm your password";
+        else if (data.confirmPassword !== password) errors.confirmPassword = "Passwords do not match";
     }
+}
+
+export function validateRegister(data) {
+    const errors = {};
+    nameAndEmailErrors(data, errors);
+    passwordErrors(data, errors, { confirm: true });
     return errors;
 }
 
@@ -208,5 +216,20 @@ export function validateLogin(data) {
     const errors = {};
     if (!isRequired(data.usrEmail)) errors.usrEmail = "Email is required";
     if (typeof data.password !== "string" || !data.password) errors.password = "Password is required";
+    return errors;
+}
+
+// An Administrator adds a user. The groups come from tick boxes, so only the server checks their names.
+export function validateNewUser(data) {
+    const errors = {};
+    nameAndEmailErrors(data, errors);
+    passwordErrors(data, errors, { confirm: false });
+    return errors;
+}
+
+// Set your password: typed twice
+export function validateSetPassword(data) {
+    const errors = {};
+    passwordErrors(data, errors, { confirm: true });
     return errors;
 }

@@ -151,10 +151,18 @@ Everyone who logs in. (The issue calls this `app_user`.)
 | usrEmail | varchar(100) | Yes | Unique. Used to log in and for notifications. |
 | usrActive | bit | Yes | Default `1`. Set to `0` when someone leaves instead of deleting them, so their NCRs and history stay. |
 | usrPasswordHash | varchar(255) | No | **Prototype 2 (auth).** The scrypt hash of the password, stored as `salt:hash` (hex). Never the password itself. Empty for the seeded demo users, who cannot log in until a password is set. |
+| usrMustChangePassword | bit | Yes | **Prototype 3 (P3-6, #520).** Default `0`. `1` while the user has a temporary password from an Administrator (added on the Users page, or Reset password). Until they choose their own, the API only lets them use `/api/auth/*`. Set back to `0` by `POST /api/auth/set-password`. |
 
 **Built in:** Prototype 2 (login and register, issue #438). A user who registers
 is put in **no group**, so they are read-only until an Administrator adds them
 to a group. Registering never makes someone an Administrator.
+
+**Prototype 3 (P3-6, #520):** the Users page lets an Administrator add users
+(with a temporary password), choose their groups (`UserGroupMember`), reset a
+password and turn an account off (`usrActive = 0`, which also deletes their
+`UserSession` rows). Databases made before P3-6 get the new column from
+`schema.sql` (`ALTER TABLE … ADD COLUMN IF NOT EXISTS`) the next time
+`npm run seed` runs.
 
 ### UserSession
 

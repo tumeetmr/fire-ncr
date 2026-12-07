@@ -1037,7 +1037,8 @@ The server finds the current user in `server/lib/current-user.js`, in this order
 
 ### Authentication
 
-Four endpoints, issue #438. All use the normal `{ ok, data }` / `{ ok, errors }`
+Four endpoints from issue #438, plus `POST /api/auth/set-password` from P3-6
+(#520). All use the normal `{ ok, data }` / `{ ok, errors }`
 shapes. The session is a random token in the cookie `ncr_session`
 (`httpOnly`, `SameSite=Lax`, `Path=/`, 8 hours, plus `Secure` in production).
 Passwords are hashed with `crypto.scrypt` and a random salt (see
@@ -1047,8 +1048,11 @@ token in a response, a log line or the history.
 A *user* object is always:
 
 ```json
-{ "Id": 5, "usrFirstName": "Priya", "usrLastName": "Shah", "usrEmail": "priya@crossfire.example", "groups": ["Engineering"] }
+{ "Id": 5, "usrFirstName": "Priya", "usrLastName": "Shah", "usrEmail": "priya@crossfire.example", "usrMustChangePassword": 0, "groups": ["Engineering"] }
 ```
+
+`usrMustChangePassword` is `1` while the user is signing in with a temporary
+password from an Administrator (see *Users* below), `0` otherwise.
 
 #### POST /api/auth/register
 
@@ -1081,12 +1085,107 @@ No body. Deletes the session row and clears the cookie. Always `200`
 of an active user. `401` `{ "_form": "Not signed in" }` otherwise. The frontend
 calls this on every page load to fill the top bar.
 
+#### POST /api/auth/set-password
+
+P3-6. The signed-in user chooses their own password. Send
+`{ "password", "confirmPassword" }`. Rules: password 8–72 characters;
+`confirmPassword` must match. Saves the new hash, sets
+`usrMustChangePassword = 0`, keeps the current session, and answers `200` with
+`{ "user": { … } }`.
+Errors: `401` `{ "_form": "Not signed in" }` without a session (the demo header
+does not count); `400` with `password` / `confirmPassword` keys.
+
+The frontend sends anyone with `usrMustChangePassword = 1` to
+`/pages/set-password.html` from every page (`js/app.js`) until this succeeds.
+
 #### Who must be signed in
 
 Every `/api/` endpoint except `/api/auth/*` and `/api/health` needs a session,
 or (only when `ALLOW_DEMO_USER=true`, development) the demo header. Otherwise
-`401`. The rules live in `server/lib/access.js`. A signed-in user who is in no group gets
-`403` `{ "_form": "You have read-only access" }` on any write.
+`401`. The rules live in `server/lib/access.js`:
+
+| Who | What they get |
+|---|---|
+| Signed in with a temporary password (`usrMustChangePassword = 1`) | `403` `{ "_form": "Set your password first" }` on everything outside `/api/auth/*` |
+| In no group | `403` `{ "_form": "You have read-only access" }` on any write |
+| Not an Administrator | `403` `{ "_form": "You do not have access to this" }` on any `/api/users` request |
+
+### Users
+
+P3-6 (#520). The Users page (`/pages/users.html`). **Administrators only**:
+everyone else gets `403` (see *Who must be signed in*). Code:
+`server/routes/users.js`. **Never** put a password or hash in a response or a
+log line.
+
+Each endpoint answers with a *user* object (as in *Authentication*) plus
+`usrActive`:
+
+```json
+{ "Id": 5, "usrFirstName": "Priya", "usrLastName": "Shah", "usrEmail": "priya@crossfire.example", "usrMustChangePassword": 0, "groups": ["Engineering"], "usrActive": 1 }
+```
+
+`groups` is a list of names from `Quality`, `Engineering`, `Operations`,
+`Procurement`, `Administrator` (`GROUPS` in `server/lib/access.js`), each at
+most once. An empty list means read-only. One person can be in several groups.
+
+An Administrator **cannot** remove their own `Administrator` group, turn off
+their own account, or reset their own password. Another Administrator has to do
+it. So there is always at least one Administrator.
+
+#### GET /api/users
+
+Every user, turned-off ones too, sorted by last name then first name.
+`200` with a list of users.
+
+#### POST /api/users
+
+Adds a user. Send
+`{ "usrFirstName", "usrLastName", "usrEmail", "groups", "password" }`.
+Rules: the same name and email rules as register (email not already used,
+ignoring upper/lower case); `groups` a valid list (may be empty); `password` is
+the **temporary** password, 8–72 characters, typed once. The user is created
+active, with `usrMustChangePassword = 1`, so they must choose their own
+password the first time they sign in. Answers `201` with the new user.
+
+Errors `400` with field keys, for example:
+
+| Key | Message |
+|---|---|
+| `usrEmail` | `That email is already registered` |
+| `groups` | `Groups must be a list` · `Each group must be one of: Quality, Engineering, Operations, Procurement, Administrator` · `A group is listed twice` |
+| `password` | `Password is required` · `Password must be 8 to 72 characters` |
+
+#### PATCH /api/users/:id
+
+Changes a user's groups, turns the account on or off, or both. Send
+`{ "groups": [ … ] }`, `{ "usrActive": 0 | 1 }` or both. `groups` replaces the
+user's groups completely. Turning an account off (`usrActive: 0`) also signs the
+user out everywhere; they cannot sign in until it is turned back on. Group
+changes take effect on the user's next request (no new sign-in needed).
+Answers `200` with the updated user.
+
+Errors:
+
+| Code | Body | When |
+|---|---|---|
+| `400` | `{ "_form": "Send groups, usrActive or both" }` | Neither was sent |
+| `400` | `{ "groups": … }` | Not a valid list (messages as above) |
+| `400` | `{ "usrActive": "usrActive must be 0 or 1" }` | |
+| `400` | `{ "groups": "You cannot remove your own Administrator group. Ask another Administrator." }` | Editing yourself without `Administrator` |
+| `400` | `{ "usrActive": "You cannot turn off your own account. Ask another Administrator." }` | |
+| `404` | `{ "_form": "User 99 was not found" }` | |
+
+#### POST /api/users/:id/reset-password
+
+Gives the user a new temporary password. Send `{ "password" }` (8–72
+characters; the Users page generates one). Sets `usrMustChangePassword = 1` and
+signs the user out everywhere. Answers `200` with the updated user. The page
+shows the temporary password once, so the Administrator can pass it on; only
+the hash is stored.
+
+Errors: `400` `{ "password": … }`; `400`
+`{ "_form": "You cannot reset your own password here. Ask another Administrator." }`
+for your own account; `404` as above.
 
 ### GET /api/notifications
 

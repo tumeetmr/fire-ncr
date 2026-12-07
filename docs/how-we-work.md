@@ -71,6 +71,24 @@ Without signing in, the API answers `401`. For local testing with `requests.http
 set `ALLOW_DEMO_USER=true` in `.env`: the server then treats unsigned requests as
 Sam Lee, the Quality user (or the user in the `X-Demo-User-Id` header). Never set it on Vercel.
 
+### How to add a user (P3-6, #520)
+
+1. Sign in as an Administrator (for example `tumee@firencr.com`), open the menu and choose **Users**.
+2. Press **Add user**. Fill in first name, last name and email, and tick every group the
+   person works in (none = read-only).
+3. Type a temporary password or press **Generate**. Copy it now: it is not shown again.
+4. **Save**. The new row says *Must set password*. Give the person their email and the
+   temporary password.
+5. They sign in with it and land on **Set your password**. Nothing else works until they
+   save their own, then the row says *Active*.
+
+**Edit** on a row changes groups (takes effect on their next click), **Reset password**
+(a new temporary one, shown once, and they are signed out everywhere), or
+**Turn off account** (signed out everywhere, cannot sign in until it is turned back on).
+You cannot remove your own Administrator group, reset your own password or turn yourself
+off: ask another Administrator. To test the API instead, use the P3-6 block at the end of
+`requests.http`.
+
 **Access rules (who can see or call what)**
 - Pages: `js/services/access.js`. New pages need a login by default; add a page to
   `PUBLIC_PAGES` to open it, or to `PAGE_ROLES` to limit it to a role.

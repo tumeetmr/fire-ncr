@@ -3,8 +3,7 @@
 
 import { ok, fail } from "../lib/respond.js";
 import { listNotifications, markNotificationRead } from "../db/notification-repo.js";
-
-const GROUPS = ["Quality", "Engineering", "Operations", "Procurement", "Administrator"];
+import { GROUPS } from "../lib/access.js";
 
 export default async function notificationRoutes(app) {
   app.get("/api/notifications", async (request, reply) => {

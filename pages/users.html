@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" class="auth-pending">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users | Fire-NCR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/print.css" media="print">
+    <script type="module" src="../js/app.js"></script>
+    <script type="module" src="../js/pages/users.js"></script>
+</head>
+<body>
+    <main id="main" class="dashboard-page">
+        <header class="dashboard-page__header">
+            <div>
+                <h1>Users</h1>
+            </div>
+        </header>
+
+        <div class="catalog-toolbar" role="group" aria-label="Filter users">
+            <form class="search search--toolbar" role="search" data-search id="user-search">
+                <label class="sr-only" for="user-search-input">Search by name, email or group</label>
+                <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                <input class="search__input" id="user-search-input" type="search" name="q" placeholder="Search by name, email or group" autocomplete="off">
+                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+            </form>
+
+            <div>
+                <label class="sr-only" for="user-group-select">Group</label>
+                <select class="select" id="user-group-select" name="group">
+                    <option value="">All groups</option>
+                </select>
+            </div>
+            <div>
+                <label class="sr-only" for="user-status-select">Status</label>
+                <select class="select" id="user-status-select" name="status">
+                    <option value="">All statuses</option>
+                </select>
+            </div>
+
+            <div class="catalog-toolbar__actions">
+                <button type="button" class="btn btn--primary" id="add-user" disabled>
+                    <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>
+                    Add user
+                </button>
+            </div>
+        </div>
+
+        <div class="log-table catalog-table">
+            <div class="log-table__scroll">
+                <table class="log-table__table" id="user-table">
+                    <caption class="sr-only">Users. Use the column header buttons to sort.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col"><button type="button" class="sort-btn" data-sort="name">Name</button></th>
+                            <th scope="col"><button type="button" class="sort-btn" data-sort="email">Email</button></th>
+                            <th scope="col">Groups</th>
+                            <th scope="col"><button type="button" class="sort-btn" data-sort="status">Status</button></th>
+                            <th scope="col"><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="log-table__footer"><div id="pager"></div></div>
+        </div>
+
+        <dialog class="modal" id="add-user-modal" aria-labelledby="add-user-title" aria-modal="true">
+            <div class="modal__panel">
+                <header class="modal__head">
+                    <h2 class="modal__title" id="add-user-title">Add user</h2>
+                    <button type="button" class="icon-btn" data-modal-close aria-label="Close dialog"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                </header>
+                <form class="catalog-form" id="add-user-form" novalidate>
+                    <div class="modal__body">
+                        <div class="field is-required">
+                            <label class="label" for="f-usrFirstName">First name <span class="label__star" aria-hidden="true">*</span></label>
+                            <input class="input" id="f-usrFirstName" name="usrFirstName" type="text" maxlength="50" autocomplete="off" required aria-required="true" autofocus>
+                        </div>
+                        <div class="field is-required">
+                            <label class="label" for="f-usrLastName">Last name <span class="label__star" aria-hidden="true">*</span></label>
+                            <input class="input" id="f-usrLastName" name="usrLastName" type="text" maxlength="50" autocomplete="off" required aria-required="true">
+                        </div>
+                        <div class="field is-required">
+                            <label class="label" for="f-usrEmail">Email <span class="label__star" aria-hidden="true">*</span></label>
+                            <input class="input" id="f-usrEmail" name="usrEmail" type="email" maxlength="100" autocomplete="off" required aria-required="true">
+                        </div>
+                        <div data-group-choices></div>
+                        <div class="field is-required">
+                            <label class="label" for="f-password">Temporary password <span class="label__star" aria-hidden="true">*</span></label>
+                            <input class="input mono" id="f-password" name="password" type="text" maxlength="72" autocomplete="off" spellcheck="false" required aria-required="true" aria-describedby="f-password-help">
+                            <p class="hint" id="f-password-help">8 to 72 characters. Copy it before you save: it is not shown again. They choose their own password the first time they sign in.</p>
+                            <div>
+                                <button type="button" class="btn btn--secondary btn--sm" id="generate-password">Generate</button>
+                            </div>
+                        </div>
+                    </div>
+                    <footer class="modal__foot">
+                        <button type="button" class="btn btn--secondary" data-modal-close>Cancel</button>
+                        <button type="submit" class="btn btn--primary" id="add-user-save">Save</button>
+                    </footer>
+                </form>
+            </div>
+        </dialog>
+    </main>
+</body>
+</html>

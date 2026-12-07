@@ -7,15 +7,17 @@ import { readDraft, DRAFTS_CHANGED } from "./draft-autosave.js";
 import { iconHtml as icon } from "../utils/icons.js";
 import { PAGES, NEW_NCR_URL } from "../utils/paths.js";
 import { getCurrentUser, logout } from "../services/auth-service.js";
+import { ADMINISTRATOR } from "../services/access.js";
 import { initNotificationBell } from "./notification-bell.js";
 
 const DESKTOP = window.matchMedia("(min-width: 1024px)");
 
-const NEW_NCR = { href: NEW_NCR_URL, label: "New NCR", icon: "plus" };
-// Only these groups may create an NCR (the server's SECTION_ROLES.quality); everyone else never sees the link
-const NEW_NCR_ROLES = "Quality,Administrator";
+// roles: the data-roles value (js/services/access.js); a link with roles is hidden from everyone else.
+// Only these groups may create an NCR (the server's SECTION_ROLES.quality).
+const NEW_NCR = { href: NEW_NCR_URL, label: "New NCR", icon: "plus", roles: "Quality,Administrator" };
 const DASHBOARD = { href: PAGES.dashboard, label: "NCR log", tabLabel: "Log", icon: "dashboard" };
 const CATALOG = { href: PAGES.suppliers, label: "Suppliers and products", tabLabel: "Catalog", icon: "list" };
+const USERS = { href: PAGES.users, label: "Users", icon: "user", roles: ADMINISTRATOR };
 const HELP = { href: PAGES.help, label: "Help", icon: "help" };
 
 const initials = (user) => `${user.usrFirstName[0] ?? ""}${user.usrLastName[0] ?? ""}`.toUpperCase();
@@ -24,6 +26,7 @@ const initials = (user) => `${user.usrFirstName[0] ?? ""}${user.usrLastName[0] ?
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
 const current = (item, path) => (item.href === path ? ' aria-current="page"' : "");
+const roles = (item) => (item.roles ? ` data-roles="${item.roles}"` : "");
 
 // An old half-written NCR can still wait in localStorage until it is moved to the
 // server. Server drafts arrive later through DRAFTS_CHANGED (see setDraftIndicator).
@@ -49,10 +52,10 @@ function setDraftIndicator(shell, hasDraft) {
 }
 
 const sideLink = (item, path) =>
-    `<a class="side-nav__link" href="${item.href}"${current(item, path)}>${icon(item.icon)}${item.label}</a>`;
+    `<a class="side-nav__link"${roles(item)} href="${item.href}"${current(item, path)}>${icon(item.icon)}${item.label}</a>`;
 
 const tabLink = (item, path) =>
-    `<a class="tab-bar__tab"${item === NEW_NCR ? ` data-roles="${NEW_NCR_ROLES}"` : ""} href="${item.href}"${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span></a>`;
+    `<a class="tab-bar__tab"${roles(item)} href="${item.href}"${current(item, path)}>${icon(item.icon, "icon--lg")}<span class="tab-bar__label">${item.tabLabel ?? item.label}</span></a>`;
 
 const headerHtml = () => `
     <header class="app-header">
@@ -90,9 +93,10 @@ const sideNavHtml = (path) => `
             <span class="side-nav__title">Menu</span>
             <button type="button" class="icon-btn" data-drawer-close aria-label="Close menu">${icon("close")}</button>
         </div>
-        <a class="side-nav__cta" data-roles="${NEW_NCR_ROLES}" href="${NEW_NCR.href}"${current(NEW_NCR, path)}>${icon(NEW_NCR.icon)}${NEW_NCR.label}${hasLocalDraft() ? DRAFT_CHIP : ""}</a>
+        <a class="side-nav__cta"${roles(NEW_NCR)} href="${NEW_NCR.href}"${current(NEW_NCR, path)}>${icon(NEW_NCR.icon)}${NEW_NCR.label}${hasLocalDraft() ? DRAFT_CHIP : ""}</a>
         ${sideLink(DASHBOARD, path)}
         ${sideLink(CATALOG, path)}
+        ${sideLink(USERS, path)}
         <p class="side-nav__label">Support</p>
         ${sideLink(HELP, path)}
     </nav>
