@@ -25,10 +25,11 @@ const STEP_CLASS = {
     unreached: "stepper__step--locked"
 };
 
-// A closed NCR whose Purchasing section was never completed (closed by hand, replaced or cancelled).
-// The API sends ncrPurchasingComplete; completing Purchasing is what closes an NCR normally.
+// A closed NCR whose Close-out section was never completed (closed by hand, replaced or cancelled).
+// The API sends ncrCloseoutComplete; completing Close-out is what closes an NCR normally
+// (NCRs that Purchasing closed before P3-12 count as complete too).
 export function isClosedEarly(ncr) {
-    return ncr.ncrStatus === "Closed" && !ncr.ncrPurchasingComplete;
+    return ncr.ncrStatus === "Closed" && !ncr.ncrCloseoutComplete;
 }
 
 // done, current, upcoming, skipped, stopped or unreached, for the stage at this index

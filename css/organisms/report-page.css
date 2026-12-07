@@ -232,8 +232,8 @@
     padding: var(--report-box-description-padding);
 }
 
-/* Sign-off and close spans both columns */
-.report-page__box-grid--purchasing [data-report-group="close"] {
+/* Sign-off spans both columns */
+.report-page__box-grid--purchasing [data-report-group="signoff"] {
     grid-column: 1 / -1;
 }
 
@@ -295,7 +295,7 @@
         grid-template-columns: 1fr;
     }
 
-    .report-page__box-grid--purchasing [data-report-group="close"] {
+    .report-page__box-grid--purchasing [data-report-group="signoff"] {
         grid-column: auto;
     }
 }

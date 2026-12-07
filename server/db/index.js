@@ -30,14 +30,14 @@ const CAMEL_NAMES = [
 	"engUpdatedRev", "engRevisionDate", "engEngineerUserId", "engDate",
 	"purNCRId", "purDecision", "purCARRaised", "purCARNumber", "purFollowUpRequired", "purFollowUpType", "purFollowUpDate",
 	"purReturnRequested", "purRMANumber", "purCarrierName", "purCarrierAccountNo", "purDisposeOnSite", "purReplacementDate",
-	"purSapReturnDone", "purCreditExpected", "purBillSupplier", "purManagerUserId", "purDate", "purReinspectAcceptable",
-	"purInspectorUserId", "purInspectDate",
+	"purSapReturnDone", "purCreditExpected", "purBillSupplier", "purManagerUserId", "purDate",
+	"cloNCRId", "cloReinspectAcceptable", "cloInspectorUserId", "cloInspectDate",
 	"notNCRId", "notGroupId", "notType", "notMessage", "notCreatedByUserId", "notCreatedAt", "notReadAt",
 	"hstNCRId", "hstUserId", "hstAction", "hstFromStage", "hstToStage", "hstFromStatus", "hstToStatus", "hstTimestamp",
 	"attNCRId", "attType", "attFileName", "attLocation", "attDescription", "attUploadedByUserId", "attUploadedDate",
 	// aliases used in the repo queries
 	"ncrId", "ncrStage", "ncrClosedAt", "supId", "prodId", "usrId", "repId", "repNumber", "replacedId", "replacedNumber", "userId",
-	"ncrDraftSection", "ncrPurchasingComplete", "managerId", "managerFirstName", "managerLastName",
+	"ncrDraftSection", "ncrPurchasingComplete", "ncrCloseoutComplete", "managerId", "managerFirstName", "managerLastName",
 	"inspectorId", "inspectorFirstName", "inspectorLastName",
 ];
 const camelByLowercase = new Map(CAMEL_NAMES.map((name) => [name.toLowerCase(), name]));

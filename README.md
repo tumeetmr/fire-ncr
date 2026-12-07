@@ -76,7 +76,7 @@ never commit it):
    are kept:
 
    ```sql
-   TRUNCATE ncr, ncr_engineering, ncr_purchasing, ncr_history, ncr_attachment, notification RESTART IDENTITY;
+   TRUNCATE ncr, ncr_engineering, ncr_purchasing, ncr_closeout, ncr_history, ncr_attachment, notification RESTART IDENTITY;
    ```
 
 Use the **dev** branch locally. **main** is the database of the deployed site.

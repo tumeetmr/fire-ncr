@@ -55,7 +55,7 @@ const PICKER_LOOKUPS = {
     ncrQualityUserId: ["users", "usrEmail"],
     engEngineerUserId: ["users", "usrEmail"],
     purManagerUserId: ["users", "usrEmail"],
-    purInspectorUserId: ["users", "usrEmail"]
+    cloInspectorUserId: ["users", "usrEmail"]
 };
 
 /* The demo values with each picker's name swapped for its Id from GET /api/lookups.

@@ -2,12 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { query, transaction } from "./index.js";
-import { InsertNcr, SaveNcrEngineering, SaveNcrPurchasing, STAGE_SQL } from "./ncr-repo.js";
+import { InsertNcr, SaveNcrEngineering, SaveNcrPurchasing, SaveNcrCloseout, STAGE_SQL } from "./ncr-repo.js";
 import { hashPassword } from "../lib/password.js";
 import { appendHistory, cancelledAction, ACTIONS } from "../lib/audit.js";
 import { noticeFor, closedNotice, saveNotice, REINSPECTION_FAILED } from "../lib/notices.js";
 import { validateSection } from "../lib/validation.js";
-import { DISPLAY_STATUSES, displayStatus } from "../lib/workflow.js";
+import { DISPLAY_STATUSES, SECTION_STAGE, displayStatus } from "../lib/workflow.js";
 
 // Run by hand with: npm run seed (creates the tables if they are missing, then loads the sample data once)
 
@@ -90,17 +90,19 @@ const ADMIN = "tumee@firencr.com";
 // == History actions, written the way the routes write them
 const A = ACTIONS;
 const CLOSED_REINSPECTION_FAILED = `${A.closed}: ${REINSPECTION_FAILED}`;
+// == Stage names used in the events below
+const CLOSEOUT = "Quality Close-out";
 
 // == The seeded Cancelled NCR (2026-004): the whole reason goes on the NCR, the shortened one in its history row
 const CANCEL_REASON_004 = "Raised against the wrong purchase order; the parts were never received from this supplier.";
 
-// == NCRs (docs/data-model.md -> Sample data). 17 NCRs in all six display statuses, numbered in the order they were made.
+// == NCRs (docs/data-model.md -> Sample data). 17 NCRs in all seven display statuses, numbered in the order they were made.
 // == age = days ago. Each event is one history row: user, action, from/to stage, from/to status.
 // == hour (UTC) is optional; it defaults to 13 + the event's place in the list, so events on one day stay in order.
 // == Status, created/updated, the sign-off dates and the notices are all worked out from the events in the loop below.
 const ncrs = [
     {
-        // Closed, all three sections: the report demo (supplier return, CAR, follow-up)
+        // Closed, all four sections: the report demo (supplier return, CAR, follow-up)
         number: "2026-001", process: "Supplier or Rec-Insp", supplier: "Northern Castings", product: "004512",
         po: "PO-44702", sales: "SO-10184", received: 30, defective: 3,
         defect: "Three side plates have mounting holes drilled outside the drawing tolerance.", marked: 1, engineering: 1,
@@ -110,12 +112,13 @@ const ncrs = [
             { age: 85, user: ENGINEER, action: A.engineeringDraftSaved },
             { age: 84, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
             { age: 80, user: PROCUREMENT, action: A.purchasingDraftSaved },
-            { age: 76, user: PROCUREMENT, action: A.sectionCompleted, from: "Operations" },
-            { age: 76, user: PROCUREMENT, action: A.closed, from: "Operations", fromStatus: "Active", toStatus: "Closed" },
+            { age: 76, user: PROCUREMENT, action: A.sectionCompleted, from: "Operations", to: CLOSEOUT },
+            { age: 74, user: QUALITY, action: A.sectionCompleted, from: CLOSEOUT },
+            { age: 74, user: QUALITY, action: A.closed, from: CLOSEOUT, fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
-        // Closed, all three sections, WIP (no supplier, so no supplier return)
+        // Closed, all four sections, WIP (no supplier, so no supplier return)
         number: "2026-002", process: "WIP (Production Order)", supplier: null, product: "007730",
         po: "PRD-00902", sales: "SO-10208", received: 16, defective: 2,
         defect: "Two hopper liners show an incomplete weld along the lower return flange.", marked: 1, engineering: 1,
@@ -123,12 +126,13 @@ const ncrs = [
             { age: 74, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
             { age: 73, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
             { age: 70, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
-            { age: 66, user: OPERATIONS, action: A.sectionCompleted, from: "Operations" },
-            { age: 66, user: OPERATIONS, action: A.closed, from: "Operations", fromStatus: "Active", toStatus: "Closed" },
+            { age: 66, user: OPERATIONS, action: A.sectionCompleted, from: "Operations", to: CLOSEOUT },
+            { age: 65, user: QUALITY, action: A.sectionCompleted, from: CLOSEOUT },
+            { age: 65, user: QUALITY, action: A.closed, from: CLOSEOUT, fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
-        // Closed, all three sections, supplier NCR scrapped on site (no return)
+        // Closed, all four sections, supplier NCR scrapped on site (no return)
         number: "2026-003", process: "Supplier or Rec-Insp", supplier: "Bot & Nut Co.", product: "100146",
         po: "PO-44655", sales: "SO-10162", received: 500, defective: 25,
         defect: "Twenty-five flange bolts fail the head marking check and are not Grade 8.", marked: 1, engineering: 1,
@@ -136,8 +140,9 @@ const ncrs = [
             { age: 63, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
             { age: 62, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
             { age: 59, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
-            { age: 55, user: PROCUREMENT, action: A.sectionCompleted, from: "Operations" },
-            { age: 55, user: PROCUREMENT, action: A.closed, from: "Operations", fromStatus: "Active", toStatus: "Closed" },
+            { age: 55, user: PROCUREMENT, action: A.sectionCompleted, from: "Operations", to: CLOSEOUT },
+            { age: 54, user: QUALITY, action: A.sectionCompleted, from: CLOSEOUT },
+            { age: 54, user: QUALITY, action: A.closed, from: CLOSEOUT, fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
@@ -153,7 +158,7 @@ const ncrs = [
         ],
     },
     {
-        // Closed because the re-inspection failed: Purchasing's submit closed it and opened 2026-012 for Quality
+        // Closed because the re-inspection failed: Quality's close-out closed it and opened 2026-012 for Quality
         number: "2026-005", process: "Supplier or Rec-Insp", supplier: "Precision Components", product: "001284",
         po: "PO-44966", sales: "SO-10331", received: 14, defective: 2,
         defect: "Two shafts have excessive runout at the coupling end and cannot be corrected to tolerance.", marked: 1, engineering: 1,
@@ -163,12 +168,13 @@ const ncrs = [
             { age: 29, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
             { age: 26, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
             { age: 22, user: PROCUREMENT, action: A.purchasingDraftSaved },
-            { age: 6, hour: 14, user: PROCUREMENT, action: A.sectionCompleted, from: "Operations" },
-            { age: 6, hour: 14, user: PROCUREMENT, action: CLOSED_REINSPECTION_FAILED, from: "Operations", fromStatus: "Active", toStatus: "Closed" },
+            { age: 8, user: PROCUREMENT, action: A.sectionCompleted, from: "Operations", to: CLOSEOUT },
+            { age: 6, hour: 14, user: QUALITY, action: A.sectionCompleted, from: CLOSEOUT },
+            { age: 6, hour: 14, user: QUALITY, action: CLOSED_REINSPECTION_FAILED, from: CLOSEOUT, fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
-        // With Purchasing: supplier NCR, Engineering finished
+        // With Quality (close-out), close-out draft saved: Purchasing finished, in the Quality user's My drafts
         number: "2026-006", process: "Supplier or Rec-Insp", supplier: "Northern Castings", product: "009105",
         po: "PO-44940", sales: "SO-10302", received: 32, defective: 3,
         defect: "Three brackets have casting porosity visible at the machined bearing face.", marked: 1, engineering: 1,
@@ -176,6 +182,8 @@ const ncrs = [
             { age: 26, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
             { age: 25, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
             { age: 21, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
+            { age: 5, user: OPERATIONS, action: A.sectionCompleted, from: "Operations", to: CLOSEOUT },
+            { age: 2, user: QUALITY, action: A.closeoutDraftSaved },
         ],
     },
     {
@@ -239,7 +247,7 @@ const ncrs = [
         // and the person who closed 2026-005 creates it (same time as that close)
         number: "2026-012", replaces: "2026-005",
         events: [
-            { age: 6, hour: 14, user: PROCUREMENT, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 6, hour: 14, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
         ],
     },
     {
@@ -306,32 +314,50 @@ const engineering = {
 };
 
 // == PURCHASING SECTIONS, keyed by NCR number. Finished when the history has "Section completed" out of Purchasing
-// == (stage "Operations"): then the Operations Manager, the inspector and both dates are filled in from that row.
-// == followUpIn / replacementIn are days after that sign-off. reinspect 0 = failed (the NCR was replaced).
+// == (stage "Operations"): then the Operations Manager and the date are filled in from that row.
+// == followUpIn / replacementIn are days after that sign-off.
 // == A WIP NCR leaves the supplier return empty. Otherwise it is a saved draft and keeps only what is written here.
 const purchasing = {
     "2026-001": {
         decision: "Return to Supplier (rework / replacement)", carRaised: 1, carNumber: "CAR-2026-004",
         followUp: 1, followUpType: "Supplier audit of the drilling fixture", followUpIn: 30,
         returnRequested: 1, rmaNumber: "RMA-NC-58120", carrierName: "Purolator Freight", carrierAccountNo: "PF-220481",
-        replacementIn: 14, sapReturnDone: 1, creditExpected: 1, billSupplier: 0, reinspect: 1,
+        replacementIn: 14, sapReturnDone: 1, creditExpected: 1, billSupplier: 0,
     },
-    "2026-002": { decision: "Rework In-House", carRaised: 0, followUp: 0, reinspect: 1 },
+    "2026-002": { decision: "Rework In-House", carRaised: 0, followUp: 0 },
     "2026-003": {
         decision: "Scrap in House", carRaised: 1, carNumber: "CAR-2026-011", followUp: 0,
-        returnRequested: 0, disposeOnSite: 1, replacementIn: 10, sapReturnDone: 0, creditExpected: 1, billSupplier: 1, reinspect: 1,
+        returnRequested: 0, disposeOnSite: 1, replacementIn: 10, sapReturnDone: 0, creditExpected: 1, billSupplier: 1,
     },
     "2026-005": {
         decision: "Return to Supplier (rework / replacement)", carRaised: 1, carNumber: "CAR-2026-019",
         followUp: 1, followUpType: "Re-inspect the replacement shafts on arrival", followUpIn: 10,
         returnRequested: 1, rmaNumber: "RMA-PC-7731", carrierName: "Day & Ross", carrierAccountNo: "DR-88104",
-        replacementIn: 10, sapReturnDone: 1, creditExpected: 0, billSupplier: 1, reinspect: 0,
+        replacementIn: 10, sapReturnDone: 1, creditExpected: 0, billSupplier: 1,
+    },
+    "2026-006": {
+        decision: "Scrap in House", carRaised: 0, followUp: 0,
+        returnRequested: 0, disposeOnSite: 1, sapReturnDone: 1, creditExpected: 1, billSupplier: 0,
     },
     "2026-009": {
         decision: "Return to Supplier (rework / replacement)", carRaised: 1, carNumber: "CAR-2026-027",
         returnRequested: 1, rmaNumber: "RMA-AF-30215",
     },
 };
+
+// == CLOSE-OUT SECTIONS, keyed by NCR number. Finished when the history has "Section completed" out of close-out:
+// == then the inspector (the Quality user) and the date are filled in from that row. reinspect 0 = failed (the NCR
+// == was replaced). Otherwise it is a saved draft and keeps only what is written here.
+const closeout = {
+    "2026-001": { reinspect: 1 },
+    "2026-002": { reinspect: 1 },
+    "2026-003": { reinspect: 1 },
+    "2026-005": { reinspect: 0 },
+    "2026-006": { reinspect: 1 },
+};
+
+// == The section each stage belongs to (the reverse of SECTION_STAGE), for the notice a "Section completed" makes
+const SECTION_BY_STAGE = Object.fromEntries(Object.entries(SECTION_STAGE).map(([section, stage]) => [stage, section]));
 
 // == A notice nobody acted on counts as read after this many days
 const NOTICE_READ_AFTER = 16;
@@ -391,7 +417,7 @@ async function engineeringRow(eng, events, userId) {
     };
 }
 
-// == The purchasing row for an NCR: a finished one is signed and re-inspected on the day it was completed
+// == The purchasing row for an NCR: a finished one is signed on the day it was completed
 async function purchasingRow(pur, events, userId) {
     const done = completedEvent(events, "Operations");
     const signedAge = done ? done.age : null;
@@ -415,9 +441,16 @@ async function purchasingRow(pur, events, userId) {
         purBillSupplier: pur.billSupplier ?? null,
         purManagerUserId: done ? await userId(OPERATIONS) : null,
         purDate: signed,
-        purReinspectAcceptable: done ? pur.reinspect : null,
-        purInspectorUserId: done ? await userId(QUALITY) : null,
-        purInspectDate: signed,
+    };
+}
+
+// == The close-out row for an NCR: a finished one is re-inspected and signed on the day it was completed
+async function closeoutRow(clo, events, userId) {
+    const done = completedEvent(events, CLOSEOUT);
+    return {
+        cloReinspectAcceptable: clo.reinspect ?? null,
+        cloInspectorUserId: done ? await userId(QUALITY) : null,
+        cloInspectDate: done ? eventTime(done, events.indexOf(done)).slice(0, 10) : null,
     };
 }
 
@@ -543,7 +576,7 @@ export async function seedDatabase() {
                 await run("UPDATE ncr SET ncrCancelReason = $1 WHERE Id = $2", [ncr.cancelReason, ncrId]);
             }
 
-            // == Engineering and Purchasing sections. A draft keeps only the fields that were filled in, a finished one passes the submit check.
+            // == Engineering, Purchasing and Close-out sections. A draft keeps only the fields that were filled in, a finished one passes the submit check.
             const eng = engineering[ncr.number] && await engineeringRow(engineering[ncr.number], events, userId);
             if (eng) {
                 if (eng.engDate) checkSection("engineering", ncr.number, eng, isWip);
@@ -553,6 +586,11 @@ export async function seedDatabase() {
                 const pur = await purchasingRow(purchasing[ncr.number], events, userId);
                 if (pur.purDate) checkSection("purchasing", ncr.number, pur, isWip);
                 await SaveNcrPurchasing(ncrId, pur, run);
+            }
+            if (closeout[ncr.number]) {
+                const clo = await closeoutRow(closeout[ncr.number], events, userId);
+                if (clo.cloInspectDate) checkSection("closeout", ncr.number, clo, isWip);
+                await SaveNcrCloseout(ncrId, clo, run);
             }
 
             // == History, and the notice each submit makes (the same messages the routes write, from server/lib/notices.js)
@@ -566,14 +604,14 @@ export async function seedDatabase() {
 
                 if (event.action !== ACTIONS.sectionCompleted) continue;
                 const named = { ncrNumber: ncr.number };
-                const notice = event.from === "Operations"
+                const notice = event.from === CLOSEOUT
                     ? closedNotice(named, ncr.replacedBy)
-                    : noticeFor(event.from === "Quality" ? "quality" : "engineering", named, { engDisposition: eng?.engDisposition }, event.to);
+                    : noticeFor(SECTION_BY_STAGE[event.from], named, { engDisposition: eng?.engDisposition }, event.to);
                 if (!notice) continue;
                 await saveNotice(notice, ncrId, eventUserId, run, at);
-                // == Read once someone worked on the NCR after it (a Purchasing close has nobody after it) or after
+                // == Read once someone worked on the NCR after it (a close-out close has nobody after it) or after
                 // == NOTICE_READ_AFTER days; the rest are still unread in the bell
-                const actedOn = event.from !== "Operations" && index < events.length - 1;
+                const actedOn = event.from !== CLOSEOUT && index < events.length - 1;
                 if (actedOn || event.age >= NOTICE_READ_AFTER) {
                     await run("UPDATE notification SET notReadAt = $1::timestamptz + interval '1 hour' WHERE notNCRId = $2 AND notCreatedAt = $1",
                         [at, ncrId]);

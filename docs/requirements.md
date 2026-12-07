@@ -2,10 +2,17 @@
 
 From `CrossfirePrototype3_Pres4.pdf` and `Rubric-P3Final.pdf` (Week 12). The plan, the owners and
 the clean-code rules are in the pinned issue #514 (P3-0). **Decision:** one Purchasing section
-(section 3 of the paper form) replaces the Operations, Procurement and Quality Close-out stages.
-Completing it closes the NCR; a failed re-inspection closes it and opens a new NCR for Quality.
+(section 3 of the paper form) replaces the Operations and Procurement stages.
 On screen it is always "Purchasing"; in code the stage is `Operations` and the section key is
 `purchasing` (see `NCRPurchasing` in [data-model.md](data-model.md)).
+
+**Changed 2026-12-07 (#535 P3-12):** Purchasing no longer closes the NCR. Completing Purchasing hands
+it to a fourth section, **Close-out**, where Quality re-inspects, signs off and closes it; a failed
+re-inspection closes it and opens a new NCR for Quality. On the paper form the re-inspector is a
+Quality inspector, and closing an NCR is Quality's decision. In code the stage is `Quality Close-out`,
+the section key `closeout`, the table `ncr_closeout` (see `NCRCloseout` in [data-model.md](data-model.md)).
+**Still to check with the teacher/client:** the brief says Purchasing "closes the NCR"; if that is
+kept, say in the demo why Quality does the closing.
 
 | The teacher asks for | Issue |
 |---|---|
@@ -14,8 +21,8 @@ On screen it is always "Purchasing"; in code the stage is `Operations` and the s
 | Purchasing is told when Quality and Engineering finish an NCR | #517 P3-3 (in the app), #521 P3-7 (email) |
 | Purchasing sees only NCRs with Quality + Engineering complete, or fully complete NCRs | #517 P3-3 |
 | Purchasing can start, save, edit and complete their portion | #515 P3-1 (server), #516 P3-2 (screen) |
-| Purchasing marks their portion complete and closes the NCR | #515 P3-1, #516 P3-2 |
-| Close the NCR and tell Quality a new one must be started | #515 P3-1, #516 P3-2, #517 P3-3 |
+| Purchasing marks their portion complete and closes the NCR | #515 P3-1, #516 P3-2; the close moved to Quality's Close-out in #535 P3-12 |
+| Close the NCR and tell Quality a new one must be started | #535 P3-12 (was #515 P3-1, #516 P3-2, #517 P3-3) |
 | Finished report with all portions | #518 P3-4 |
 | User accounts and system roles | #520 P3-6 |
 | Email when a user's attention is needed | #521 P3-7 |

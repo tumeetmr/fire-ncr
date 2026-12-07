@@ -11,6 +11,8 @@ export const ACTIONS = {
   engineeringDraftSaved: "Engineering draft saved",
   // The same for a Purchasing draft save: it puts the NCR in the Purchasing agent's My drafts.
   purchasingDraftSaved: "Purchasing draft saved",
+  // The same for a Close-out draft save: it puts the NCR in the Quality inspector's My drafts.
+  closeoutDraftSaved: "Close-out draft saved",
   updated: "Updated",
   sectionCompleted: "Section completed",
   sentBack: "Sent back",

@@ -38,25 +38,33 @@ export const STAGE_SQL = `(SELECT hstToStage FROM ncr_history
                     WHERE hstNCRId = ncr.Id AND hstToStage IS NOT NULL
                     ORDER BY hstTimestamp DESC, Id DESC LIMIT 1)`;
 
-// == True once Purchasing has completed its section (the last stage). A Closed NCR without it was closed early
-// == (by hand, replaced or cancelled), so the screens can tell "all stages done" from "stopped part-way"
+// == True once Purchasing has completed its section (the details page's Purchasing chip)
 export const PURCHASING_COMPLETE_SQL = `EXISTS (SELECT 1 FROM ncr_history
                     WHERE hstNCRId = ncr.Id AND hstAction = '${ACTIONS.sectionCompleted}' AND hstFromStage = 'Operations')`;
+
+// == True once Quality has completed close-out (the last stage). A Closed NCR without it was closed early
+// == (by hand, replaced or cancelled), so the screens can tell "all stages done" from "stopped part-way".
+// == Before P3-12 Purchasing closed the NCR: its "Section completed" out of Operations went to no stage
+// == (hstToStage NULL), and those NCRs count as closed out too.
+export const CLOSEOUT_COMPLETE_SQL = `EXISTS (SELECT 1 FROM ncr_history
+                    WHERE hstNCRId = ncr.Id AND hstAction = '${ACTIONS.sectionCompleted}'
+                      AND (hstFromStage = 'Quality Close-out' OR (hstFromStage = 'Operations' AND hstToStage IS NULL)))`;
 
 // == The section drafts that put a submitted NCR in someone's My drafts: the stage it waits at and the history
 // == action its draft save writes. Keyed by section (also the value of ncrDraftSection).
 const SECTION_DRAFTS = {
     engineering: { stage: "Engineering", action: ACTIONS.engineeringDraftSaved },
     purchasing: { stage: "Operations", action: ACTIONS.purchasingDraftSaved },
+    closeout: { stage: "Quality Close-out", action: ACTIONS.closeoutDraftSaved },
 };
 
 // == Gets All NCRS as list summaries (newest first), optionally filtered. Every filter is optional and they combine with AND
 // == Drafts are left out unless draft is given, and then it is only ever the user's (userId) own:
 // ==   "mine": the NCRs the user created and has not submitted (ncrIsDraft = 1)
-// ==   "engineering" / "purchasing": Active NCRs at that stage whose section the user saved as a draft since the
-// ==                  NCR last arrived there (an "Engineering draft saved" / "Purchasing draft saved" history row
-// ==                  after the newest stage row)
-// ==   "all": all of them. With any of them, each row has ncrDraftSection: "quality", "engineering" or "purchasing"
+// ==   "engineering" / "purchasing" / "closeout": Active NCRs at that stage whose section the user saved as a draft
+// ==                  since the NCR last arrived there (an "Engineering draft saved", "Purchasing draft saved" or
+// ==                  "Close-out draft saved" history row after the newest stage row)
+// ==   "all": all of them. With any of them, each row has ncrDraftSection: "quality", "engineering", "purchasing" or "closeout"
 export async function listNcrs({ status, stages, processType, supplierId, search, from, to, limit, draft, userId, displayStatus } = {}) {
     const where = [];
     const params = [];
@@ -106,7 +114,8 @@ export async function listNcrs({ status, stages, processType, supplierId, search
         .map(([section, { stage }]) => `WHEN ${STAGE_SQL} = '${stage}' THEN '${section}'`).join(" ");
     const draftSection = draft ? `CASE WHEN ncr.ncrIsDraft = 1 THEN 'quality' ${sectionByStage} END AS ncrDraftSection, ` : "";
     const sql = `SELECT ncr.Id, ncr.ncrNumber, ncr.ncrStatus, ncr.ncrIsDraft, ${draftSection}ncr.ncrCancelReason, ${STAGE_SQL} AS ncrStage,
-                        ${PURCHASING_COMPLETE_SQL} AS ncrPurchasingComplete, ncr.ncrProcessType,
+                        ${PURCHASING_COMPLETE_SQL} AS ncrPurchasingComplete, ${CLOSEOUT_COMPLETE_SQL} AS ncrCloseoutComplete,
+                        ncr.ncrProcessType,
                         supplier.Id AS supId, supplier.supName,
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
                         ncr.ncrPOProductionNo, ncr.ncrSalesOrderNo, ncr.ncrQuantityReceived, ncr.ncrQuantityDefective,
@@ -149,6 +158,7 @@ export async function getNcrById(id) {
 // == Returns the whole NCR for the details page (shape in docs/api-contract.md under GET /api/ncrs/:id), or undefined if not found
 export async function getNcrDetail(id) {
     const sql = `SELECT ncr.*, ${STAGE_SQL} AS ncrStage, ${PURCHASING_COMPLETE_SQL} AS ncrPurchasingComplete,
+                        ${CLOSEOUT_COMPLETE_SQL} AS ncrCloseoutComplete,
                         supplier.Id AS supId, supplier.supName,
                         product.Id AS prodId, product.prodSAPNumber, product.prodDescription,
                         qualityUser.Id AS usrId, qualityUser.usrFirstName, qualityUser.usrLastName,
@@ -188,21 +198,34 @@ export async function getNcrDetail(id) {
         };
     }
 
-    // == Purchasing row with the Operations Manager's and the inspector's names; null when not started
+    // == Purchasing row with the Operations Manager's name; null when not started
     const purSql = `SELECT pur.*,
-                           manager.Id AS managerId, manager.usrFirstName AS managerFirstName, manager.usrLastName AS managerLastName,
-                           inspector.Id AS inspectorId, inspector.usrFirstName AS inspectorFirstName, inspector.usrLastName AS inspectorLastName
+                           manager.Id AS managerId, manager.usrFirstName AS managerFirstName, manager.usrLastName AS managerLastName
                     FROM ncr_purchasing AS pur
                     LEFT JOIN app_user AS manager ON manager.Id = pur.purManagerUserId
-                    LEFT JOIN app_user AS inspector ON inspector.Id = pur.purInspectorUserId
                     WHERE pur.purNCRId = $1`;
     const purRow = (await query(purSql, [ncr.Id]))[0];
     let purchasing = null;
     if (purRow) {
-        const { managerId, managerFirstName, managerLastName, inspectorId, inspectorFirstName, inspectorLastName, ...pur } = purRow;
+        const { managerId, managerFirstName, managerLastName, ...pur } = purRow;
         purchasing = {
             ...pur,
             managerUser: managerId == null ? null : { Id: managerId, usrFirstName: managerFirstName, usrLastName: managerLastName },
+        };
+    }
+
+    // == Close-out row with the inspector's name; null when not started
+    const cloSql = `SELECT clo.*,
+                           inspector.Id AS inspectorId, inspector.usrFirstName AS inspectorFirstName, inspector.usrLastName AS inspectorLastName
+                    FROM ncr_closeout AS clo
+                    LEFT JOIN app_user AS inspector ON inspector.Id = clo.cloInspectorUserId
+                    WHERE clo.cloNCRId = $1`;
+    const cloRow = (await query(cloSql, [ncr.Id]))[0];
+    let closeout = null;
+    if (cloRow) {
+        const { inspectorId, inspectorFirstName, inspectorLastName, ...clo } = cloRow;
+        closeout = {
+            ...clo,
             inspectorUser: inspectorId == null ? null : { Id: inspectorId, usrFirstName: inspectorFirstName, usrLastName: inspectorLastName },
         };
     }
@@ -220,6 +243,7 @@ export async function getNcrDetail(id) {
         replaces: replacedId == null ? null : { Id: replacedId, ncrNumber: replacedNumber },
         engineering,
         purchasing,
+        closeout,
         history: await listHistoryForNCR(ncr.Id),
     };
 }
@@ -242,6 +266,13 @@ export async function getNcrEngineering(ncrId) {
 export async function getNcrPurchasing(ncrId) {
     if (!validId(ncrId)) return undefined;
     const rows = await query("SELECT * FROM ncr_purchasing WHERE purNCRId = $1", [Number(ncrId)]);
+    return rows[0];
+}
+
+// == Returns the NCR's close-out row, or undefined if it has not been started
+export async function getNcrCloseout(ncrId) {
+    if (!validId(ncrId)) return undefined;
+    const rows = await query("SELECT * FROM ncr_closeout WHERE cloNCRId = $1", [Number(ncrId)]);
     return rows[0];
 }
 
@@ -312,8 +343,10 @@ const engineering_keys = ["engDisposition", "engDispositionSteps", "engCustomerN
 // == Columns of ncr_purchasing that can be saved (purNCRId comes from the address, never the body)
 const purchasing_keys = ["purDecision", "purCARRaised", "purCARNumber", "purFollowUpRequired", "purFollowUpType",
     "purFollowUpDate", "purReturnRequested", "purRMANumber", "purCarrierName", "purCarrierAccountNo", "purDisposeOnSite",
-    "purReplacementDate", "purSapReturnDone", "purCreditExpected", "purBillSupplier", "purManagerUserId", "purDate",
-    "purReinspectAcceptable", "purInspectorUserId", "purInspectDate"];
+    "purReplacementDate", "purSapReturnDone", "purCreditExpected", "purBillSupplier", "purManagerUserId", "purDate"];
+
+// == Columns of ncr_closeout that can be saved (cloNCRId comes from the address, never the body)
+const closeout_keys = ["cloReinspectAcceptable", "cloInspectorUserId", "cloInspectDate"];
 
 // == Creates a section's row (one per NCR) the first time, then updates only the allowed fields sent.
 // == table, ncrColumn and allowed are fixed names from this file, never from the request.
@@ -346,6 +379,11 @@ export function SaveNcrPurchasing(ncrId, purData = {}, run = query) {
     return saveSectionRow("ncr_purchasing", "purNCRId", purchasing_keys, ncrId, purData, run);
 }
 
+// == Creates the NCR's close-out row the first time, then updates only the fields sent
+export function SaveNcrCloseout(ncrId, cloData = {}, run = query) {
+    return saveSectionRow("ncr_closeout", "cloNCRId", closeout_keys, ncrId, cloData, run);
+}
+
 // == Selects Highest NCR Number for a given year, returns null if none found (USED BY TUMEE FOR RANDOM NUMBER GEN)
 export async function GetLastNumberForYear(year, run = query) {
     const sql = "SELECT ncrNumber FROM ncr WHERE ncrNumber LIKE $1 ORDER BY ncrNumber DESC LIMIT 1";
@@ -371,7 +409,7 @@ export async function lockNcrForClose(id, { newNumber = false } = {}, run) {
 }
 
 // == Closes an Active NCR and, when replace is true, opens a copy of its Quality fields as a new NCR (at Quality stage).
-// == Everything is one transaction: its own, or the caller's when run is given (submitting Purchasing closes the NCR
+// == Everything is one transaction: its own, or the caller's when run is given (submitting close-out closes the NCR
 // == in the same transaction that saves the section). Returns { ok: true, replacementId } (null when not replaced),
 // == or { ok: false, code } where code is "notFound", "draft", "cancelled" or "closed".
 export async function closeNcr(id, { replace = false, reason, userId, run } = {}) {
@@ -455,13 +493,14 @@ export async function cancelNcr(id, { reason, userId } = {}) {
     });
 }
 
-// == Deletes a whole NCR with what hangs off it (engineering and purchasing rows, history, attachments). Only for drafts: the caller checks.
+// == Deletes a whole NCR with what hangs off it (engineering, purchasing and close-out rows, history, attachments). Only for drafts: the caller checks.
 // == Returns the attachment rows that were removed, so the caller can delete their files.
 export async function DeleteNcr(id, run = query) {
     const n = Number(id);
     const attachments = await run("DELETE FROM ncr_attachment WHERE attNCRId = $1 RETURNING attType, attLocation", [n]);
     await run("DELETE FROM ncr_engineering WHERE engNCRId = $1", [n]);
     await run("DELETE FROM ncr_purchasing WHERE purNCRId = $1", [n]);
+    await run("DELETE FROM ncr_closeout WHERE cloNCRId = $1", [n]);
     await run("DELETE FROM ncr_history WHERE hstNCRId = $1", [n]);
     await run("DELETE FROM ncr WHERE Id = $1", [n]);
     return attachments;

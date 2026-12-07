@@ -111,11 +111,14 @@ only statuses are still `Active` and `Closed`.
 | `With Quality` | Active, stage `Quality`. |
 | `With Engineering` | Active, stage `Engineering`. |
 | `With Purchasing` | Active, stage `Operations`. |
+| `With Quality (close-out)` | Active, stage `Quality Close-out` (P3-12). |
 
-`ncrPurchasingComplete` (`true` / `false`, in every list item and in
-`GET /api/ncrs/:id`) is `true` once Purchasing completed its section. A Closed NCR
-with `false` was closed early (by hand, replaced or cancelled), so the screens
-show where it stopped instead of "all stages done".
+`ncrCloseoutComplete` (`true` / `false`, in every list item and in
+`GET /api/ncrs/:id`) is `true` once Quality completed close-out (an NCR that
+Purchasing closed before P3-12 counts too). A Closed NCR with `false` was closed
+early (by hand, replaced or cancelled), so the screens show where it stopped
+instead of "all stages done". `ncrPurchasingComplete` is the same for the
+Purchasing section alone.
 
 ### Sections
 
@@ -125,11 +128,14 @@ The `:section` in the section addresses is one of these words:
 |---|---|---|---|
 | `quality` | 1/ Quality Representative | `NCR` | Yes |
 | `engineering` | 2/ Engineering | `NCREngineering` | Yes |
-| `purchasing` | 3/ Purchasing (decision, supplier return, sign-off and close) | `NCRPurchasing` | No, Prototype 3 |
+| `purchasing` | 3/ Purchasing (decision, supplier return, sign-off) | `NCRPurchasing` | No, Prototype 3 |
+| `closeout` | Quality close-out (re-inspection, inspector, date) | `NCRCloseout` | No, Prototype 3 (P3-12) |
 
 Who may save and submit each: `quality` the Quality group, `engineering` the
-Engineering group, `purchasing` the Operations and Procurement groups.
-Administrators can do all three; anyone else gets `403`.
+Engineering group, `purchasing` the Operations and Procurement groups,
+`closeout` the Quality group. Administrators can do all four; anyone else gets
+`403`. `purchasing` and `closeout` can only be saved while the NCR is at their
+stage (`400` "This NCR is not ready for … yet").
 
 Any other word returns `404`.
 
@@ -192,7 +198,7 @@ out any filter you do not need. Filters combine with AND.
 | `processType` | `?processType=WIP%20(Production%20Order)` | `Supplier or Rec-Insp` or `WIP (Production Order)`. |
 | `from` | `?from=2026-01-01` | `ncrQualityDate` on or after this date. |
 | `to` | `?to=2026-12-31` | `ncrQualityDate` on or before this date. |
-| `draft` | `?draft=all` | Only the current user's drafts. `mine`: NCRs they created and have not submitted. `engineering`: Active NCRs at Engineering whose Engineering section they saved as a draft (`PATCH …/sections/engineering?draft=true`) since it last arrived there. `all`: all of them (the dashboard's My drafts). `purchasing`: the same for Purchasing (`PATCH …/sections/purchasing?draft=true`). Each item then has `ncrDraftSection`, `quality`, `engineering` or `purchasing`. Without it, unsubmitted drafts are **not** in the list. |
+| `draft` | `?draft=all` | Only the current user's drafts. `mine`: NCRs they created and have not submitted. `engineering`: Active NCRs at Engineering whose Engineering section they saved as a draft (`PATCH …/sections/engineering?draft=true`) since it last arrived there. `all`: all of them (the dashboard's My drafts). `purchasing` / `closeout`: the same for Purchasing and Close-out (`PATCH …/sections/purchasing?draft=true`, `…/closeout?draft=true`). Each item then has `ncrDraftSection`, `quality`, `engineering`, `purchasing` or `closeout`. Without it, unsubmitted drafts are **not** in the list. |
 | `limit` | `?limit=5` | Return at most this many. Leave it out to get all of them. |
 
 Example: `GET /api/ncrs?status=Active&search=acme`
@@ -409,8 +415,10 @@ Notes:
 - `engineering` is `null` when nobody has saved the engineering section yet,
   and always `null` when `ncrEngineeringRequired` is `false`.
 - `purchasing` is `null` until someone saves the Purchasing section. Then it
-  is the `NCRPurchasing` row plus `managerUser` and `inspectorUser` (the
-  looked-up people, like `engineerUser`).
+  is the `NCRPurchasing` row plus `managerUser` (the looked-up person, like
+  `engineerUser`).
+- `closeout` is `null` until someone saves the Close-out section. Then it is
+  the `NCRCloseout` row plus `inspectorUser`.
 - `history` is oldest first. It is never empty, because creating an NCR adds
   a row.
 
@@ -607,7 +615,8 @@ Use it to refresh the page.
 The server also adds an `Updated` row to the history, except while the NCR is
 still a draft (`ncrIsDraft` is `1`): the `Draft saved` row from the first save
 is enough. An Engineering save with `?draft=true` adds `Engineering draft saved`
-instead of `Updated` (a Purchasing one adds `Purchasing draft saved`): that row
+instead of `Updated` (a Purchasing one adds `Purchasing draft saved`, a
+Close-out one `Close-out draft saved`): that row
 is what puts the NCR in the user's My drafts (`GET /api/ncrs?draft=all`) until
 the section is submitted.
 
@@ -694,10 +703,7 @@ Example: `POST /api/ncrs/12/sections/purchasing/submit` (a supplier NCR)
   "purReplacementDate": "2026-12-15",
   "purCreditExpected": true,
   "purManagerUserId": 3,
-  "purDate": "2026-12-02",
-  "purReinspectAcceptable": true,
-  "purInspectorUserId": 1,
-  "purInspectDate": "2026-12-02"
+  "purDate": "2026-12-02"
 }
 ```
 
@@ -708,16 +714,34 @@ and `js/utils/validation.js`):
 | Field | Rule |
 |---|---|
 | `purDecision` | Required. One of `GET /api/lookups` → `purchasingDecisions`. |
-| `purCARRaised`, `purFollowUpRequired`, `purReinspectAcceptable` | Required. `true` / `false`. |
+| `purCARRaised`, `purFollowUpRequired` | Required. `true` / `false`. |
 | `purCARNumber` | Required when `purCARRaised` is `true`. 30 characters or fewer. |
 | `purFollowUpType`, `purFollowUpDate` | Required when `purFollowUpRequired` is `true`. Type 100 characters or fewer. |
 | `purReturnRequested` | Required on a `Supplier or Rec-Insp` NCR. |
 | `purRMANumber`, `purCarrierName`, `purCarrierAccountNo` | Required when `purReturnRequested` is `true` (50, 100, 50 characters or fewer). |
 | `purDisposeOnSite` | Cannot be `true` when `purReturnRequested` is `true`. |
 | Every *Supplier return* field | Must be empty on a `WIP (Production Order)` NCR (it has no supplier). |
-| `purManagerUserId`, `purInspectorUserId` | Required. A real, active user. |
-| `purDate`, `purInspectDate` | Required. `YYYY-MM-DD`. `purFollowUpDate` and `purReplacementDate` too when sent. |
+| `purManagerUserId` | Required. A real, active user. |
+| `purDate` | Required. `YYYY-MM-DD`. `purFollowUpDate` and `purReplacementDate` too when sent. |
 | `purSapReturnDone`, `purCreditExpected`, `purBillSupplier`, `purReplacementDate` | Optional. The right type if sent. |
+
+Example: `POST /api/ncrs/12/sections/closeout/submit`
+
+```json
+{
+  "cloReinspectAcceptable": true,
+  "cloInspectorUserId": 1,
+  "cloInspectDate": "2026-12-04"
+}
+```
+
+What the server checks for `closeout` (`validateSection("closeout", data)`):
+
+| Field | Rule |
+|---|---|
+| `cloReinspectAcceptable` | Required. `true` / `false`. |
+| `cloInspectorUserId` | Required. A real, active user. |
+| `cloInspectDate` | Required. `YYYY-MM-DD`. |
 
 For `quality`, the checks are the table under `POST /api/ncrs`. Submitting
 `quality` on a draft also sets `ncrIsDraft` to `0`.
@@ -728,22 +752,23 @@ What moves where:
 |---|---|---|
 | `quality` | `Quality` | `Engineering`, or `Operations` (Purchasing) if `ncrEngineeringRequired` is `false` |
 | `engineering` | `Engineering` | `Operations` (Purchasing) |
-| `purchasing` | `Operations` | stays `Operations`, and the NCR is **Closed** |
+| `purchasing` | `Operations` | `Quality Close-out` (stays **Active**) |
+| `closeout` | `Quality Close-out` | stays `Quality Close-out`, and the NCR is **Closed** |
 
-Submitting `purchasing` closes the NCR in the same transaction (the same close
-as `POST /api/ncrs/:id/close`). When `purReinspectAcceptable` is `false` it is
+Submitting `closeout` closes the NCR in the same transaction (the same close
+as `POST /api/ncrs/:id/close`). When `cloReinspectAcceptable` is `false` it is
 closed **and replaced**: a new NCR is opened from its Quality fields at the
 Quality stage, and the closed NCR's `ncrReplacementId` points at it.
 
 ### What comes back
 
-`200`. `data` is the NCR row with the new `ncrStage`. For `purchasing` it also
+`200`. `data` is the NCR row with the new `ncrStage`. For `closeout` it also
 has `replacement`: `{ "Id": 31, "ncrNumber": "2026-031" }` when a new NCR was
 opened, otherwise `null`.
 
 The server adds a `Section completed` row to the history with
 `hstFromStage` and `hstToStage` filled in (`hstToStage` is empty for
-`purchasing`), then for `purchasing` the `Closed` row (`Closed: Re-inspection
+`closeout`), then for `closeout` the `Closed` row (`Closed: Re-inspection
 failed` when replaced) and, when replaced, the new NCR's `Created` row.
 
 ### Errors
@@ -1249,8 +1274,9 @@ and `Procurement`):
 | `quality` (Engineering required) | `Engineering` | `Section ready` | `NCR 2026-012 is ready for Engineering` |
 | `quality` (Engineering not required) | `Operations`, `Procurement` | `Section ready` | `NCR 2026-012 is ready for Purchasing` |
 | `engineering` | `Operations`, `Procurement` | `Section ready` | `NCR 2026-012 is ready for Purchasing (Engineering: Rework)` |
-| `purchasing` (re-inspection acceptable) | `Quality` | `Closed` | `NCR 2026-012 was closed by Purchasing` |
-| `purchasing` (re-inspection failed) | `Quality` | `Closed` | `NCR 2026-012 failed re-inspection. Start NCR 2026-031` |
+| `purchasing` | `Quality` | `Section ready` | `NCR 2026-012 is ready for Close-out` |
+| `closeout` (re-inspection acceptable) | `Quality` | `Closed` | `NCR 2026-012 was closed at Close-out` |
+| `closeout` (re-inspection failed) | `Quality` | `Closed` | `NCR 2026-012 failed re-inspection. Start NCR 2026-031` |
 
 `PATCH` (drafts and edits) never makes a notice.
 

@@ -93,10 +93,7 @@ export const DEMO_SECTIONS = {
             purCreditExpected: true,
             purBillSupplier: false,
             purManagerUserId: "operations@firencr.com",
-            purDate: dayFromToday(),
-            purReinspectAcceptable: true,
-            purInspectorUserId: "quality@firencr.com",
-            purInspectDate: dayFromToday()
+            purDate: dayFromToday()
         },
         // Mistakes: CAR raised with no CAR No., items going back with no RMA No. or carrier
         bad: {
@@ -109,10 +106,19 @@ export const DEMO_SECTIONS = {
             purCarrierName: "",
             purCarrierAccountNo: "",
             purManagerUserId: "operations@firencr.com",
-            purDate: dayFromToday(),
-            purReinspectAcceptable: true,
-            purInspectorUserId: "quality@firencr.com",
-            purInspectDate: dayFromToday()
+            purDate: dayFromToday()
+        }
+    },
+    closeout: {
+        good: {
+            cloReinspectAcceptable: true,
+            cloInspectorUserId: "quality@firencr.com",
+            cloInspectDate: dayFromToday()
+        },
+        // Mistakes: no re-inspection answer and no date
+        bad: {
+            cloInspectorUserId: "quality@firencr.com",
+            cloInspectDate: ""
         }
     }
 };

@@ -3,24 +3,31 @@
 import { daysBetween } from "./formatters.js";
 
 // The stages in order, spelled exactly as the API sends ncrStage. Purchasing (section 3 of the paper
-// form) is the last stage; its stage name stays "Operations", so always show STAGE_LABEL on screen.
-export const STAGES = ["Quality", "Engineering", "Operations"];
+// form) has the stage name "Operations", and Quality Close-out (Quality re-inspects and closes) is the
+// last stage, so always show STAGE_LABEL on screen.
+export const STAGES = ["Quality", "Engineering", "Operations", "Quality Close-out"];
 
 // The name people see for each stage
 export const STAGE_LABEL = {
     Quality: "Quality",
     Engineering: "Engineering",
-    Operations: "Purchasing"
+    Operations: "Purchasing",
+    "Quality Close-out": "Close-out"
 };
 
-// What the Status shows while an Active NCR waits at each stage ("With Purchasing")
-export const STAGE_DISPLAY_STATUS = Object.fromEntries(STAGES.map((stage) => [stage, `With ${STAGE_LABEL[stage]}`]));
+// What the Status shows while an Active NCR waits at each stage ("With Purchasing").
+// Close-out is Quality's second turn, so it says so.
+export const STAGE_DISPLAY_STATUS = {
+    ...Object.fromEntries(STAGES.map((stage) => [stage, `With ${STAGE_LABEL[stage]}`])),
+    "Quality Close-out": "With Quality (close-out)"
+};
 
 // The groups that work on each stage (the server's STAGE_GROUPS)
 const STAGE_GROUPS = {
     Quality: ["Quality"],
     Engineering: ["Engineering"],
-    Operations: ["Operations", "Procurement"]
+    Operations: ["Operations", "Procurement"],
+    "Quality Close-out": ["Quality"]
 };
 
 // The stages this user works on: their groups' stages, or every stage for an Administrator

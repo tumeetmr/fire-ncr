@@ -53,12 +53,12 @@ export const ENGINEERING_FIELDS = [
 ];
 
 // Purchasing (section 3 of the paper form) is three boxes. "Supplier return" is only used on a
-// Supplier or Rec-Insp NCR (a WIP NCR has no supplier); "Sign-off and close" closes the NCR.
+// Supplier or Rec-Insp NCR (a WIP NCR has no supplier); "Sign-off" is the Operations Manager's.
 // What is required, and when, is in js/utils/validation.js (REQUIRED_FIELDS.purchasing and its rules).
 export const PURCHASING_GROUPS = [
     { key: "decision", legend: "Purchasing decision" },
     { key: "return", legend: "Supplier return", supplierOnly: true },
-    { key: "close", legend: "Sign-off and close" }
+    { key: "signoff", legend: "Sign-off" }
 ];
 
 export const PURCHASING_FIELDS = [
@@ -83,17 +83,26 @@ export const PURCHASING_FIELDS = [
     { name: "purCreditExpected", label: "Expecting a credit from the supplier?", type: "choice", group: "return", options: YES_NO, help: "Yes if the supplier will credit us for the defective items." },
     { name: "purBillSupplier", label: "Billing the supplier for rework costs?", type: "choice", group: "return", options: YES_NO, help: "Yes if the supplier is charged for our rework costs." },
 
-    { name: "purManagerUserId", label: "Operations Manager", type: "select", group: "close", required: true, placeholder: "Select a person", help: "The Operations Manager signing off this NCR." },
-    { name: "purDate", label: "Date", type: "date", group: "close", required: true, help: "The day the Operations Manager signed off." },
-    {
-        name: "purReinspectAcceptable", label: "Re-inspected acceptable?", type: "choice", group: "close", required: true, options: YES_NO,
-        help: "No closes this NCR and opens a new one for Quality."
-    },
-    { name: "purInspectorUserId", label: "Inspector's Name", type: "select", group: "close", required: true, placeholder: "Select a person", help: "The inspector who re-inspected the parts." },
-    { name: "purInspectDate", label: "Inspection date", type: "date", group: "close", required: true, help: "The day the parts were re-inspected." }
+    { name: "purManagerUserId", label: "Operations Manager", type: "select", group: "signoff", required: true, placeholder: "Select a person", help: "The Operations Manager signing off Purchasing's part of this NCR." },
+    { name: "purDate", label: "Date", type: "date", group: "signoff", required: true, help: "The day the Operations Manager signed off." }
 ];
 
-export const SECTION_FIELDS = { quality: QUALITY_FIELDS, engineering: ENGINEERING_FIELDS, purchasing: PURCHASING_FIELDS };
+// Quality close-out (P3-12): one box. Quality re-inspects the parts, signs and closes the NCR.
+// What is required is in js/utils/validation.js (REQUIRED_FIELDS.closeout).
+export const CLOSEOUT_GROUPS = [
+    { key: "reinspection", legend: "Re-inspection and close" }
+];
+
+export const CLOSEOUT_FIELDS = [
+    {
+        name: "cloReinspectAcceptable", label: "Re-inspected acceptable?", type: "choice", group: "reinspection", required: true, options: YES_NO,
+        help: "No closes this NCR and opens a new one for Quality."
+    },
+    { name: "cloInspectorUserId", label: "Inspector's Name", type: "select", group: "reinspection", required: true, placeholder: "Select a person", help: "The Quality inspector who re-inspected the parts." },
+    { name: "cloInspectDate", label: "Inspection date", type: "date", group: "reinspection", required: true, help: "The day the parts were re-inspected. Today is filled in for you." }
+];
+
+export const SECTION_FIELDS = { quality: QUALITY_FIELDS, engineering: ENGINEERING_FIELDS, purchasing: PURCHASING_FIELDS, closeout: CLOSEOUT_FIELDS };
 
 // The linked record each picker's saved Id belongs to on the NCR, used to label a
 // saved pick that is no longer in the lookup lists
@@ -103,5 +112,5 @@ export const PICKER_RECORDS = {
     ncrQualityUserId: "qualityUser",
     engEngineerUserId: "engineerUser",
     purManagerUserId: "managerUser",
-    purInspectorUserId: "inspectorUser"
+    cloInspectorUserId: "inspectorUser"
 };

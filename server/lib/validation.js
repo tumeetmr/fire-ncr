@@ -47,9 +47,10 @@ export const REQUIRED_FIELDS = {
   // when a follow-up is needed, and on a supplier NCR purReturnRequested, then purRMANumber,
   // purCarrierName and purCarrierAccountNo when the supplier wants the items back.
   purchasing: [
-    "purDecision", "purCARRaised", "purFollowUpRequired", "purManagerUserId", "purDate",
-    "purReinspectAcceptable", "purInspectorUserId", "purInspectDate"
-  ]
+    "purDecision", "purCARRaised", "purFollowUpRequired", "purManagerUserId", "purDate"
+  ],
+  // Quality close-out (P3-12): re-inspection, inspector and date are all required
+  closeout: ["cloReinspectAcceptable", "cloInspectorUserId", "cloInspectDate"]
 };
 
 // The name each field has in error messages
@@ -80,16 +81,16 @@ export const LABELS = {
   purReplacementDate: "Replacement expected on",
   purManagerUserId: "Operations Manager",
   purDate: "Date",
-  purReinspectAcceptable: "Re-inspection result",
-  purInspectorUserId: "Inspector",
-  purInspectDate: "Inspection date"
+  cloReinspectAcceptable: "Re-inspection result",
+  cloInspectorUserId: "Inspector",
+  cloInspectDate: "Inspection date"
 };
 
 // == Purchasing rules that need no database. js/utils/validation.js has the same code for the browser.
 // Yes / No arrive as true / false from a form, or as 1 / 0 from the database.
 export const isYes = (v) => v === true || Number(v) === 1;
 const PURCHASING_LENGTHS = { purCARNumber: 30, purFollowUpType: 100, purRMANumber: 50, purCarrierName: 100, purCarrierAccountNo: 50 };
-const PURCHASING_DATES = ["purFollowUpDate", "purReplacementDate", "purDate", "purInspectDate"];
+const PURCHASING_DATES = ["purFollowUpDate", "purReplacementDate", "purDate"];
 // The Supplier return box. A WIP (Production Order) NCR has no supplier, so it leaves these empty.
 export const SUPPLIER_RETURN_FIELDS = [
   "purReturnRequested", "purRMANumber", "purCarrierName", "purCarrierAccountNo", "purDisposeOnSite",
@@ -146,6 +147,9 @@ export function validateSection(section, data, { isWip = false } = {}) {
     }
   }
   if (section === "purchasing") purchasingErrors(data, isWip, errors);
+  if (section === "closeout" && !errors.cloInspectDate && !isDate(String(data.cloInspectDate))) {
+    errors.cloInspectDate = "Date must be like 2026-01-31";
+  }
   return errors;
 }
 
