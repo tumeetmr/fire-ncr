@@ -66,14 +66,25 @@ never commit it):
    npm run seed
    ```
 
-   It creates any missing tables, then loads the sample NCRs. It is safe to run
-   twice: it skips when NCRs already exist.
+   It creates any missing tables, then loads the 17 sample NCRs (one in every
+   status; the list is in `docs/data-model.md` under *Sample data*). It is safe
+   to run twice: it skips when NCRs already exist.
+
+   **To load the sample NCRs again** (for example after the seed changed), the
+   NCR tables must be empty first. On your **dev** branch only, run this in the
+   Neon SQL Editor, then `npm run seed`. Users, groups, suppliers and products
+   are kept:
+
+   ```sql
+   TRUNCATE ncr, ncr_engineering, ncr_purchasing, ncr_history, ncr_attachment, notification RESTART IDENTITY;
+   ```
 
 Use the **dev** branch locally. **main** is the database of the deployed site.
 
 **If the database is broken:** in Neon open the project, Branches, **dev**, and
 choose **Reset from parent** (or delete the dev branch and create it again from
-main), then run `npm run seed`.
+main), then run `npm run seed`. A reset copies main's NCRs, so the seed skips
+them; empty the NCR tables first (above) if you want the sample NCRs.
 
 ## Run locally
 
