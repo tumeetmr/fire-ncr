@@ -8,7 +8,8 @@
 import { el } from "../utils/dom.js";
 import { formatDate, formatUserName, yesNo, productLabel, supplierLabel } from "../utils/formatters.js";
 import {
-    QUALITY_FIELDS, ENGINEERING_FIELDS, ENGINEERING_GROUPS, PURCHASING_FIELDS, PURCHASING_GROUPS, PICKER_RECORDS
+    QUALITY_FIELDS, ENGINEERING_FIELDS, ENGINEERING_GROUPS, PURCHASING_FIELDS, PURCHASING_GROUPS,
+    CLOSEOUT_FIELDS, CLOSEOUT_GROUPS, PICKER_RECORDS
 } from "../utils/ncr-fields.js";
 import { isWip } from "../utils/workflow.js";
 
@@ -151,6 +152,7 @@ export function fillReport(root, ncr) {
 
     fillSectionBoxes(root, "[data-engineering-box]", ENGINEERING_GROUPS, ENGINEERING_FIELDS, ncr.engineering, ncr);
     fillSectionBoxes(root, "[data-purchasing-box]", PURCHASING_GROUPS, PURCHASING_FIELDS, ncr.purchasing, ncr);
+    fillSectionBoxes(root, "[data-closeout-box]", CLOSEOUT_GROUPS, CLOSEOUT_FIELDS, ncr.closeout, ncr);
     fillReplacedBy(root, ncr);
     fillPrintedDate(root);
 }

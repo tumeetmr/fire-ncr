@@ -143,7 +143,7 @@
         grid-template-columns: 1fr !important;
     }
 
-    .report-page__box-grid--purchasing [data-report-group="close"] {
+    .report-page__box-grid--purchasing [data-report-group="signoff"] {
         grid-column: auto !important;
     }
 

@@ -3,7 +3,7 @@
 import { ok, fail } from "../lib/respond.js";
 import { del } from "@vercel/blob";
 import { query, transaction } from "../db/index.js";
-import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNcrPurchasing, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, SaveNcrPurchasing, ClearNcrDraft, DeleteNcr, lockNcrForClose, closeNcr, cancelNcr, MAX_CLOSE_REASON } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNcrPurchasing, getNcrCloseout, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, SaveNcrPurchasing, SaveNcrCloseout, ClearNcrDraft, DeleteNcr, lockNcrForClose, closeNcr, cancelNcr, MAX_CLOSE_REASON } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength, isDate, isRequired, isYes, LABELS } from "../lib/validation.js";
 import { STAGES, STAGE_LABEL, STATUSES, PROCESS_TYPES, DISPOSITIONS, PURCHASING_DECISIONS, SECTION_STAGE, DISPLAY_STATUSES, nextStage, displayStatus as workOutDisplayStatus } from "../lib/workflow.js";
@@ -11,7 +11,8 @@ import { noticeFor, closedNotice, saveNotice, REINSPECTION_FAILED } from "../lib
 import { requireRoles, hasRole } from "../lib/access.js";
 import { toCsv, csvDateTime, todayInOntario } from "../lib/csv.js";
 
-// The sections of an NCR, in order (purchasing is section 3 of the paper form, at stage "Operations")
+// The sections of an NCR, in order (purchasing is section 3 of the paper form, at stage "Operations";
+// closeout is Quality's close-out, at stage "Quality Close-out")
 const SECTIONS = Object.keys(SECTION_STAGE);
 // The cancel reason is kept whole on the NCR (ncrCancelReason VARCHAR(500))
 const MIN_CANCEL_REASON = 10;
@@ -22,13 +23,17 @@ const SECTION_ROLES = {
   quality: ["Quality", "Administrator"],
   engineering: ["Engineering", "Administrator"],
   purchasing: ["Operations", "Procurement", "Administrator"],
+  closeout: ["Quality", "Administrator"],
 };
 // The sections that have their own table, and how a draft save of each is written in the history
 // (that history row is what puts the NCR in the person's My drafts, GET /api/ncrs?draft=all)
 const SECTION_TABLES = {
   engineering: { get: getNcrEngineering, save: SaveNcrEngineering, draftAction: ACTIONS.engineeringDraftSaved },
   purchasing: { get: getNcrPurchasing, save: SaveNcrPurchasing, draftAction: ACTIONS.purchasingDraftSaved },
+  closeout: { get: getNcrCloseout, save: SaveNcrCloseout, draftAction: ACTIONS.closeoutDraftSaved },
 };
+// The last stage: completing it closes the NCR, and a failed re-inspection also opens a new one
+const CLOSING_SECTION = "closeout";
 // Only the groups in SECTION_ROLES may touch that section. Returns true when the reply was already sent (denied).
 async function deniedForSection(section, request, reply) {
   const roles = SECTION_ROLES[section];
@@ -105,7 +110,7 @@ async function engineeringErrors(data, sent = data) {
 // Every purchasing check from docs/api-contract.md (data and sent work as in qualityErrors). The rules that need no
 // database are in validateSection (server/lib/validation.js); ncr says whether it is a WIP NCR (no supplier).
 const PURCHASING_BITS = ["purCARRaised", "purFollowUpRequired", "purReturnRequested", "purDisposeOnSite",
-  "purSapReturnDone", "purCreditExpected", "purBillSupplier", "purReinspectAcceptable"];
+  "purSapReturnDone", "purCreditExpected", "purBillSupplier"];
 
 async function purchasingErrors(data, sent, ncr) {
   const errors = validateSection("purchasing", data, { isWip: ncr.ncrProcessType === "WIP (Production Order)" });
@@ -115,10 +120,20 @@ async function purchasingErrors(data, sent, ncr) {
   for (const field of PURCHASING_BITS) {
     if (sent[field] != null && typeof sent[field] !== "boolean") errors[field] = "Must be true or false";
   }
-  for (const field of ["purManagerUserId", "purInspectorUserId"]) {
-    if (!errors[field] && isRequired(data[field]) && !(await rowExists("app_user", data[field], "AND usrActive = 1"))) {
-      errors[field] = `${LABELS[field]} must be a real, active user`;
-    }
+  if (!errors.purManagerUserId && isRequired(data.purManagerUserId) && !(await rowExists("app_user", data.purManagerUserId, "AND usrActive = 1"))) {
+    errors.purManagerUserId = `${LABELS.purManagerUserId} must be a real, active user`;
+  }
+  return errors;
+}
+
+// Every close-out check from docs/api-contract.md (data and sent work as in qualityErrors)
+async function closeoutErrors(data, sent) {
+  const errors = validateSection("closeout", data);
+  if (sent.cloReinspectAcceptable != null && typeof sent.cloReinspectAcceptable !== "boolean") {
+    errors.cloReinspectAcceptable = "Must be true or false";
+  }
+  if (!errors.cloInspectorUserId && isRequired(data.cloInspectorUserId) && !(await rowExists("app_user", data.cloInspectorUserId, "AND usrActive = 1"))) {
+    errors.cloInspectorUserId = `${LABELS.cloInspectorUserId} must be a real, active user`;
   }
   return errors;
 }
@@ -127,6 +142,7 @@ async function purchasingErrors(data, sent, ncr) {
 function sectionErrors(section, merged, sent, ncr) {
   if (section === "quality") return qualityErrors(merged, sent);
   if (section === "engineering") return engineeringErrors(merged, sent);
+  if (section === "closeout") return closeoutErrors(merged, sent);
   return purchasingErrors(merged, sent, ncr);
 }
 
@@ -192,7 +208,7 @@ function sectionNotFound(reply, section) {
   return reply.code(404).send(fail({ _form: `Section ${section} does not exist` }));
 }
 
-// ?draft=mine: the user's unsubmitted NCRs. ?draft=engineering / ?draft=purchasing: submitted NCRs at that
+// ?draft=mine: the user's unsubmitted NCRs. ?draft=engineering / purchasing / closeout: submitted NCRs at that
 // stage whose section the user saved as a draft. ?draft=all: all of them (the dashboard's My drafts).
 const DRAFT_FILTERS = ["mine", ...Object.keys(SECTION_TABLES), "all"];
 
@@ -429,9 +445,10 @@ export default async function ncrRoutes(app) {
     if (ncr.ncrStatus === "Closed") {
       return reply.code(400).send(fail({ _form: `This NCR is ${workOutDisplayStatus(ncr)}, so it cannot be changed` }));
     }
-    // Purchasing starts only once Quality and Engineering are complete (the NCR is at its stage)
-    if (section === "purchasing" && (await getNcrStage(id)) !== SECTION_STAGE.purchasing) {
-      return reply.code(400).send(fail({ _form: `This NCR is not ready for ${STAGE_LABEL.Operations} yet` }));
+    // Purchasing starts only once Quality and Engineering are complete, and close-out once Purchasing is
+    // (the NCR is at the section's stage)
+    if ((section === "purchasing" || section === "closeout") && (await getNcrStage(id)) !== SECTION_STAGE[section]) {
+      return reply.code(400).send(fail({ _form: `This NCR is not ready for ${STAGE_LABEL[SECTION_STAGE[section]]} yet` }));
     }
 
     // ?draft=true saves a half-finished section: blank fields are left as they were
@@ -454,7 +471,7 @@ export default async function ncrRoutes(app) {
       }
       if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
     } else {
-      // Engineering and Purchasing: saved values combined with what was sent, as in submit. A draft checks only what was filled in.
+      // Engineering, Purchasing and Close-out: saved values combined with what was sent, as in submit. A draft checks only what was filled in.
       const merged = { ...(await savedSection(section, ncr)), ...sent };
       let errors = await sectionErrors(section, merged, sent, ncr);
       if (isDraft) errors = Object.fromEntries(Object.entries(errors).filter(([field]) => field in sent));
@@ -470,7 +487,7 @@ export default async function ncrRoutes(app) {
       await saveSectionFields(id, section, body, request.currentUser.Id, run);
       // While the NCR is still a draft, saving again adds no history row (only "Draft saved" at the first save)
       if (!ncr.ncrIsDraft) {
-        // An Engineering or Purchasing draft gets its own action, so My drafts can find it (GET /api/ncrs?draft=all)
+        // An Engineering, Purchasing or Close-out draft gets its own action, so My drafts can find it (GET /api/ncrs?draft=all)
         const action = isDraft && SECTION_TABLES[section] ? SECTION_TABLES[section].draftAction : ACTIONS.updated;
         await appendHistory({ ncrId: Number(id), userId: request.currentUser.Id, action }, run);
       }
@@ -505,9 +522,10 @@ export default async function ncrRoutes(app) {
     const errors = await sectionErrors(section, merged, sent, ncr);
     if (Object.keys(errors).length) return reply.code(400).send(fail(errors));
 
-    // Purchasing is the last stage: completing it closes the NCR, and a failed re-inspection also opens a new one
-    const closes = section === "purchasing";
-    const replace = closes && !isYes(merged.purReinspectAcceptable);
+    // Close-out is the last stage: completing it closes the NCR, and a failed re-inspection also opens a new one.
+    // Purchasing is a normal hand-off to Quality for close-out (P3-12).
+    const closes = section === CLOSING_SECTION;
+    const replace = closes && !isYes(merged.cloReinspectAcceptable);
     const toStage = nextStage(fromStage, merged);
     const userId = request.currentUser.Id;
 

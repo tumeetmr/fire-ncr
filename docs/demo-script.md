@@ -23,11 +23,12 @@ Practise it twice before the presentation.
 | 5 | 2:10 | Demo → **Switch user: Engineering**, then **Edit** on the NCR | Engineering got a notice. Same NCR, next section. |
 | 6 | 2:40 | Demo → **Quick fill: Engineering → Bad data**, then **Send** | Repair with no steps is refused. |
 | 7 | 3:10 | Demo → **Good data** (Rework with steps), **Send to Purchasing** → **Confirm** | |
-| 8 | 3:40 | Demo → **Switch user: Purchasing**, then **Edit** | Purchasing closes the NCR. |
-| 9 | 4:00 | Demo → **Quick fill: Purchasing → Bad data**, then **Complete** | CAR raised with no CAR No., a return with no RMA No. |
-| 10 | 4:30 | Demo → **Good data** (Return to Supplier, RMA-5521, re-inspected Yes), **Complete** → **Confirm** | The NCR is closed. |
-| 11 | 5:00 | NCR details → **Report** | The finished report, ready to print. |
-| 12 | 5:40 | Demo → **Switch user: Admin** (optional) | Administrators manage users and see everything. |
+| 8 | 3:40 | Demo → **Switch user: Purchasing**, then **Edit** | Purchasing does its part and signs off. |
+| 9 | 4:00 | Demo → **Quick fill: Purchasing → Bad data**, then **Send to Close-out** | CAR raised with no CAR No., a return with no RMA No. |
+| 10 | 4:20 | Demo → **Good data** (Return to Supplier, RMA-5521), **Send to Close-out** → **Confirm** | Quality is told the NCR is ready for close-out. |
+| 11 | 4:40 | Demo → **Switch user: Quality**, then **Edit** → **Quick fill: Close-out → Good data**, **Complete and close NCR** → **Confirm** | On the paper form the re-inspector is a Quality inspector, so Quality re-inspects and closes the NCR (#535). |
+| 12 | 5:10 | NCR details → **Report** | The finished report, all four sections, ready to print. |
+| 13 | 5:40 | Demo → **Switch user: Admin** (optional) | Administrators manage users and see everything. |
 
 Fields shown or hidden by an answer (disposition steps, CAR No., RMA No.) update
 as if typed, so the quick fill also shows the conditional fields working.

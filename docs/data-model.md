@@ -51,6 +51,7 @@ table, so a column name never clashes in a join.
 | `ncr` | `NCR` | `ncr` | One NCR and the Quality section (section 1) |
 | `ncr_engineering` | `NCREngineering` | `eng` | The Engineering section (section 2), 0 or 1 per NCR |
 | `ncr_purchasing` | `NCRPurchasing` | `pur` | The Purchasing section (section 3), 0 or 1 per NCR |
+| `ncr_closeout` | `NCRCloseout` | `clo` | Quality close-out (re-inspection and close), 0 or 1 per NCR |
 | `ncr_history` | `NCRHistory` | `hst` | Who did what to an NCR, when (audit, append-only) |
 | `ncr_attachment` | `Attachment` | `att` | Pictures, video links and documents of an NCR |
 | `notification` | `Notification` | `not` | Notices in the app (the bell), sent to a group |
@@ -275,7 +276,7 @@ time). The server writes every row through `appendHistory()` in
 |---|---|
 | `ncr_process_type` | `Supplier or Rec-Insp`, `WIP (Production Order)` |
 | `ncr_status` | `Active`, `Closed` |
-| `ncr_stage` | `Quality`, `Engineering`, `Operations` (shown as **Purchasing**). The database CHECK still allows the old `Procurement` and `Quality Close-out` so old rows can be moved over (see *NCRPurchasing*); nothing writes them any more. |
+| `ncr_stage` | `Quality`, `Engineering`, `Operations` (shown as **Purchasing**), `Quality Close-out` (shown as **Close-out**, status "With Quality (close-out)", P3-12). The database CHECK still allows the old `Procurement` so old rows can be moved over (see *NCRPurchasing*); nothing writes it any more. |
 | `eng_disposition` | `Use As Is`, `Repair`, `Rework`, `Scrap` |
 | `pur_decision` | `Return to Supplier (rework / replacement)`, `Rework In-House`, `Scrap in House`, `Defer for HBC Engineering Review` |
 | `attachment_type` | `Picture`, `Video Link`, `Document` |
@@ -289,8 +290,8 @@ Each enumeration is a `TEXT` column with a `CHECK (… IN (…))` in `schema.sql
 ## NCRPurchasing (`ncr_purchasing`)
 
 **Built in:** Prototype 3 (#515 P3-1). Section 3 of the paper form, "Purchasing". It replaces the
-three tables planned before (NCROperations, NCRProcurement, NCRClosure): the brief makes Purchasing
-the **final** section, and the Purchasing agent completes it and **closes** the NCR. On screen the
+tables planned before (NCROperations, NCRProcurement). Since P3-12 (#535) Purchasing no longer
+closes the NCR: completing it hands the NCR to Quality for close-out (`NCRCloseout`). On screen the
 section and its stage are always called **Purchasing**; in code the stage keeps the name
 `Operations` (the history rows use it) and the API section key is `purchasing`. The `Operations` and
 `Procurement` groups (and Administrators) fill it in.
@@ -320,19 +321,43 @@ filled in; *Form: required to complete* says what submitting checks.
 | purSapReturnDone | bit | No | Supplier return completed in SAP. |
 | purCreditExpected | bit | No | Expecting a credit from the supplier. |
 | purBillSupplier | bit | No | Billing the supplier for rework costs. |
-| **Sign-off and close** | | | |
+| **Sign-off** | | | |
 | purManagerUserId | int | No | FK → `User.Id`. Form "Operations Manager" sign-off. *Form: required to complete.* |
 | purDate | date | No | Date next to the sign-off. *Form: required to complete.* |
-| purReinspectAcceptable | bit | No | Form "Re-Inspected Acceptable?". *Form: required to complete.* `0` closes the NCR **and** opens a new one (see Rules 5 and 8). |
-| purInspectorUserId | int | No | FK → `User.Id`. Form "Inspector's Name". *Form: required to complete.* |
-| purInspectDate | date | No | Form "Date" next to the inspector. *Form: required to complete.* |
 
 The checkbox to the left of the Operations Manager's signature is **not** stored: the client said to
-remove it. The new NCR made when the re-inspection fails is `NCR.ncrReplacementId` (no second column).
+remove it.
 
-**Old data.** Before P3-1 an NCR could be at the `Procurement` or `Quality Close-out` stage.
-`server/db/schema.sql` moves those history rows over each time it runs: `Procurement` becomes
-`Operations`, and a close stops naming a stage, so the NCR stays at the stage it was closed in.
+**Old data.** Before P3-1 an NCR could be at the `Procurement` stage; `server/db/schema.sql` moves
+those history rows to `Operations` each time it runs. Before P3-12 the re-inspection columns
+(`purReinspectAcceptable`, `purInspectorUserId`, `purInspectDate`) were in this table: `schema.sql`
+copies any saved values into `NCRCloseout`, then drops the columns.
+
+---
+
+## NCRCloseout (`ncr_closeout`)
+
+**Built in:** Prototype 3 (#535 P3-12). The bottom of the paper form ("Re-Inspected Acceptable?",
+"Inspector's Name", "Date"): the re-inspection is done by a **Quality inspector**, and closing the
+NCR is Quality's decision. On screen the section is **Close-out**; its stage is `Quality Close-out`
+and the API section key is `closeout`. The `Quality` group (and Administrators) fill it in.
+
+One row per NCR at most, like `NCRPurchasing`; every column except the keys may be empty while it is
+a draft.
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| cloNCRId | int | Yes | FK → `NCR.Id`. Unique. |
+| cloReinspectAcceptable | bit | No | Form "Re-Inspected Acceptable?". *Form: required to complete.* `0` closes the NCR **and** opens a new one (see Rules 5 and 8). |
+| cloInspectorUserId | int | No | FK → `User.Id`. Form "Inspector's Name". *Form: required to complete.* |
+| cloInspectDate | date | No | Form "Date" next to the inspector. *Form: required to complete.* |
+
+The new NCR made when the re-inspection fails is `NCR.ncrReplacementId` (no second column).
+
+**Old data.** An NCR that Purchasing closed before P3-12 keeps its history (a `Section completed`
+out of `Operations` with no `hstToStage`). The API counts it as closed out (`ncrCloseoutComplete`),
+so its stepper shows every step done, and its re-inspection was moved into this table.
 
 ---
 
@@ -393,7 +418,7 @@ active or closed*. Where each one is kept:
 | Last edit, edited by | `NCR.ncrUpdatedAt`, `NCR.ncrUpdatedByUserId` |
 | Active or closed | `NCR.ncrStatus` (and `ncrCancelReason`, `ncrIsDraft` for the worked-out labels, rules 6 and 7) |
 | Every change, by whom, when | `NCRHistory` (one row per action, never edited) |
-| Who signed each section | `ncrQualityUserId` + `ncrQualityDate`, `engEngineerUserId` + `engDate`, `purManagerUserId` + `purDate`, `purInspectorUserId` + `purInspectDate` |
+| Who signed each section | `ncrQualityUserId` + `ncrQualityDate`, `engEngineerUserId` + `engDate`, `purManagerUserId` + `purDate`, `cloInspectorUserId` + `cloInspectDate` |
 | Who uploaded a file | `Attachment.attUploadedByUserId`, `attUploadedDate` |
 | Who caused a notice, and when it was read | `Notification.notCreatedByUserId`, `notCreatedAt`, `notReadAt` |
 | Users are never deleted | `User.usrActive` = `0` instead, so old NCRs and history keep their names |
@@ -408,9 +433,9 @@ and nothing else.
 - **Lookups are stored once.** Suppliers, products, users and the ISO document
   details each have their own table; an NCR keeps only their Id (FK). Renaming
   a supplier changes one row.
-- **Optional sections live in their own 1-to-0..1 tables.** `NCREngineering`
-  and `NCRPurchasing` have at most one row per NCR (`engNCRId` / `purNCRId` is
-  unique). An NCR that skips Engineering has no empty engineering columns.
+- **Optional sections live in their own 1-to-0..1 tables.** `NCREngineering`,
+  `NCRPurchasing` and `NCRCloseout` have at most one row per NCR (`engNCRId` /
+  `purNCRId` / `cloNCRId` is unique). An NCR that skips Engineering has no empty engineering columns.
 - **Users and groups are many-to-many** through `UserGroupMember`, because one
   person can be in more than one group.
 - **History and notices are append-only audit tables.** A row is added for
@@ -426,10 +451,10 @@ and nothing else.
 
 ## ERD checklist
 
-`docs/images/erd-p3.png` (#519 P3-5) shows all **14 tables** above with every
+`docs/images/erd-p3.png` (#519 P3-5) shows all **15 tables** above with every
 column, the PK and FKs marked, and a crow's-foot line for each relationship
 below. Nothing else: the old `NCROperations`, `NCRProcurement`, `NCRClosure`
-and `NCRReport` boxes are gone (the report is printed from the browser, #518,
+and `NCRReport` boxes are gone (`NCRCloseout`, P3-12, is new) (the report is printed from the browser, #518,
 and nothing about it is stored).
 
 | From (many side) | Column | To (one side) | Line |
@@ -445,7 +470,8 @@ and nothing about it is stored).
 | `NCREngineering` | `engEngineerUserId` | `User` | many → 0..1 |
 | `NCRPurchasing` | `purNCRId` (unique) | `NCR` | 0..1 → exactly 1 |
 | `NCRPurchasing` | `purManagerUserId` | `User` | many → 0..1 |
-| `NCRPurchasing` | `purInspectorUserId` | `User` | many → 0..1 |
+| `NCRCloseout` | `cloNCRId` (unique) | `NCR` | 0..1 → exactly 1 |
+| `NCRCloseout` | `cloInspectorUserId` | `User` | many → 0..1 |
 | `NCRHistory` | `hstNCRId` | `NCR` | many (1 or more) → exactly 1 |
 | `NCRHistory` | `hstUserId` | `User` | many → exactly 1 |
 | `Attachment` | `attNCRId` | `NCR` | many → exactly 1 |
@@ -465,7 +491,7 @@ so they stand out.
 
 ## Sample data
 
-`npm run seed` (`server/db/seed.js`) loads **17 NCRs in all six display
+`npm run seed` (`server/db/seed.js`) loads **17 NCRs in all seven display
 statuses**, made over the last three months, so the dashboard, the queues, My
 drafts, the bell and the report all have real data. NCR numbers follow the
 order they were made in, as the app hands them out. Every NCR has its audit
@@ -475,12 +501,12 @@ same checks as a real submit (the seed stops if one does not).
 
 | NCR | Shows as | What it is for |
 |---|---|---|
-| 2026-001 | Closed | **Report demo**: all three sections, supplier return, CAR and follow-up, drawing updated |
-| 2026-002 | Closed | All three sections, WIP (no supplier return) |
-| 2026-003 | Closed | All three sections, scrapped on site and billed to the supplier |
+| 2026-001 | Closed | **Report demo**: all four sections, supplier return, CAR and follow-up, drawing updated |
+| 2026-002 | Closed | All four sections, WIP (no supplier return) |
+| 2026-003 | Closed | All four sections, scrapped on site and billed to the supplier |
 | 2026-004 | Cancelled | Cancelled by an Administrator while With Purchasing |
-| 2026-005 | Closed | Re-inspection failed: closed, and **replaced by 2026-012** |
-| 2026-006 | With Purchasing | Supplier NCR, Engineering finished |
+| 2026-005 | Closed | Re-inspection failed at close-out: closed, and **replaced by 2026-012** |
+| 2026-006 | With Quality (close-out) | Purchasing finished; close-out draft saved: in the Quality user's My drafts |
 | 2026-007 | With Purchasing | WIP, so no supplier return |
 | 2026-008 | With Purchasing | Engineering not required (Quality sent it straight to Purchasing) |
 | 2026-009 | With Purchasing | Purchasing draft saved: in the Procurement user's My drafts |
@@ -491,12 +517,12 @@ same checks as a real submit (the seed stops if one does not).
 | 2026-014, 015, 016 | With Quality | 015 edited once, 016 WIP |
 | 2026-017 | Draft | Only some fields filled in: in the Quality user's My drafts |
 
-Totals: Draft 1, With Quality 4, With Engineering 3, With Purchasing 4,
-Closed 4, Cancelled 1. Unread in the bell: Quality 1 (start 2026-012),
+Totals: Draft 1, With Quality 4, With Engineering 3, With Purchasing 3,
+With Quality (close-out) 1, Closed 4, Cancelled 1. Unread in the bell: Quality 1 (start 2026-012),
 Engineering 2, Operations and Procurement 2 each.
 
 **Demo NCR (not seeded).** Typed in live during the presentation, then taken
-through Engineering and Purchasing (#522 P3-8 turns it into the quick-fill
+through Engineering, Purchasing and Close-out (#522 P3-8 turns it into the quick-fill
 data):
 
 | Field | Value |
@@ -547,10 +573,13 @@ data):
    plus the reason (shortened with `…` to fit `hstAction`; the full reason is in
    `ncrCancelReason`) and the stage stays where it stopped. Decided in #449 D18 (question 7,
    option B); built in #478 B23.
-8. **Purchasing closes the NCR.** Completing the Purchasing section (the last
-   stage) writes `Section completed` and then `Closed` in the history, in one
-   transaction, and tells Quality. When `purReinspectAcceptable` is `0` it also
-   opens a new NCR from the old one's Quality fields (rule 5), the history says
-   `Closed: Re-inspection failed`, and Quality is told to start the new NCR. A
-   Closed NCR without that `Section completed` row was closed early (by hand,
-   replaced or cancelled); the API sends this as `ncrPurchasingComplete`.
+8. **Quality closes the NCR at close-out** (P3-12, #535; before it, Purchasing
+   closed it). Completing Purchasing moves the NCR to `Quality Close-out` and
+   tells Quality. Completing Close-out (the last stage) writes `Section
+   completed` and then `Closed` in the history, in one transaction, and tells
+   Quality. When `cloReinspectAcceptable` is `0` it also opens a new NCR from
+   the old one's Quality fields (rule 5), the history says `Closed:
+   Re-inspection failed`, and Quality is told to start the new NCR. A Closed NCR
+   without that `Section completed` row was closed early (by hand, replaced or
+   cancelled); the API sends this as `ncrCloseoutComplete` (and
+   `ncrPurchasingComplete` for the Purchasing section alone).

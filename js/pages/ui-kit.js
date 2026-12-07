@@ -95,10 +95,12 @@ if (reportSample) {
             purCreditExpected: 0,
             purBillSupplier: 1,
             managerUser: { usrFirstName: "Taylor", usrLastName: "Brooks" },
-            purDate: "2026-12-03",
-            purReinspectAcceptable: 0,
+            purDate: "2026-12-03"
+        },
+        closeout: {
+            cloReinspectAcceptable: 0,
             inspectorUser: { usrFirstName: "Morgan", usrLastName: "Lee" },
-            purInspectDate: "2026-12-04"
+            cloInspectDate: "2026-12-04"
         },
         replacement: { ncrNumber: "2026-031" }
     });
@@ -175,18 +177,19 @@ const FAKE_SUPPLIERS = [
 ];
 const FAKE_DEFECTS = ["Thread pitch out of tolerance", "Primer viscosity out of range", "Wrong batch label on drums", "Bore undersize on received lot", "Holes drilled 3 mm off centre"];
 
-// 28 NCRs, newest first; every 4th is closed and the rest are spread over the stages
+// 28 NCRs, newest first; every 5th is closed and the rest are spread over the four stages (close-out included)
 const fakeLog = Array.from({ length: 28 }, (_, i) => {
     const n = 28 - i;
     const supplier = FAKE_SUPPLIERS[i % FAKE_SUPPLIERS.length];
-    const closed = i % 4 === 3;
+    const closed = i % 5 === 4;
     const day = String(n).padStart(2, "0");
     return {
         Id: n,
         ncrNumber: `2026-${String(n).padStart(3, "0")}`,
         ncrStatus: closed ? "Closed" : "Active",
-        ncrStage: closed ? "Operations" : STAGES[i % STAGES.length],
+        ncrStage: closed ? "Quality Close-out" : STAGES[i % STAGES.length],
         ncrPurchasingComplete: closed,
+        ncrCloseoutComplete: closed,
         ncrIsDraft: 0,
         displayStatus: closed ? "Closed" : STAGE_DISPLAY_STATUS[STAGES[i % STAGES.length]],
         supplier: { Id: supplier.Id, supName: supplier.supName },

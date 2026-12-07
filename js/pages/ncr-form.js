@@ -1,4 +1,4 @@
-// The NCR form (pages/ncr-edit.html?id=): the Quality, Engineering and Purchasing sections of one NCR.
+// The NCR form (pages/ncr-edit.html?id=): the Quality, Engineering, Purchasing and Close-out sections of one NCR.
 // New NCR opens pages/ncr-edit.html?new, which first makes an empty draft and then edits it here.
 // The fields are described in js/utils/ncr-fields.js and built by js/components/form-fields.js.
 import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
@@ -27,6 +27,8 @@ import {
     ENGINEERING_GROUPS,
     PURCHASING_FIELDS,
     PURCHASING_GROUPS,
+    CLOSEOUT_FIELDS,
+    CLOSEOUT_GROUPS,
     SECTION_FIELDS,
     PICKER_RECORDS,
     YES_NO
@@ -39,16 +41,22 @@ const form = document.getElementById("ncr-form");
 const $ = (selector) => document.querySelector(selector);
 
 // The stepper's steps jump to their cards
-const STAGE_CARD_IDS = { 0: "section-quality", 1: "section-engineering", 2: "section-purchasing" };
+const STAGE_CARD_IDS = { 0: "section-quality", 1: "section-engineering", 2: "section-purchasing", 3: "section-closeout" };
 
 // Each form section's name on screen (Purchasing's stage is called Operations)
-const SECTION_LABEL = { quality: STAGE_LABEL.Quality, engineering: STAGE_LABEL.Engineering, purchasing: STAGE_LABEL.Operations };
+const SECTION_LABEL = {
+    quality: STAGE_LABEL.Quality,
+    engineering: STAGE_LABEL.Engineering,
+    purchasing: STAGE_LABEL.Operations,
+    closeout: STAGE_LABEL["Quality Close-out"]
+};
 
-// Who fills in Purchasing (the same list as the card's data-roles in pages/ncr-edit.html)
+// Who fills in Purchasing and Close-out (the same lists as the cards' data-roles in pages/ncr-edit.html)
 const PURCHASING_ROLES = ["Operations", "Procurement", "Administrator"];
+const CLOSEOUT_ROLES = ["Quality", "Administrator"];
 
-// Purchasing is the last stage, so completing it closes the NCR instead of sending it on
-const PURCHASING_DESTINATION = "Complete and close the NCR";
+// Close-out is the last stage, so completing it closes the NCR instead of sending it on
+const CLOSEOUT_DESTINATION = "Complete and close the NCR";
 
 // True while the form's process type is WIP (it can still change while Quality is current)
 const formIsWip = () => form.querySelector(`[name="ncrProcessType"][value="${PROCESS_TYPES.wip}"]`)?.checked ?? false;
@@ -135,6 +143,14 @@ function fillSection(section, record, pickers) {
     if (section === "purchasing") syncPurchasingRules();
 }
 
+// Builds one section's boxes (a <fieldset> per group) and its choice groups. Returns the section, or null when the page has none.
+function buildSectionBoxes(section, fields, groups) {
+    const root = sectionRoot(section);
+    if (!root) return null;
+    root.append(...groups.map((group) => buildSectionBox(fields, group)));
+    return root;
+}
+
 // == Rules that depend on other answers
 
 // A WIP NCR is made in-house, so it has no supplier
@@ -204,17 +220,15 @@ function buildForm() {
     quality.append(...QUALITY_FIELDS.map(buildField));
     initChoiceGroups(quality);
 
-    const engineering = sectionRoot("engineering");
+    const engineering = buildSectionBoxes("engineering", ENGINEERING_FIELDS, ENGINEERING_GROUPS);
     if (engineering) {
-        engineering.append(...ENGINEERING_GROUPS.map((group) => buildSectionBox(ENGINEERING_FIELDS, group)));
         initChoiceGroups(engineering);
         syncEngineeringRules();
         engineering.addEventListener("change", syncEngineeringRules);
     }
 
-    const purchasing = sectionRoot("purchasing");
+    const purchasing = buildSectionBoxes("purchasing", PURCHASING_FIELDS, PURCHASING_GROUPS);
     if (purchasing) {
-        purchasing.append(...PURCHASING_GROUPS.map((group) => buildSectionBox(PURCHASING_FIELDS, group)));
 
         // Shown in place of the supplier-only boxes on a WIP NCR (showNcr)
         const wipNote = el("div");
@@ -228,6 +242,9 @@ function buildForm() {
         purchasing.addEventListener("change", syncPurchasingRules);
     }
 
+    const closeout = buildSectionBoxes("closeout", CLOSEOUT_FIELDS, CLOSEOUT_GROUPS);
+    if (closeout) initChoiceGroups(closeout);
+
     // Radios cannot be readonly, so a finished stage's choice groups swallow clicks
     // (arrow keys and Space arrive as clicks too)
     form.addEventListener("click", (event) => {
@@ -239,6 +256,7 @@ function setupPickers(lookups) {
     const quality = sectionRoot("quality");
     const engineering = sectionRoot("engineering");
     const purchasing = sectionRoot("purchasing");
+    const closeout = sectionRoot("closeout");
     const picker = (root, name, items, getLabel) =>
         setupSearchablePicker({ field: root.querySelector(`[data-picker-name="${name}"]`), items, getLabel });
 
@@ -255,10 +273,12 @@ function setupPickers(lookups) {
                 "purManagerUserId",
                 lookups.users.filter((user) => user.groups.includes("Operations")),
                 formatUserName
-            ),
-            purInspectorUserId: picker(
-                purchasing,
-                "purInspectorUserId",
+            )
+        }),
+        ...(closeout && {
+            cloInspectorUserId: picker(
+                closeout,
+                "cloInspectorUserId",
                 lookups.users.filter((user) => user.groups.includes("Quality")),
                 formatUserName
             )
@@ -510,21 +530,40 @@ function setupEngineering(ncr, pickers) {
     });
 }
 
-/* Completing Purchasing closes the NCR. A failed re-inspection also opens a new NCR for
-   Quality, so the confirm dialog says so first. The NCR was not sent on to a stage, so the
-   details page gets the closed message (no ?sent=). */
+// Completing Purchasing hands the NCR to Quality for close-out (P3-12)
 function setupPurchasing(ncr, pickers) {
     const autosave = setupSectionDrafts("purchasing", 2, ncr, pickers);
     const submit = $("#purchasing-submit-btn");
 
     submit.addEventListener("click", () => {
-        const failedReinspection = readSection("purchasing").purReinspectAcceptable === false;
         sendSection({
             section: "purchasing",
             sendButton: submit,
-            destination: PURCHASING_DESTINATION,
-            confirmationMessage: failedReinspection ? `This closes ${ncrLabel(ncr)} and opens a new NCR for Quality.` : undefined,
+            destination: SECTION_LABEL.closeout,
             send: (data) => submitSection(id, "purchasing", data),
+            onDone: (res) => {
+                autosave.clear();
+                window.location.href = ncrDetailsUrl(id, { sent: res.data.ncrStage ?? "Quality Close-out" });
+            }
+        });
+    });
+}
+
+/* Completing Close-out closes the NCR. A failed re-inspection also opens a new NCR for
+   Quality, so the confirm dialog says so first. The NCR was not sent on to a stage, so the
+   details page gets the closed message (no ?sent=). */
+function setupCloseout(ncr, pickers) {
+    const autosave = setupSectionDrafts("closeout", 3, ncr, pickers);
+    const submit = $("#closeout-submit-btn");
+
+    submit.addEventListener("click", () => {
+        const failedReinspection = readSection("closeout").cloReinspectAcceptable === false;
+        sendSection({
+            section: "closeout",
+            sendButton: submit,
+            destination: CLOSEOUT_DESTINATION,
+            confirmationMessage: failedReinspection ? `This closes ${ncrLabel(ncr)} and opens a new NCR for Quality.` : undefined,
+            send: (data) => submitSection(id, "closeout", data),
             onDone: (res) => {
                 autosave.clear();
                 const replacementNumber = res.data.replacement?.ncrNumber;
@@ -553,19 +592,29 @@ function setupDeleteDraft(ncr, user, autosave) {
         autosave.clear();
         clearDraft(`${id}:engineering`);
         clearDraft(`${id}:purchasing`);
+        clearDraft(`${id}:closeout`);
         showToastNextPage(`Draft ${ncrLabel(ncr)} deleted`);
         window.location.replace(HOME_PATH);
     });
 }
 
-/* The section that is this user's to send, or null: Quality while it is current; Engineering
-   or Purchasing while it is current, for that stage's groups and Administrators */
+/* The section that is this user's to send, or null: Quality while it is current; Engineering,
+   Purchasing or Close-out while it is current, for that stage's groups and Administrators */
 function mySection(ncr, user) {
     if (stageState(ncr, 0) === "current") return "quality";
     if (stageState(ncr, 1) === "current" && hasRole(user, ["Engineering", "Administrator"])) return "engineering";
     if (stageState(ncr, 2) === "current" && hasRole(user, PURCHASING_ROLES)) return "purchasing";
+    if (stageState(ncr, 3) === "current" && hasRole(user, CLOSEOUT_ROLES)) return "closeout";
     return null;
 }
+
+// Where each section is sent, as the checklist names it
+const SECTION_DESTINATION = {
+    quality: qualityDestination,
+    engineering: () => STAGE_LABEL.Operations,
+    purchasing: () => SECTION_LABEL.closeout,
+    closeout: () => CLOSEOUT_DESTINATION
+};
 
 /* Before you send: for the section that is this user's to send (mySection).
    It runs the same check as that section's Send button. */
@@ -578,11 +627,7 @@ function setupChecklist(section) {
         watch: sectionRoot(section),
         check: () => checkSection(section, readSection(section)),
         labels: Object.fromEntries(SECTION_FIELDS[section].map((field) => [field.name, field.label])),
-        destination: section === "quality"
-            ? qualityDestination
-            : section === "engineering"
-                ? () => STAGE_LABEL.Operations
-                : () => PURCHASING_DESTINATION
+        destination: SECTION_DESTINATION[section]
     });
 }
 
@@ -625,33 +670,35 @@ function showNcr(ncr, user) {
     $("#cancel-link").href = ncr.ncrIsDraft ? HOME_PATH : ncrDetailsUrl(id);
     $("#engineering-cancel-link").href = ncrDetailsUrl(id);
     $("#purchasing-cancel-link").href = ncrDetailsUrl(id);
+    $("#closeout-cancel-link").href = ncrDetailsUrl(id);
 
     renderHeaderChips(ncr);
     renderHeaderMeta(ncr);
     const qualityState = stageState(ncr, 0);
     const engineeringState = stageState(ncr, 1);
     const purchasingState = stageState(ncr, 2);
+    const closeoutState = stageState(ncr, 3);
     const purchasingCard = $("#section-purchasing");
+    const closeoutCard = $("#section-closeout");
 
     // A WIP NCR has no supplier: its supplier-only boxes give way to one line saying why
     const wip = isWip(ncr);
     purchasingCard.querySelectorAll("[data-supplier-only]").forEach((box) => { box.hidden = wip; });
     purchasingCard.querySelector("[data-wip-note]").hidden = !wip;
 
-    // While Quality is still being filled in, Engineering has nothing to show yet,
-    // so its card, its stepper link and Collapse all are left out
+    // A stage not reached yet has nothing to show, so its card and stepper link are left out
+    // (and Collapse all while only Quality is there)
+    const notReached = (state) => state === "upcoming" || state === "unreached";
     const engineeringUpcoming = engineeringState === "upcoming";
-    const purchasingUpcoming = purchasingState === "upcoming" || purchasingState === "unreached";
 
     $("#section-engineering").hidden = engineeringUpcoming;
-    purchasingCard.hidden = purchasingUpcoming;
+    purchasingCard.hidden = notReached(purchasingState);
+    closeoutCard.hidden = notReached(closeoutState);
     $("[data-collapse-all]").hidden = engineeringUpcoming;
 
-    const visibleStageLinks = engineeringUpcoming
-        ? { 0: STAGE_CARD_IDS[0] }
-        : purchasingUpcoming
-            ? { 0: STAGE_CARD_IDS[0], 1: STAGE_CARD_IDS[1] }
-            : STAGE_CARD_IDS;
+    const stageStates = [qualityState, engineeringState, purchasingState, closeoutState];
+    const visibleStageLinks = Object.fromEntries(Object.entries(STAGE_CARD_IDS)
+        .filter(([index]) => !(Number(index) === 1 ? engineeringUpcoming : notReached(stageStates[index]))));
 
     renderStepper($("#stage-tracker"), ncr, visibleStageLinks);
     renderSummary($("#rail-summary"), ncr);
@@ -660,10 +707,14 @@ function showNcr(ncr, user) {
     applyStageState($("#section-quality"), qualityState);
     applyStageState($("#section-engineering"), engineeringState);
     applyStageState(purchasingCard, purchasingState);
-    // Only Purchasing roles fill in Purchasing: everyone else sees it read-only, with no buttons
-    if (purchasingState === "current" && !hasRole(user, PURCHASING_ROLES)) {
-        setReadOnly(purchasingCard);
-        removeFooter(purchasingCard);
+    applyStageState(closeoutCard, closeoutState);
+    // Only Purchasing roles fill in Purchasing, and only Quality (or an Administrator) fills in Close-out:
+    // everyone else sees the current card read-only, with no buttons
+    for (const [card, state, roles] of [[purchasingCard, purchasingState, PURCHASING_ROLES], [closeoutCard, closeoutState, CLOSEOUT_ROLES]]) {
+        if (state === "current" && !hasRole(user, roles)) {
+            setReadOnly(card);
+            removeFooter(card);
+        }
     }
 
     if (engineeringState === "skipped") markStageCardSkipped($("#section-engineering"), SKIPPED_ENGINEERING_TEXT);
@@ -677,8 +728,8 @@ function showNcr(ncr, user) {
         });
     }
 
-    // Engineering is minimized while Purchasing is the current stage
-    if (engineeringState === "done" && purchasingState === "current") {
+    // Engineering is minimized while Purchasing or Close-out is the current stage
+    if (engineeringState === "done" && (purchasingState === "current" || closeoutState === "current")) {
         minimizeStageCard($("#section-engineering"), {
             items: [
                 ncr.engineering?.engDisposition ?? "Engineering complete",
@@ -687,6 +738,19 @@ function showNcr(ncr, user) {
             ],
             openText: "Hide Engineering",
             closedText: "Show Engineering"
+        });
+    }
+
+    // Purchasing is minimized while Close-out is the current stage
+    if (closeoutState === "current") {
+        minimizeStageCard(purchasingCard, {
+            items: [
+                ncr.purchasing?.purDecision ?? "Purchasing complete",
+                ncr.purchasing?.managerUser ? formatUserName(ncr.purchasing.managerUser) : "",
+                ncr.purchasing?.purDate ? formatDate(ncr.purchasing.purDate) : ""
+            ],
+            openText: "Hide Purchasing",
+            closedText: "Show Purchasing"
         });
     }
 }
@@ -727,7 +791,9 @@ async function init() {
     fillSection("quality", ncr, pickers);
     fillSection("engineering", ncr.engineering ?? {}, pickers);
     fillSection("purchasing", ncr.purchasing ?? {}, pickers);
+    fillSection("closeout", ncr.closeout ?? {}, pickers);
     if (!form.elements.engDate.value) form.elements.engDate.value = today();
+    if (!form.elements.cloInspectDate.value) form.elements.cloInspectDate.value = today();
     showNcr(ncr, user);
 
     form.querySelector('[data-name="ncrProcessType"]').addEventListener("change", () => syncSupplier(pickers));
@@ -740,6 +806,7 @@ async function init() {
     const section = mySection(ncr, user);
     setupChecklist(section);
     setupPurchasing(ncr, pickers);
+    setupCloseout(ncr, pickers);
     setupQuickFill(section, lookups.data, pickers);
 
     // Send Quality on to the next stage. sendSection checks every Quality field first,

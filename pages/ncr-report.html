@@ -19,7 +19,7 @@
             <div class="report-preview__toolbar">
                 <div>
                     <h1 id="report-title">NCR report</h1>
-                    <p class="helper-text">Quality, Engineering and Purchasing sections · OPS-00011</p>
+                    <p class="helper-text">Quality, Engineering, Purchasing and Close-out sections · OPS-00011</p>
                 </div>
                 <div class="report-preview__actions">
                     <a class="btn btn--secondary" data-report-back href="/pages/ncr-details.html">Back to NCR</a>
@@ -98,7 +98,15 @@
                             <div class="report-page__box-grid report-page__box-grid--purchasing" data-purchasing-content>
                                 <section data-purchasing-box data-report-group="decision"></section>
                                 <section data-purchasing-box data-report-group="return"></section>
-                                <section data-purchasing-box data-report-group="close"></section>
+                                <section data-purchasing-box data-report-group="signoff"></section>
+                            </div>
+                        </section>
+
+                        <section class="report-page__section">
+                            <h3 class="report-page__section-title">4 / Quality close-out</h3>
+                            <p class="report-page__not-required" data-closeout-pending hidden>Close-out section not completed</p>
+                            <div data-closeout-content>
+                                <section data-closeout-box data-report-group="reinspection"></section>
                             </div>
                             <p class="report-page__replaced-by" data-report-replaced-by hidden></p>
                         </section>

@@ -166,6 +166,37 @@
                                 </div>
                             </div>
                         </section>
+
+                        <!-- P3-12: Quality re-inspects, signs off and closes the NCR -->
+                        <section class="stage-card" id="closeout-stage-card"
+                                 data-state="current"
+                                 aria-labelledby="closeout-stage-title">
+                            <header class="stage-card__header">
+                                <span class="stage-num stage-num--n4" aria-hidden="true">4</span>
+                                <h2 class="stage-card__title" id="closeout-stage-title" tabindex="-1">
+                                    <button type="button" class="stage-card__toggle" aria-expanded="true" aria-controls="closeout-card-body">
+                                        <span class="stage-card__toggle-name">Close-out</span>
+                                        <span class="stage-card__toggle-text" data-toggle-text>Collapse</span>
+                                        <svg class="icon stage-card__toggle-icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-chevron"></use></svg>
+                                    </button>
+                                </h2>
+                                <span class="chip chip--grey" id="closeout-status">Not Started</span>
+                            </header>
+                            <div id="closeout-card-body">
+                                <div class="stage-card__body">
+                                    <!-- Says why there is nothing to show (not started yet, closed first) -->
+                                    <p class="stage-card__empty" id="closeout-empty" hidden></p>
+                                    <div id="closeout-data"></div>
+                                </div>
+                                <div class="stage-card__footer action-bar"
+                                     id="closeout-actions" hidden>
+                                    <a class="btn btn--primary" id="closeout-edit-link" href="#"
+                                       data-roles="Quality,Administrator">
+                                        Open Close-out section
+                                    </a>
+                                </div>
+                            </div>
+                        </section>
                     </div>
 
                 </div>

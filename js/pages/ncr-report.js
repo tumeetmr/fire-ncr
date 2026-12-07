@@ -40,6 +40,13 @@ function showPurchasing(ncr) {
     document.querySelector("[data-purchasing-content]").hidden = !done && !isWip(ncr);
 }
 
+// Close-out: its box, or "not completed yet"
+function showCloseout(ncr) {
+    const done = Boolean(ncr.closeout);
+    document.querySelector("[data-closeout-pending]").hidden = done;
+    document.querySelector("[data-closeout-content]").hidden = !done;
+}
+
 // Printing the next day still shows the day it was printed
 window.addEventListener("beforeprint", () => fillPrintedDate(content));
 
@@ -59,6 +66,7 @@ async function loadReport() {
     fillReport(content, ncr);
     showEngineering(ncr);
     showPurchasing(ncr);
+    showCloseout(ncr);
 
     document.title = reportFileName(ncr);
     preview.dataset.reportFilename = reportFileName(ncr);

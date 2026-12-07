@@ -9,7 +9,7 @@ import { el, errorText } from "../utils/dom.js";
 import { idFromUrl, ncrDetailsUrl, ncrEditUrl, ncrReportUrl } from "../utils/paths.js";
 import { stageState, isClosedEarly, renderStepper } from "../components/ncr-stages.js";
 import { daysOpen, isWip, STAGE_LABEL } from "../utils/workflow.js";
-import { ENGINEERING_FIELDS, PURCHASING_FIELDS, PURCHASING_GROUPS } from "../utils/ncr-fields.js";
+import { ENGINEERING_FIELDS, PURCHASING_FIELDS, PURCHASING_GROUPS, CLOSEOUT_FIELDS } from "../utils/ncr-fields.js";
 import { renderSectionFacts } from "../components/section-facts.js";
 import { renderHeaderChips, renderHeaderMeta } from "../components/ncr-header.js";
 import { setStageCardState, markStageCardSkipped, SKIPPED_ENGINEERING_TEXT, initStageCardToggle, initJumpLinks, initCollapseAll } from "../components/stage-card.js";
@@ -50,6 +50,11 @@ const page = {
     purchasingEmpty: $("#purchasing-empty"),
     purchasingActions: $("#purchasing-actions"),
     purchasingLink: $("#purchasing-edit-link"),
+    closeoutData: $("#closeout-data"),
+    closeoutStatus: $("#closeout-status"),
+    closeoutEmpty: $("#closeout-empty"),
+    closeoutActions: $("#closeout-actions"),
+    closeoutLink: $("#closeout-edit-link"),
     filesCount: $("[data-files-count]"),
     summary: $("#rail-summary")
 };
@@ -74,7 +79,7 @@ const actions = {
 };
 
 // The stepper's steps jump to their cards
-const STAGE_CARD_IDS = { 0: "stage-card", 1: "engineering-stage-card", 2: "purchasing-stage-card" };
+const STAGE_CARD_IDS = { 0: "stage-card", 1: "engineering-stage-card", 2: "purchasing-stage-card", 3: "closeout-stage-card" };
 
 // What the Engineering card says when it has no Engineering record to show
 const ENGINEERING_EMPTY_TEXT = {
@@ -153,7 +158,8 @@ function showEngineering(ncr) {
     }
 }
 
-const PURCHASING_STATUS_CHIPS = {
+// The chip colour for each Purchasing and Close-out status
+const SECTION_STATUS_CHIPS = {
     "Not Started": "chip--grey",
     "Not Completed": "chip--grey",
     "Draft": "chip--amber",
@@ -171,7 +177,7 @@ function purchasingStatus(ncr) {
 function showPurchasing(ncr) {
     const status = purchasingStatus(ncr);
     page.purchasingStatus.textContent = status;
-    page.purchasingStatus.className = `chip ${PURCHASING_STATUS_CHIPS[status]}`;
+    page.purchasingStatus.className = `chip ${SECTION_STATUS_CHIPS[status]}`;
 
     if (ncr.purchasing) {
         const hidden = new Set(PURCHASING_GROUPS.filter((group) => group.supplierOnly && isWip(ncr)).map((group) => group.key));
@@ -183,6 +189,29 @@ function showPurchasing(ncr) {
             : "Purchasing has not started yet.";
         page.purchasingEmpty.hidden = false;
         page.purchasingData.hidden = true;
+    }
+}
+
+function closeoutStatus(ncr) {
+    if (ncr.ncrStatus === "Closed") return ncr.ncrCloseoutComplete ? "Complete" : "Not Completed";
+    if (ncr.ncrStage === "Quality Close-out" && !ncr.ncrIsDraft) return ncr.closeout ? "Draft" : "Not Started";
+    return "Not Started";
+}
+
+// The Close-out card: the re-inspection read-only, or one sentence saying why there is none
+function showCloseout(ncr) {
+    const status = closeoutStatus(ncr);
+    page.closeoutStatus.textContent = status;
+    page.closeoutStatus.className = `chip ${SECTION_STATUS_CHIPS[status]}`;
+
+    if (ncr.closeout) {
+        page.closeoutData.replaceChildren(renderSectionFacts(CLOSEOUT_FIELDS, ncr.closeout));
+    } else {
+        page.closeoutEmpty.textContent = status === "Not Completed"
+            ? "This NCR was closed before Close-out was done."
+            : "Close-out has not started yet.";
+        page.closeoutEmpty.hidden = false;
+        page.closeoutData.hidden = true;
     }
 }
 
@@ -245,6 +274,11 @@ function showActions(ncr, user) {
         page.purchasingLink.href = ncrEditUrl(ncr.Id);
         page.purchasingActions.hidden = false;
     }
+
+    if (hasRole(user, ["Quality", "Administrator"]) && open && !ncr.ncrIsDraft && ncr.ncrStage === "Quality Close-out") {
+        page.closeoutLink.href = ncrEditUrl(ncr.Id);
+        page.closeoutActions.hidden = false;
+    }
 }
 
 // The form adds ?sent=<stage> after sending a section on; show it once, then drop it from the address
@@ -281,6 +315,7 @@ function render(ncr, user) {
     for (const [label, value] of qualityRows(ncr)) addRow(page.qualityData, label, value);
     showEngineering(ncr);
     showPurchasing(ncr);
+    showCloseout(ncr);
 
     showHistory(ncr, events);
 

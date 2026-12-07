@@ -161,7 +161,7 @@ CREATE TABLE IF NOT EXISTS ncr_engineering (
 -- Section 3 of the paper form, Purchasing (P3-1). At most one row per NCR: an optional section
 -- gets its own table, like ncr_engineering. Every column is empty until saved: a draft keeps only
 -- what was filled in, and submitting checks the required ones (see docs/data-model.md, NCRPurchasing).
--- Completing this section closes the NCR.
+-- Completing this section hands the NCR to Quality for close-out (ncr_closeout).
 CREATE TABLE IF NOT EXISTS ncr_purchasing (
     Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     purNCRId INTEGER UNIQUE NOT NULL,
@@ -184,16 +184,41 @@ CREATE TABLE IF NOT EXISTS ncr_purchasing (
     purSapReturnDone SMALLINT CHECK (purSapReturnDone IN (0, 1)),
     purCreditExpected SMALLINT CHECK (purCreditExpected IN (0, 1)),
     purBillSupplier SMALLINT CHECK (purBillSupplier IN (0, 1)),
-    -- Sign-off and close
+    -- Sign-off
     purManagerUserId INTEGER,
     purDate DATE,
-    purReinspectAcceptable SMALLINT CHECK (purReinspectAcceptable IN (0, 1)),
-    purInspectorUserId INTEGER,
-    purInspectDate DATE,
     FOREIGN KEY (purNCRId) REFERENCES ncr(Id),
-    FOREIGN KEY (purManagerUserId) REFERENCES app_user(Id),
-    FOREIGN KEY (purInspectorUserId) REFERENCES app_user(Id)
+    FOREIGN KEY (purManagerUserId) REFERENCES app_user(Id)
 );
+
+-- Quality close-out (P3-12, #535): Quality re-inspects the parts, signs off and closes the NCR.
+-- One row per NCR, like ncr_purchasing; every column is empty until saved (see docs/data-model.md, NCRCloseout).
+-- cloReinspectAcceptable 0 closes the NCR and opens a new one for Quality.
+CREATE TABLE IF NOT EXISTS ncr_closeout (
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    cloNCRId INTEGER UNIQUE NOT NULL,
+    cloReinspectAcceptable SMALLINT CHECK (cloReinspectAcceptable IN (0, 1)),
+    cloInspectorUserId INTEGER,
+    cloInspectDate DATE,
+    FOREIGN KEY (cloNCRId) REFERENCES ncr(Id),
+    FOREIGN KEY (cloInspectorUserId) REFERENCES app_user(Id)
+);
+
+-- Databases made before P3-12 kept the re-inspection in ncr_purchasing. Copy any saved values into
+-- ncr_closeout, then drop the old columns (a no-op once they are gone).
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_name = 'ncr_purchasing' AND column_name = 'purreinspectacceptable') THEN
+        EXECUTE 'INSERT INTO ncr_closeout (cloNCRId, cloReinspectAcceptable, cloInspectorUserId, cloInspectDate)
+                 SELECT purNCRId, purReinspectAcceptable, purInspectorUserId, purInspectDate FROM ncr_purchasing
+                 WHERE purReinspectAcceptable IS NOT NULL OR purInspectorUserId IS NOT NULL OR purInspectDate IS NOT NULL
+                 ON CONFLICT (cloNCRId) DO NOTHING';
+        ALTER TABLE ncr_purchasing DROP COLUMN purReinspectAcceptable;
+        ALTER TABLE ncr_purchasing DROP COLUMN purInspectorUserId;
+        ALTER TABLE ncr_purchasing DROP COLUMN purInspectDate;
+    END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS ncr_history (
     Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -268,10 +293,11 @@ CREATE TABLE IF NOT EXISTS notification (
 );
 CREATE INDEX IF NOT EXISTS notification_group_created ON notification (notGroupId, notCreatedAt);
 
--- P3-1: one Purchasing section replaced the Procurement and Quality Close-out stages. Old history rows
--- move to the new names (each UPDATE is a no-op once done): Procurement is Purchasing (stage "Operations"),
--- and a close no longer moves the NCR to a stage, so the NCR stays at the stage it was closed in.
--- The hstFromStage / hstToStage CHECKs still allow the old names so this can run on any database.
+-- P3-1: one Purchasing section replaced the Procurement stage. Old history rows move to the new name
+-- (a no-op once done): Procurement is Purchasing (stage "Operations"). The hstFromStage / hstToStage
+-- CHECKs still allow the old name so this can run on any database.
+-- P3-12 made Quality Close-out a real stage again, so its history rows are no longer rewritten.
+-- NCRs that Purchasing closed before P3-12 keep their history (a "Section completed" out of Operations
+-- with no hstToStage); the API counts those as closed out (CLOSEOUT_COMPLETE_SQL in ncr-repo.js).
 UPDATE ncr_history SET hstToStage = 'Operations' WHERE hstToStage = 'Procurement';
-UPDATE ncr_history SET hstFromStage = 'Operations' WHERE hstFromStage IN ('Procurement', 'Quality Close-out');
-UPDATE ncr_history SET hstToStage = NULL WHERE hstToStage = 'Quality Close-out';
+UPDATE ncr_history SET hstFromStage = 'Operations' WHERE hstFromStage = 'Procurement';

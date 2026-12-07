@@ -10,10 +10,11 @@ export const REINSPECTION_FAILED = "Re-inspection failed";
 
 // The notice a submit makes, or null for none.
 // Quality goes to Engineering, or to Purchasing when Engineering is not required;
-// Engineering goes to Purchasing and names the disposition. It goes to every group of the next stage.
-// Purchasing closes the NCR, so its notice is made by the submit itself (closedNotice).
+// Engineering goes to Purchasing and names the disposition; Purchasing goes to Quality for close-out.
+// It goes to every group of the next stage. Close-out closes the NCR, so its notice is made by the
+// submit itself (closedNotice).
 export function noticeFor(section, ncr, merged, toStage) {
-  if (!toStage || section === "purchasing") return null;
+  if (!toStage || section === "closeout") return null;
   const detail = section === "engineering" ? ` (Engineering: ${merged.engDisposition})` : "";
   return {
     groups: STAGE_GROUPS[toStage], type: "Section ready",
@@ -21,13 +22,13 @@ export function noticeFor(section, ncr, merged, toStage) {
   };
 }
 
-// The notice to Quality when Purchasing closes the NCR: closed, or closed and replaced by a new NCR Quality must finish
+// The notice to Quality when close-out closes the NCR: closed, or closed and replaced by a new NCR Quality must finish
 export function closedNotice(ncr, replacementNumber) {
   return {
     groups: STAGE_GROUPS.Quality, type: "Closed",
     message: replacementNumber
       ? `NCR ${ncr.ncrNumber} failed re-inspection. Start NCR ${replacementNumber}`
-      : `NCR ${ncr.ncrNumber} was closed by ${STAGE_LABEL.Operations}`,
+      : `NCR ${ncr.ncrNumber} was closed at ${STAGE_LABEL["Quality Close-out"]}`,
   };
 }
 
