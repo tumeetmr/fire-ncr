@@ -2,7 +2,7 @@
 // New NCR opens pages/ncr-edit.html?new, which first makes an empty draft and then edits it here.
 // The fields are described in js/utils/ncr-fields.js and built by js/components/form-fields.js.
 import { createNcr, getLookups, getNcrById, saveSectionDraft, submitSection } from "../services/ncr-service.js";
-import { getCurrentUser } from "../services/auth-service.js";
+import { getCurrentUser, isDemoMode } from "../services/auth-service.js";
 import { HOME_PATH, hasRole } from "../services/access.js";
 import { buildField, fieldWrapper, setFieldRequired, setFieldVisible, setLabelState, setReadOnly } from "../components/form-fields.js";
 import { confirmSend } from "../components/send-confirm.js";
@@ -558,22 +558,18 @@ function setupDeleteDraft(ncr, user, autosave) {
     });
 }
 
-/* Before you send: the section that is this user's to send (Quality while it is
-   current; Engineering or Purchasing while it is current, for that stage's groups and Administrators).
+/* The section that is this user's to send, or null: Quality while it is current; Engineering
+   or Purchasing while it is current, for that stage's groups and Administrators */
+function mySection(ncr, user) {
+    if (stageState(ncr, 0) === "current") return "quality";
+    if (stageState(ncr, 1) === "current" && hasRole(user, ["Engineering", "Administrator"])) return "engineering";
+    if (stageState(ncr, 2) === "current" && hasRole(user, PURCHASING_ROLES)) return "purchasing";
+    return null;
+}
+
+/* Before you send: for the section that is this user's to send (mySection).
    It runs the same check as that section's Send button. */
-function setupChecklist(ncr, user) {
-    const qualityIsCurrent = stageState(ncr, 0) === "current";
-    const engineeringIsMine = stageState(ncr, 1) === "current" && hasRole(user, ["Engineering", "Administrator"]);
-    const purchasingIsMine = stageState(ncr, 2) === "current" && hasRole(user, PURCHASING_ROLES);
-
-    const section = qualityIsCurrent
-        ? "quality"
-        : engineeringIsMine
-            ? "engineering"
-            : purchasingIsMine
-                ? "purchasing"
-                : null;
-
+function setupChecklist(section) {
     if (!section) return;
 
     initSendChecklist({
@@ -588,6 +584,32 @@ function setupChecklist(ncr, user) {
                 ? () => STAGE_LABEL.Operations
                 : () => PURCHASING_DESTINATION
     });
+}
+
+// == Demo mode only (issue #522): Good / Bad quick fill in the floating demo bar
+
+/* Fills a section the way loading a saved NCR does (fillSection), then tells the form's
+   listeners (supplier rule, Send button text, autosave, checklist) as if a person had typed it */
+function quickFill(section, record, pickers) {
+    const values = { ...record };
+    // The NCR number is the server's: keep the one on screen
+    for (const field of SECTION_FIELDS[section].filter((f) => f.readonly)) values[field.name] = form.elements[field.name].value;
+    // A WIP NCR has no supplier return: leave that box empty
+    if (section === "purchasing" && formIsWip()) {
+        for (const field of PURCHASING_FIELDS.filter((f) => f.group === "return")) delete values[field.name];
+    }
+
+    fillSection(section, values, pickers);
+    clearErrors(form);
+    const root = sectionRoot(section);
+    root.querySelectorAll("input:checked").forEach((input) => input.dispatchEvent(new Event("change", { bubbles: true })));
+    root.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+async function setupQuickFill(section, lookups, pickers) {
+    if (!section || !(await isDemoMode())) return;
+    const { addQuickFill } = await import("../components/demo-tools.js");
+    addQuickFill({ section, label: SECTION_LABEL[section], lookups, fill: (record) => quickFill(section, record, pickers) });
 }
 
 // == The edit page's NCR: header, stepper, rail and card states
@@ -715,8 +737,10 @@ async function init() {
     const autosave = setupQualityDrafts(ncr, pickers);
     setupDeleteDraft(ncr, user, autosave);
     setupEngineering(ncr, pickers);
-    setupChecklist(ncr, user);
+    const section = mySection(ncr, user);
+    setupChecklist(section);
     setupPurchasing(ncr, pickers);
+    setupQuickFill(section, lookups.data, pickers);
 
     // Send Quality on to the next stage. sendSection checks every Quality field first,
     // and the server checks them all again.

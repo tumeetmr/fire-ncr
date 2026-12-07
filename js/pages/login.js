@@ -1,4 +1,4 @@
-import { login, getCurrentUser, safeNext } from "../services/auth-service.js";
+import { login, getCurrentUser, safeNext, isDemoMode } from "../services/auth-service.js";
 import { validateLogin } from "../utils/validation.js";
 import { showErrors, clearErrors, setBusy } from "../components/auth-form.js";
 import { mustSetPassword, SET_PASSWORD_PATH } from "../services/access.js";
@@ -25,7 +25,11 @@ form.addEventListener("submit", async (event) => {
     clearErrors(form);
 
     setBusy(button, true);
-    const res = await login(data);
+    finishLogin(await login(data));
+});
+
+// The answer to login(), from the form or a demo sign-in button
+function finishLogin(res) {
     if (res.ok) {
         // A temporary password from an Administrator: choose their own first (js/app.js sends them back otherwise)
         window.location.href = mustSetPassword(res.data.user) ? SET_PASSWORD_PATH : next;
@@ -34,4 +38,13 @@ form.addEventListener("submit", async (event) => {
     form.password.value = "";
     showErrors(form, res.errors ?? { _form: "Something went wrong. Try again." });
     setBusy(button, false);
-});
+}
+
+// Demo mode only: one-click sign-in buttons in the floating demo bar
+if (await isDemoMode()) {
+    const { addDemoSignIn } = await import("../components/demo-tools.js");
+    addDemoSignIn((res) => {
+        setBusy(button, true);
+        finishLogin(res);
+    });
+}

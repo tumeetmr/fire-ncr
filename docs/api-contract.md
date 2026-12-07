@@ -169,6 +169,7 @@ it.
 | `DELETE` | `/api/ncrs/:id/attachments/:attachmentId` | Remove one attachment. |
 | `GET` | `/api/lookups` | Suppliers, products, users and fixed lists for dropdowns. |
 | `GET` | `/api/stats` | Numbers for the dashboard cards. |
+| `GET` | `/api/config` | Settings the browser needs before sign-in (`demoMode`). Open to everyone. |
 
 ---
 
@@ -1000,6 +1001,23 @@ empty) are not counted.
 ### Errors
 
 None expected. `500` only if the server breaks.
+
+---
+
+## GET /api/config
+
+Settings the browser needs before anyone signs in, so it is open to signed-out
+visitors. Read once per page by `isDemoMode()` in `js/services/auth-service.js`.
+
+```json
+{ "ok": true, "data": { "demoMode": true } }
+```
+
+`demoMode` turns on the floating **Demo** button (P3-8, #522): one-click
+sign-in, switch user and Good / Bad quick fill on the NCR form.
+It comes from `.env`: `true` only when `DEMO_MODE=true` (on Vercel, set
+`DEMO_MODE` in the project's environment variables). Otherwise it is `false`
+and none of the demo code is loaded.
 
 ---
 

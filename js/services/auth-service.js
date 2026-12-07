@@ -15,6 +15,15 @@ export function getCurrentUser() {
     return mePromise;
 }
 
+let configPromise = null;
+
+// True when the demo tools are shown (GET /api/config: DEMO_MODE=true in the server's .env).
+// The ONE place the browser reads the flag. Asked once per page load.
+export function isDemoMode() {
+    configPromise ??= get("/api/config").then((res) => res.ok && res.data.demoMode === true);
+    return configPromise;
+}
+
 export const login = (data) => post("/api/auth/login", data);
 export const register = (data) => post("/api/auth/register", data);
 export const logout = () => post("/api/auth/logout", {});

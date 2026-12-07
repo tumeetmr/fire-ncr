@@ -44,6 +44,7 @@
 @import url("./molecules/menu.css");
 @import url("./molecules/searchable-picker.css");
 @import url("./molecules/form-box.css");
+@import url("./molecules/demo-bar.css");
 
 /* 3 Organisms: e.g. @import url("./organisms/data-table.css"); */
 @import url("./organisms/app-header.css");
