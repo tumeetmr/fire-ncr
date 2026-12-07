@@ -6,8 +6,8 @@ import { query, transaction } from "../db/index.js";
 import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNcrPurchasing, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, SaveNcrPurchasing, ClearNcrDraft, DeleteNcr, lockNcrForClose, closeNcr, cancelNcr, MAX_CLOSE_REASON } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength, isDate, isRequired, isYes, LABELS } from "../lib/validation.js";
-import { STAGES, STAGE_LABEL, STAGE_GROUPS, STATUSES, PROCESS_TYPES, DISPOSITIONS, PURCHASING_DECISIONS, SECTION_STAGE, DISPLAY_STATUSES, nextStage, displayStatus as workOutDisplayStatus } from "../lib/workflow.js";
-import { insertNotificationForGroups } from "../db/notification-repo.js";
+import { STAGES, STAGE_LABEL, STATUSES, PROCESS_TYPES, DISPOSITIONS, PURCHASING_DECISIONS, SECTION_STAGE, DISPLAY_STATUSES, nextStage, displayStatus as workOutDisplayStatus } from "../lib/workflow.js";
+import { noticeFor, closedNotice, saveNotice, REINSPECTION_FAILED } from "../lib/notices.js";
 import { requireRoles, hasRole } from "../lib/access.js";
 import { toCsv, csvDateTime, todayInOntario } from "../lib/csv.js";
 
@@ -29,8 +29,6 @@ const SECTION_TABLES = {
   engineering: { get: getNcrEngineering, save: SaveNcrEngineering, draftAction: ACTIONS.engineeringDraftSaved },
   purchasing: { get: getNcrPurchasing, save: SaveNcrPurchasing, draftAction: ACTIONS.purchasingDraftSaved },
 };
-// What a re-inspection failure writes on the closed NCR's history ("Closed: " + this, at most MAX_CLOSE_REASON)
-const REINSPECTION_FAILED = "Re-inspection failed";
 // Only the groups in SECTION_ROLES may touch that section. Returns true when the reply was already sent (denied).
 async function deniedForSection(section, request, reply) {
   const roles = SECTION_ROLES[section];
@@ -182,36 +180,6 @@ async function draftErrors(sent) {
 
 // Number, or null when nothing was filled in
 const numberOrNull = (value) => (value == null ? null : Number(value));
-
-// The notice a submit makes (docs/api-contract.md -> When notices are made), or null for none.
-// Quality goes to Engineering, or to Purchasing when Engineering is not required;
-// Engineering goes to Purchasing and names the disposition. It goes to every group of the next stage.
-// Purchasing closes the NCR, so its notice is made by the submit itself (closedNotice).
-function noticeFor(section, ncr, merged, toStage) {
-  if (!toStage || section === "purchasing") return null;
-  const detail = section === "engineering" ? ` (Engineering: ${merged.engDisposition})` : "";
-  return {
-    groups: STAGE_GROUPS[toStage], type: "Section ready",
-    message: `NCR ${ncr.ncrNumber} is ready for ${STAGE_LABEL[toStage]}${detail}`,
-  };
-}
-
-// The notice to Quality when Purchasing closes the NCR: closed, or closed and replaced by a new NCR Quality must finish
-function closedNotice(ncr, replacementNumber) {
-  return {
-    groups: STAGE_GROUPS.Quality, type: "Closed",
-    message: replacementNumber
-      ? `NCR ${ncr.ncrNumber} failed re-inspection. Start NCR ${replacementNumber}`
-      : `NCR ${ncr.ncrNumber} was closed by ${STAGE_LABEL.Operations}`,
-  };
-}
-
-// Saves a notice for each of its groups. run comes from transaction().
-function saveNotice(notice, ncrId, userId, run) {
-  return insertNotificationForGroups(notice.groups, {
-    notNCRId: Number(ncrId), notType: notice.type, notMessage: notice.message, notCreatedByUserId: userId,
-  }, run);
-}
 
 // Thrown inside a transaction to undo it and answer 400 with this message
 class Refused extends Error {}

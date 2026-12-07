@@ -33,7 +33,7 @@ GET http://localhost:3000/api/ncrs?status=Open
 ### Failure case: limit that is not a number gives a 400
 GET http://localhost:3000/api/ncrs?limit=abc
 
-### One NCR — 200 with the whole NCR, its engineering section and history
+### One NCR — 200 with the whole NCR, its engineering and purchasing sections and history (2026-001 is Closed with all three)
 GET http://localhost:3000/api/ncrs/1
 
 ### Failure case: an NCR that does not exist gives a 404
@@ -103,39 +103,39 @@ Content-Type: application/json
 }
 
 ### Edit the quality section — 200 with the whole NCR and the new description
-PATCH http://localhost:3000/api/ncrs/1/sections/quality
+PATCH http://localhost:3000/api/ncrs/10/sections/quality
 Content-Type: application/json
 
 { "ncrDefectDescription": "Edited from requests.http" }
 
 ### Demo user — 200, and the history row names Priya (Id 2 after `npm run seed`; needs ALLOW_DEMO_USER=true)
 ### With no header the fixed demo user (Sam Lee, Quality) is used and Engineering edits are refused.
-PATCH http://localhost:3000/api/ncrs/1/sections/engineering
+PATCH http://localhost:3000/api/ncrs/10/sections/engineering
 Content-Type: application/json
 X-Demo-User-Id: 2
 
 { "engDispositionSteps": "Edited as Priya from requests.http" }
 
 ### Failure case: editing the quality section is checked — a blank defect description gives a 400 and nothing is saved
-PATCH http://localhost:3000/api/ncrs/1/sections/quality
+PATCH http://localhost:3000/api/ncrs/10/sections/quality
 Content-Type: application/json
 
 { "ncrDefectDescription": "" }
 
 ### Failure case: quantity defective above quantity received gives a 400
-PATCH http://localhost:3000/api/ncrs/1/sections/quality
+PATCH http://localhost:3000/api/ncrs/10/sections/quality
 Content-Type: application/json
 
 { "ncrQuantityDefective": 999 }
 
 ### Failure case: a section name that does not exist gives a 404
-PATCH http://localhost:3000/api/ncrs/1/sections/nonsense
+PATCH http://localhost:3000/api/ncrs/10/sections/nonsense
 Content-Type: application/json
 
 { "ncrDefectDescription": "Should not save" }
 
-### Failure case: submitting quality on NCR 1 gives a 400, because it is already at Engineering
-POST http://localhost:3000/api/ncrs/1/sections/quality/submit
+### Failure case: submitting quality on NCR 10 (2026-010) gives a 400, because it is already at Engineering
+POST http://localhost:3000/api/ncrs/10/sections/quality/submit
 Content-Type: application/json
 
 {}
@@ -192,26 +192,26 @@ GET http://localhost:3000/api/ncrs?draft=mine
 ### Failure case: draft filter other than mine gives a 400
 GET http://localhost:3000/api/ncrs?draft=all
 
-### Delete a draft — 200 (use the Id of one of YOUR drafts; change 13)
-DELETE http://localhost:3000/api/ncrs/13
+### Delete a draft — 200 (use the Id of one of YOUR drafts; 2026-017 is the Quality user's seeded draft, Id 17)
+DELETE http://localhost:3000/api/ncrs/17
 
 ### Failure case: deleting an NCR that is not a draft gives a 400
 DELETE http://localhost:3000/api/ncrs/1
 
-### Close an NCR — 200, closed.ncrStatus is Closed and replacement is null (use an Active NCR Id; change 2)
-POST http://localhost:3000/api/ncrs/2/close
+### Close an NCR — 200, closed.ncrStatus is Closed and replacement is null (use an Active NCR Id; 15 is 2026-015, With Quality)
+POST http://localhost:3000/api/ncrs/15/close
 Content-Type: application/json
 
 { "reason": "Customer withdrew the order" }
 
-### Close and replace — 200, closed.replacement is the new NCR and replacement is at Quality (use another Active Id; change 3)
-POST http://localhost:3000/api/ncrs/3/close
+### Close and replace — 200, closed.replacement is the new NCR and replacement is at Quality (use another Active Id; 16 is 2026-016, With Quality)
+POST http://localhost:3000/api/ncrs/16/close
 Content-Type: application/json
 
 { "replace": true, "reason": "Re-inspection failed" }
 
 ### Failure case: closing an NCR that is already Closed gives a 400 (run the close above twice)
-POST http://localhost:3000/api/ncrs/3/close
+POST http://localhost:3000/api/ncrs/16/close
 Content-Type: application/json
 
 {}
@@ -240,14 +240,14 @@ Content-Type: application/json
 
 { "usrEmail": "tumee@firencr.com", "password": "admin123" }
 
-### Cancel an NCR as an Administrator — 200, ncrStatus Closed, displayStatus Cancelled, last history row "Cancelled: Duplicate of NCR 2026-022, raised twic…" (use an Active Id; change 23)
-POST http://localhost:3000/api/ncrs/23/cancel
+### Cancel an NCR as an Administrator — 200, ncrStatus Closed, displayStatus Cancelled, last history row "Cancelled: Duplicate of NCR 2026-022, raised twic…" (use an Active Id; 14 is 2026-014, With Quality)
+POST http://localhost:3000/api/ncrs/14/cancel
 Content-Type: application/json
 
 { "reason": "Duplicate of NCR 2026-022, raised twice by mistake." }
 
 ### Failure case: no reason gives a 400 with reason
-POST http://localhost:3000/api/ncrs/24/cancel
+POST http://localhost:3000/api/ncrs/13/cancel
 Content-Type: application/json
 
 {}
@@ -268,7 +268,7 @@ Content-Type: application/json
 { "usrEmail": "engineering@firencr.com", "password": "admin123" }
 
 ### Failure case: a non-admin cancelling gives a 403 "Only an administrator can cancel an NCR"
-POST http://localhost:3000/api/ncrs/24/cancel
+POST http://localhost:3000/api/ncrs/13/cancel
 Content-Type: application/json
 
 { "reason": "An engineer trying to cancel" }
@@ -304,7 +304,7 @@ GET http://localhost:3000/api/ncrs/export?status=Active
 GET http://localhost:3000/api/ncrs/export?status=Open
 
 ### ===== P3-1 Purchasing (#515). Needs ALLOW_DEMO_USER=true. After `npm run seed`, user 3 is Marcus Cole (Operations).
-### Change 9 to an NCR that is "With Purchasing" (GET /api/ncrs?stage=Operations&status=Active).
+### 9 (2026-009, with a saved Purchasing draft) and 6 (2026-006) are "With Purchasing" after a fresh seed (or find one with GET /api/ncrs?stage=Operations&status=Active).
 
 ### Purchasing draft — 200, the NCR stays With Purchasing, history "Purchasing draft saved"
 PATCH http://localhost:3000/api/ncrs/9/sections/purchasing?draft=true
@@ -338,9 +338,9 @@ X-Demo-User-Id: 3
   "purCarrierAccountNo": "448120", "purCreditExpected": true,
   "purManagerUserId": 3, "purDate": "2026-12-02", "purReinspectAcceptable": true, "purInspectorUserId": 1, "purInspectDate": "2026-12-02" }
 
-### Complete Purchasing, re-inspection failed (use another NCR With Purchasing) — 200 with replacement { Id, ncrNumber },
+### Complete Purchasing, re-inspection failed (6 is another NCR With Purchasing) — 200 with replacement { Id, ncrNumber },
 ### the NCR is Closed, a new NCR starts at Quality, Quality gets "NCR … failed re-inspection. Start NCR …"
-POST http://localhost:3000/api/ncrs/10/sections/purchasing/submit
+POST http://localhost:3000/api/ncrs/6/sections/purchasing/submit
 Content-Type: application/json
 X-Demo-User-Id: 3
 

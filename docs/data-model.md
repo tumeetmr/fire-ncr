@@ -1,23 +1,27 @@
 # Data model — whole application
 
 This is the contract for what an NCR is made of. Every other task reads this
-file. The Prototype 2 brief asks for *all fields, tables, and relationships for
-the entire application*, so every table is described here, including the ones
-that are built in Prototype 3. The **Built in** line under each table says when
-it gets code. If you think something here is wrong, say so in the group chat **before**
-you write code against it.
+file. The brief asks for *all fields, tables, and relationships for the entire
+application … auditing information such as creation date, who created or
+edited it, and whether it is active or closed*, so every table in
+`server/db/schema.sql` is described here, and nothing that is not in it.
+**The database is the truth:** when this file and `schema.sql` disagree, this
+file is wrong. The **Built in** line under each table says when it got code.
+If you think something here is wrong, say so in the group chat **before** you
+write code against it.
 
 **Sources**
 
-- The corrected ERD from Presentation 1 (below). Table and column names here
-  are copied from it exactly.
+- `server/db/schema.sql` (the tables as they really are). Checked line by line
+  for Prototype 3 (#519 P3-5).
 - `CrossFire NCR NonConforming Report.xlsx`, page 1 (form OPS-00011, rev 013).
   Yellow cell = required, blue cell = optional (legend is top right of page 1).
 - `CrossfireNCR.docx` (the client's process description and Q&A answers).
 
-![ERD — tables and relationships](images/erd-tables-only.png)
+![ERD — every table, column and relationship (Prototype 3)](images/erd-p3.png)
 
-Full ERD with every column: [images/erd-with-columns.png](images/erd-with-columns.png)
+Older versions: [Prototype 2 ERD with columns](images/erd-with-columns.png).
+What the Prototype 3 ERD must show is listed in [ERD checklist](#erd-checklist).
 
 **How to read the tables**
 
@@ -36,27 +40,32 @@ Full ERD with every column: [images/erd-with-columns.png](images/erd-with-column
   **Unique** = no two rows may have the same value.
 - Form references like `AC5` are the Excel cell, so you can check the source.
 
-**Task name → ERD name**
+**Table name → ERD name**
 
-The issue calls the tables by short names. This is what each one is called in
-the ERD and in our code:
+The database uses `snake_case` table names; the ERD and the headings below use
+the `PascalCase` name. Every column starts with a three-letter prefix for its
+table, so a column name never clashes in a join.
 
-| Issue name | ERD / code name |
-|---|---|
-| ncr | `NCR` |
-| ncr_engineering | `NCREngineering` |
-| ncr_purchasing | `NCRPurchasing` |
-| supplier | `Supplier` |
-| product | `Product` |
-| app_user | `User` (+ `UserGroup`, `UserGroupMember` for roles, `UserSession` for login) |
-| ncr_history | `NCRHistory` |
-
-`IsoDocument`, `UserGroup` and `UserGroupMember` are also in Prototype 1,
-because `NCR` and `User` point at them.
+| Database table | ERD / heading | Prefix | What it holds |
+|---|---|---|---|
+| `ncr` | `NCR` | `ncr` | One NCR and the Quality section (section 1) |
+| `ncr_engineering` | `NCREngineering` | `eng` | The Engineering section (section 2), 0 or 1 per NCR |
+| `ncr_purchasing` | `NCRPurchasing` | `pur` | The Purchasing section (section 3), 0 or 1 per NCR |
+| `ncr_history` | `NCRHistory` | `hst` | Who did what to an NCR, when (audit, append-only) |
+| `ncr_attachment` | `Attachment` | `att` | Pictures, video links and documents of an NCR |
+| `notification` | `Notification` | `not` | Notices in the app (the bell), sent to a group |
+| `app_user` | `User` | `usr` | Everyone who signs in |
+| `user_group` | `UserGroup` | `grp` | The roles |
+| `user_group_member` | `UserGroupMember` | `ugm` | Which user is in which group (many-to-many) |
+| `user_session` | `UserSession` | `ses` | One signed-in browser |
+| `login_attempt` | `LoginAttempt` | `lga` | One failed sign-in (to slow down guessing) |
+| `supplier` | `Supplier` | `sup` | Supplier names (a lookup list) |
+| `product` | `Product` | `prod` | Items with their SAP number (a lookup list) |
+| `iso_document` | `IsoDocument` | `iso` | The ISO details of form OPS-00011 |
 
 ---
 
-## NCR
+## NCR (`ncr`)
 
 **Built in:** Prototype 1.
 
@@ -77,7 +86,7 @@ form (section 1/ on page 1) plus the audit columns.
 | ncrQuantityDefective | int | Yes (not while a draft) | Form "Quantity Defective" (`AF9`, yellow). 1 or more, and not more than `ncrQuantityReceived`. |
 | ncrDefectDescription | text | Yes (not while a draft) | Form "Description of Defect" (`B11`, yellow). |
 | ncrItemMarked | bit | Yes (not while a draft) | Form "Item marked Nonconforming" Yes / No (row 15, yellow). |
-| ncrEngineeringRequired | bit | Yes | **Not on the Excel form** — the client asked for it in the Q&A. Quality ticks it to say whether Engineering needs to disposition this NCR. Default `1`. |
+| ncrEngineeringRequired | bit | Yes | **Not on the Excel form** — the client asked for it in the Q&A. Quality ticks it to say whether Engineering needs to disposition this NCR. The form and the server default it to Yes (`1`) when it is not sent; the database has no default. |
 | ncrQualityUserId | int | Yes (not while a draft) | FK → `User.Id`. Form "Quality Representative's Name" (`U16`, yellow). |
 | ncrQualityDate | date | Yes (not while a draft) | Form "Date" next to the Quality Rep's name (`AE16`, yellow). |
 | ncrStatus | enum `ncr_status` | Yes | `Active` or `Closed`. Default `Active`. See rule 2. |
@@ -85,21 +94,24 @@ form (section 1/ on page 1) plus the audit columns.
 | ncrArchivedDate | datetime | No | Set when the NCR is compressed and archived (client: every 5 years). Empty until then. |
 | ncrReplacementId | int | No | FK → `NCR.Id`. When a closed NCR is replaced, points to the new NCR. |
 | ncrCancelReason | varchar(500) | No | Set when an Administrator cancels the NCR (`POST /api/ncrs/:id/cancel`, #478). Only allowed while `ncrStatus` is `Closed` (check `ncr_cancel_only_when_closed`). Empty for every other NCR. See rule 7. |
-| ncrCreatedAt | datetime | Yes | **Audit — missing from the ERD, see below.** Set by the server on insert. Never changes. |
-| ncrCreatedByUserId | int | Yes | **Audit — missing from the ERD.** FK → `User.Id`. Who created the NCR. |
-| ncrUpdatedAt | datetime | Yes | **Audit — missing from the ERD.** Set by the server on every save. Equals `ncrCreatedAt` on insert. |
-| ncrUpdatedByUserId | int | Yes | **Audit — missing from the ERD.** FK → `User.Id`. Who saved it last. |
+| ncrCreatedAt | datetime | Yes | **Audit.** Set by the server on insert. Never changes. |
+| ncrCreatedByUserId | int | Yes | **Audit.** FK → `User.Id`. Who created the NCR. |
+| ncrUpdatedAt | datetime | Yes | **Audit.** Set by the server on every save. Equals `ncrCreatedAt` on insert. |
+| ncrUpdatedByUserId | int | Yes | **Audit.** FK → `User.Id`. Who saved it last. |
 
-> ⚠️ **The ERD needs updating.** The marking rubric asks for `created_at`,
-> `created_by`, `updated_at`, `updated_by` and `status` on the NCR. The ERD only
-> has `ncrStatus`. The four audit columns above must be added to the `NCR` box
-> on the ERD before Presentation 2.
+**Checks in the database:** `ncrQuantityReceived >= 1`; `ncrQuantityDefective`
+between 1 and `ncrQuantityReceived`; `ncr_cancel_only_when_closed` (rule 7);
+`ncr_supplier_matches_process` (rule 1, skipped while `ncrIsDraft = 1`).
+
+**Stage is not a column.** Which section an NCR is waiting at is the
+`hstToStage` of its newest `NCRHistory` row that has one, so the stage can never
+disagree with the history.
 
 ---
 
-## NCREngineering
+## NCREngineering (`ncr_engineering`)
 
-**Built in:** Prototype 2 (the server endpoints already exist; the screens are Prototype 2 work).
+**Built in:** Prototype 2.
 
 Engineering's part of the form (section 2/ on page 1). At most one row per NCR.
 Never created when `NCR.ncrEngineeringRequired` is `0`.
@@ -120,7 +132,9 @@ Never created when `NCR.ncrEngineeringRequired` is `0`.
 
 ---
 
-## Supplier
+## Supplier (`supplier`)
+
+**Built in:** Prototype 1. A lookup list for the "Supplier Name" dropdown.
 
 | Column | Type | Required? | Notes |
 |---|---|---|---|
@@ -129,7 +143,9 @@ Never created when `NCR.ncrEngineeringRequired` is `0`.
 
 ---
 
-## Product
+## Product (`product`)
+
+**Built in:** Prototype 1. A lookup list for "Description of Item (including SAP No.)".
 
 | Column | Type | Required? | Notes |
 |---|---|---|---|
@@ -139,18 +155,18 @@ Never created when `NCR.ncrEngineeringRequired` is `0`.
 
 ---
 
-## User
+## User (`app_user`)
 
-Everyone who logs in. (The issue calls this `app_user`.)
+Everyone who signs in. (`user` is a reserved word in Postgres, hence `app_user`.)
 
 | Column | Type | Required? | Notes |
 |---|---|---|---|
 | Id | int | Yes | PK, auto-increment. |
 | usrFirstName | varchar(50) | Yes | The client said a name is enough (no profile pictures). |
 | usrLastName | varchar(50) | Yes | |
-| usrEmail | varchar(100) | Yes | Unique. Used to log in and for notifications. |
+| usrEmail | varchar(100) | Yes | Unique, also when capital letters differ (index `app_user_email_lower`). Used to sign in and for email notices. |
 | usrActive | bit | Yes | Default `1`. Set to `0` when someone leaves instead of deleting them, so their NCRs and history stay. |
-| usrPasswordHash | varchar(255) | No | **Prototype 2 (auth).** The scrypt hash of the password, stored as `salt:hash` (hex). Never the password itself. Empty for the seeded demo users, who cannot log in until a password is set. |
+| usrPasswordHash | varchar(255) | No | **Prototype 2 (auth).** The scrypt hash of the password, stored as `salt:hash` (hex). Never the password itself. Empty means the user cannot sign in yet. `npm run seed` gives every seeded user the development password (development database only, see `docs/how-we-work.md`). |
 | usrMustChangePassword | bit | Yes | **Prototype 3 (P3-6, #520).** Default `0`. `1` while the user has a temporary password from an Administrator (added on the Users page, or Reset password). Until they choose their own, the API only lets them use `/api/auth/*`. Set back to `0` by `POST /api/auth/set-password`. |
 
 **Built in:** Prototype 2 (login and register, issue #438). A user who registers
@@ -164,7 +180,7 @@ password and turn an account off (`usrActive = 0`, which also deletes their
 `schema.sql` (`ALTER TABLE … ADD COLUMN IF NOT EXISTS`) the next time
 `npm run seed` runs.
 
-### UserSession
+### UserSession (`user_session`)
 
 **Built in:** Prototype 2 (#438). One row per signed-in browser. The browser
 holds only a random token in an `httpOnly` cookie; the server stores a hash of it,
@@ -191,7 +207,7 @@ instance. A good sign-in deletes that email's rows.
 | lgaEmail | varchar(100) | Yes | Lower-case email that was tried. Not a foreign key, so unknown emails are counted too. |
 | lgaAt | datetime | Yes | When the failure happened. |
 
-### UserGroup
+### UserGroup (`user_group`)
 
 The roles. The client said one person can be in more than one group, so roles
 live in their own table instead of a column on `User`.
@@ -201,7 +217,7 @@ live in their own table instead of a column on `User`.
 | Id | int | Yes | PK, auto-increment. |
 | grpName | varchar(30) | Yes | Unique. One of `Quality`, `Engineering`, `Operations`, `Procurement`, `Administrator`. Users edit only their own group's section; Administrators edit everything; users in no group are read-only. `Operations` and `Procurement` both work on the Purchasing section. |
 
-### UserGroupMember
+### UserGroupMember (`user_group_member`)
 
 Links users to groups (many-to-many).
 
@@ -212,9 +228,9 @@ Links users to groups (many-to-many).
 
 ---
 
-## IsoDocument
+## IsoDocument (`iso_document`)
 
-The ISO details printed in the header and footer of form OPS-00011. The client
+**Built in:** Prototype 1. The ISO details printed in the header and footer of form OPS-00011. The client
 said the ISO document number does not change between NCRs, so it is stored once
 here and every NCR points at it.
 
@@ -231,19 +247,21 @@ here and every NCR points at it.
 
 ---
 
-## NCRHistory
+## NCRHistory (`ncr_history`)
 
-Who did what, when. One row per action. Rows are only ever added — never edited
-or deleted. The client said timestamps and status changes matter most (for
-turnaround time). (The issue calls this `ncr_history`.)
+**Built in:** Prototype 1. Who did what, when. One row per action. Rows are only
+ever added — never edited or deleted (except when a draft NCR is deleted whole).
+The client said timestamps and status changes matter most (for turnaround
+time). The server writes every row through `appendHistory()` in
+`server/lib/audit.js`.
 
 | Column | Type | Required? | Notes |
 |---|---|---|---|
 | Id | int | Yes | PK, auto-increment. |
 | hstNCRId | int | Yes | FK → `NCR.Id`. |
 | hstUserId | int | Yes | FK → `User.Id`. Who did it. |
-| hstAction | varchar(50) | Yes | What happened, e.g. `Created`, `Updated`, `Engineering draft saved`, `Section completed`, `Sent back`, `Closed`, `Cancelled: <reason>`, `Attachment added`, `Attachment removed`. |
-| hstFromStage | enum `ncr_stage` | No | Stage before the action. Only filled when the NCR moved to another group. |
+| hstAction | varchar(50) | Yes | What happened, one of `ACTIONS` in `server/lib/audit.js`: `Created`, `Draft saved`, `Updated`, `Engineering draft saved`, `Purchasing draft saved`, `Section completed`, `Sent back`, `Closed`, `Closed: <reason>` (e.g. `Closed: Re-inspection failed`), `Cancelled: <reason>` (shortened with `…` to fit), `Attachment added`, `Attachment removed`. |
+| hstFromStage | enum `ncr_stage` | No | Stage before the action. Filled when the NCR moved on, was closed or was cancelled. |
 | hstToStage | enum `ncr_stage` | No | Stage after the action. Empty when the NCR did not move, including when it is closed (it stays at the stage it was closed in). |
 | hstFromStatus | enum `ncr_status` | No | Status before the action. Only filled when the status changed. |
 | hstToStatus | enum `ncr_status` | No | Status after the action. |
@@ -261,12 +279,14 @@ turnaround time). (The issue calls this `ncr_history`.)
 | `eng_disposition` | `Use As Is`, `Repair`, `Rework`, `Scrap` |
 | `pur_decision` | `Return to Supplier (rework / replacement)`, `Rework In-House`, `Scrap in House`, `Defer for HBC Engineering Review` |
 | `attachment_type` | `Picture`, `Video Link`, `Document` |
-| `report_type` | `Full Report`, `Supplier Report` |
-| `notification_type` | `Section ready`, `Sent back`, `Closed` (proposed, see `Notification`) |
+| `notification_type` | `Section ready`, `Sent back`, `Closed` |
+
+Each enumeration is a `TEXT` column with a `CHECK (… IN (…))` in `schema.sql`
+(not a Postgres `ENUM` type), so a value can be added with one `ALTER TABLE`.
 
 ---
 
-## NCRPurchasing
+## NCRPurchasing (`ncr_purchasing`)
 
 **Built in:** Prototype 3 (#515 P3-1). Section 3 of the paper form, "Purchasing". It replaces the
 three tables planned before (NCROperations, NCRProcurement, NCRClosure): the brief makes Purchasing
@@ -316,11 +336,11 @@ remove it. The new NCR made when the re-inspection fails is `NCR.ncrReplacementI
 
 ---
 
-## Attachment
+## Attachment (`ncr_attachment`)
 
 **Built in:** Prototype 3. The upload API is built (see *Attachments* in
 api-contract.md); the UI is #378. Pictures, video links and documents for an
-NCR. Many per NCR.
+NCR. Many per NCR (index `ncr_attachment_ncr` on `attNCRId`).
 
 | Column | Type | Required? | Notes |
 |---|---|---|---|
@@ -335,26 +355,9 @@ NCR. Many per NCR.
 
 ---
 
-## NCRReport
+## Notification (`notification`)
 
-**Built in:** Prototype 2 for the full report shown in the browser and printed
-to PDF; storing generated files is Prototype 3. Many per NCR (one per time a
-report is generated).
-
-| Column | Type | Required? | Notes |
-|---|---|---|---|
-| Id | int | Yes | PK, auto-increment. |
-| rptNCRId | int | Yes | FK → `NCR.Id`. |
-| rptType | enum `report_type` | Yes | `Full Report` (mirrors the paper form) or `Supplier Report` (the red fields, NCR number and pictures). |
-| rptFileLocation | varchar(500) | Yes | File name follows `YYYY-NNN Supplier Name`. |
-| rptGeneratedByUserId | int | Yes | FK → `User.Id`. |
-| rptGeneratedDate | datetime | Yes | Set by the server. |
-
----
-
-## Notification
-
-**Built in:** Prototype 2. **Not on the ERD yet. Add it before the check-in.**
+**Built in:** Prototype 2 (the bell); Purchasing notices Prototype 3 (#517).
 
 The Prototype 2 brief asks for *a notification system letting an engineer know
 new NCRs have been created and completed by a Quality Inspector*, and for the
@@ -362,7 +365,9 @@ engineer to *notify Purchasing*. Email is Prototype 3, so in Prototype 2 the
 notice is shown in the app (the bell in the top bar). A notice goes to a
 **group**, not one person, because anyone in Engineering can pick up the NCR.
 The server adds the row in the same transaction as the `Section completed`
-history row.
+history row. The wording of every notice is in `server/lib/notices.js`.
+Index `notification_group_created` on (`notGroupId`, `notCreatedAt`) serves the
+bell's "newest first for my group" query.
 
 | Column | Type | Required? | Notes |
 |---|---|---|---|
@@ -377,18 +382,133 @@ history row.
 
 ---
 
-## Changes the ERD still needs
+## Audit columns
 
-Make these on the ERD image before the Prototype 2 check-in (the brief says
-the data model is reviewed and submitted there):
+The brief asks for *creation date, who created or edited it, and whether it is
+active or closed*. Where each one is kept:
 
-1. `NCR`: add `ncrCreatedAt`, `ncrCreatedByUserId`, `ncrUpdatedAt`,
-   `ncrUpdatedByUserId` and `ncrReplacementId` (all already in the database).
-2. Add the `Notification` table and its links to `NCR`, `UserGroup` and `User`.
-3. Add the `notification_type` enumeration.
-4. Prototype 3 (#519 P3-5): remove `NCROperations`, `NCRProcurement` and
-   `NCRClosure`; add `NCRPurchasing` with its links to `NCR` and `User` (twice:
-   manager and inspector), and the `pur_decision` enumeration.
+| The brief asks for | Where |
+|---|---|
+| Creation date, created by | `NCR.ncrCreatedAt`, `NCR.ncrCreatedByUserId` |
+| Last edit, edited by | `NCR.ncrUpdatedAt`, `NCR.ncrUpdatedByUserId` |
+| Active or closed | `NCR.ncrStatus` (and `ncrCancelReason`, `ncrIsDraft` for the worked-out labels, rules 6 and 7) |
+| Every change, by whom, when | `NCRHistory` (one row per action, never edited) |
+| Who signed each section | `ncrQualityUserId` + `ncrQualityDate`, `engEngineerUserId` + `engDate`, `purManagerUserId` + `purDate`, `purInspectorUserId` + `purInspectDate` |
+| Who uploaded a file | `Attachment.attUploadedByUserId`, `attUploadedDate` |
+| Who caused a notice, and when it was read | `Notification.notCreatedByUserId`, `notCreatedAt`, `notReadAt` |
+| Users are never deleted | `User.usrActive` = `0` instead, so old NCRs and history keep their names |
+
+---
+
+## Normalization
+
+The tables are in third normal form: every column depends on its table's key
+and nothing else.
+
+- **Lookups are stored once.** Suppliers, products, users and the ISO document
+  details each have their own table; an NCR keeps only their Id (FK). Renaming
+  a supplier changes one row.
+- **Optional sections live in their own 1-to-0..1 tables.** `NCREngineering`
+  and `NCRPurchasing` have at most one row per NCR (`engNCRId` / `purNCRId` is
+  unique). An NCR that skips Engineering has no empty engineering columns.
+- **Users and groups are many-to-many** through `UserGroupMember`, because one
+  person can be in more than one group.
+- **History and notices are append-only audit tables.** A row is added for
+  each action; nothing is overwritten, so turnaround times can be worked out
+  later.
+- **Nothing that can be worked out is stored.** The stage comes from the newest
+  history row, the labels *Draft*, *With …*, *Closed* and *Cancelled* from
+  `displayStatus()` in `server/lib/workflow.js`, and *days open* from the
+  dates.
+- **Fixed lists are `CHECK`s,** not free text (see [Enumerations](#enumerations)).
+
+---
+
+## ERD checklist
+
+`docs/images/erd-p3.png` (#519 P3-5) shows all **14 tables** above with every
+column, the PK and FKs marked, and a crow's-foot line for each relationship
+below. Nothing else: the old `NCROperations`, `NCRProcurement`, `NCRClosure`
+and `NCRReport` boxes are gone (the report is printed from the browser, #518,
+and nothing about it is stored).
+
+| From (many side) | Column | To (one side) | Line |
+|---|---|---|---|
+| `NCR` | `ncrIsoDocumentId` | `IsoDocument` | many NCRs → exactly 1 |
+| `NCR` | `ncrSupplierId` | `Supplier` | many → 0..1 (empty for WIP) |
+| `NCR` | `ncrProductId` | `Product` | many → 0..1 (empty only in a draft) |
+| `NCR` | `ncrQualityUserId` | `User` | many → 0..1 |
+| `NCR` | `ncrCreatedByUserId` | `User` | many → exactly 1 |
+| `NCR` | `ncrUpdatedByUserId` | `User` | many → exactly 1 |
+| `NCR` | `ncrReplacementId` | `NCR` (itself) | 0..1 → 0..1 (the new NCR after a failed re-inspection) |
+| `NCREngineering` | `engNCRId` (unique) | `NCR` | 0..1 → exactly 1 |
+| `NCREngineering` | `engEngineerUserId` | `User` | many → 0..1 |
+| `NCRPurchasing` | `purNCRId` (unique) | `NCR` | 0..1 → exactly 1 |
+| `NCRPurchasing` | `purManagerUserId` | `User` | many → 0..1 |
+| `NCRPurchasing` | `purInspectorUserId` | `User` | many → 0..1 |
+| `NCRHistory` | `hstNCRId` | `NCR` | many (1 or more) → exactly 1 |
+| `NCRHistory` | `hstUserId` | `User` | many → exactly 1 |
+| `Attachment` | `attNCRId` | `NCR` | many → exactly 1 |
+| `Attachment` | `attUploadedByUserId` | `User` | many → exactly 1 |
+| `Notification` | `notNCRId` | `NCR` | many → exactly 1 |
+| `Notification` | `notGroupId` | `UserGroup` | many → exactly 1 |
+| `Notification` | `notCreatedByUserId` | `User` | many → exactly 1 |
+| `UserGroupMember` | `ugmUserId` (PK part) | `User` | many → exactly 1 |
+| `UserGroupMember` | `ugmGroupId` (PK part) | `UserGroup` | many → exactly 1 |
+| `UserSession` | `sesUserId` | `User` | many → exactly 1 |
+
+`LoginAttempt` has no foreign key (`lgaEmail` is kept as typed, so unknown
+emails are counted too): draw it on its own. Mark the audit columns of `NCR`
+so they stand out.
+
+---
+
+## Sample data
+
+`npm run seed` (`server/db/seed.js`) loads **17 NCRs in all six display
+statuses**, made over the last three months, so the dashboard, the queues, My
+drafts, the bell and the report all have real data. NCR numbers follow the
+order they were made in, as the app hands them out. Every NCR has its audit
+columns and at least one history row; every submit has the same notice the app
+would send (wording from `server/lib/notices.js`). Finished sections pass the
+same checks as a real submit (the seed stops if one does not).
+
+| NCR | Shows as | What it is for |
+|---|---|---|
+| 2026-001 | Closed | **Report demo**: all three sections, supplier return, CAR and follow-up, drawing updated |
+| 2026-002 | Closed | All three sections, WIP (no supplier return) |
+| 2026-003 | Closed | All three sections, scrapped on site and billed to the supplier |
+| 2026-004 | Cancelled | Cancelled by an Administrator while With Purchasing |
+| 2026-005 | Closed | Re-inspection failed: closed, and **replaced by 2026-012** |
+| 2026-006 | With Purchasing | Supplier NCR, Engineering finished |
+| 2026-007 | With Purchasing | WIP, so no supplier return |
+| 2026-008 | With Purchasing | Engineering not required (Quality sent it straight to Purchasing) |
+| 2026-009 | With Purchasing | Purchasing draft saved: in the Procurement user's My drafts |
+| 2026-010 | With Engineering | Nothing started |
+| 2026-011 | With Engineering | Engineering draft saved: in the Engineering user's My drafts |
+| 2026-012 | With Quality | The replacement of 2026-005 (Quality is told to start it) |
+| 2026-013 | With Engineering | Nothing started |
+| 2026-014, 015, 016 | With Quality | 015 edited once, 016 WIP |
+| 2026-017 | Draft | Only some fields filled in: in the Quality user's My drafts |
+
+Totals: Draft 1, With Quality 4, With Engineering 3, With Purchasing 4,
+Closed 4, Cancelled 1. Unread in the bell: Quality 1 (start 2026-012),
+Engineering 2, Operations and Procurement 2 each.
+
+**Demo NCR (not seeded).** Typed in live during the presentation, then taken
+through Engineering and Purchasing (#522 P3-8 turns it into the quick-fill
+data):
+
+| Field | Value |
+|---|---|
+| Identify Process Applicable | Supplier or Rec-Insp |
+| Supplier Name | Elexar Inc. (seeded as a supplier, with no NCRs) |
+| Description of Item | Crusher jaw mounting bracket (SAP 009105) |
+| PO or Prod. No. / Sales Order No. | PO-45110 / SO-10390 |
+| Quantity Received / Defective | 40 / 4 |
+| Description of Defect | Four brackets have the mounting holes drilled 3 mm off centre. |
+| Item marked Nonconforming | Yes |
+| Engineering required | Yes |
 
 ---
 

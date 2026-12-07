@@ -2,8 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { query, transaction } from "./index.js";
+import { InsertNcr, SaveNcrEngineering, SaveNcrPurchasing, STAGE_SQL } from "./ncr-repo.js";
 import { hashPassword } from "../lib/password.js";
-import { cancelledAction } from "../lib/audit.js";
+import { appendHistory, cancelledAction, ACTIONS } from "../lib/audit.js";
+import { noticeFor, closedNotice, saveNotice, REINSPECTION_FAILED } from "../lib/notices.js";
+import { validateSection } from "../lib/validation.js";
+import { DISPLAY_STATUSES, displayStatus } from "../lib/workflow.js";
 
 // Run by hand with: npm run seed (creates the tables if they are missing, then loads the sample data once)
 
@@ -20,6 +24,7 @@ const suppliers = [
     ["Bot & Nut Co."],
     ["Niagara Castings"],
     ["Welland Polymers"],
+    ["Elexar Inc."], // only used by the demo NCR typed in during the presentation (docs/data-model.md -> Sample data)
 ];
 
 // == PRODUCTS
@@ -75,291 +80,269 @@ const memberships = [
 const DEV_PASSWORD = "admin123";
 const loginEmails = users.map((user) => user[2]);
 
-// == The seeded Cancelled NCR (2026-025): the whole reason goes on the NCR, the shortened one in its history row
-const CANCEL_REASON_025 = "Raised against the wrong purchase order; the parts were never received from this supplier.";
+// == WHO DOES WHAT in the sample data (emails from the users list above)
+const QUALITY = "quality@firencr.com";
+const ENGINEER = "engineering@firencr.com";
+const OPERATIONS = "operations@firencr.com"; // Marcus Cole signs as the Operations Manager
+const PROCUREMENT = "procurement@firencr.com";
+const ADMIN = "tumee@firencr.com";
 
-// == NCR TEMPLATES
+// == History actions, written the way the routes write them
+const A = ACTIONS;
+const CLOSED_REINSPECTION_FAILED = `${A.closed}: ${REINSPECTION_FAILED}`;
+
+// == The seeded Cancelled NCR (2026-004): the whole reason goes on the NCR, the shortened one in its history row
+const CANCEL_REASON_004 = "Raised against the wrong purchase order; the parts were never received from this supplier.";
+
+// == NCRs (docs/data-model.md -> Sample data). 17 NCRs in all six display statuses, numbered in the order they were made.
+// == age = days ago. Each event is one history row: user, action, from/to stage, from/to status.
+// == hour (UTC) is optional; it defaults to 13 + the event's place in the list, so events on one day stay in order.
+// == Status, created/updated, the sign-off dates and the notices are all worked out from the events in the loop below.
 const ncrs = [
     {
-        number: "2026-001", age: 22, process: "Supplier or Rec-Insp", supplier: "Northern Castings", product: "004512",
+        // Closed, all three sections: the report demo (supplier return, CAR, follow-up)
+        number: "2026-001", process: "Supplier or Rec-Insp", supplier: "Northern Castings", product: "004512",
         po: "PO-44702", sales: "SO-10184", received: 30, defective: 3,
-        defect: "Three side plates have mounting holes drilled outside the drawing tolerance.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
+        defect: "Three side plates have mounting holes drilled outside the drawing tolerance.", marked: 1, engineering: 1,
         events: [
-            { age: 22, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 21, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 18, user: "engineering@firencr.com", action: "Updated", to: "Engineering" },
+            { age: 88, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 87, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+            { age: 85, user: ENGINEER, action: A.engineeringDraftSaved },
+            { age: 84, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
+            { age: 80, user: PROCUREMENT, action: A.purchasingDraftSaved },
+            { age: 76, user: PROCUREMENT, action: A.sectionCompleted, from: "Operations" },
+            { age: 76, user: PROCUREMENT, action: A.closed, from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
-        number: "2026-002", age: 20, process: "WIP (Production Order)", supplier: null, product: "007730",
+        // Closed, all three sections, WIP (no supplier, so no supplier return)
+        number: "2026-002", process: "WIP (Production Order)", supplier: null, product: "007730",
         po: "PRD-00902", sales: "SO-10208", received: 16, defective: 2,
-        defect: "Two hopper liners show an incomplete weld along the lower return flange.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Closed",
+        defect: "Two hopper liners show an incomplete weld along the lower return flange.", marked: 1, engineering: 1,
         events: [
-            { age: 20, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 19, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 16, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 13, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
+            { age: 74, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 73, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+            { age: 70, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
+            { age: 66, user: OPERATIONS, action: A.sectionCompleted, from: "Operations" },
+            { age: 66, user: OPERATIONS, action: A.closed, from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
-        number: "2026-003", age: 19, process: "Supplier or Rec-Insp", supplier: "Acme Steel", product: "001284",
-        po: "PO-44810", sales: "SO-10214", received: 12, defective: 1,
-        defect: "Drive shaft keyway is undersize and the key will not seat correctly.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Closed",
-        events: [
-            { age: 19, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 18, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 15, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 12, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
-        ],
-    },
-    {
-        number: "2026-004", age: 17, process: "Supplier or Rec-Insp", supplier: "Precision Components", product: "009105",
-        po: "PO-44834", sales: "SO-10228", received: 24, defective: 4,
-        defect: "Four mounting brackets have burrs around the machined bolt holes.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Closed",
-        events: [
-            { age: 17, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 16, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 14, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 10, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
-        ],
-    },
-    {
-        number: "2026-005", age: 16, process: "Supplier or Rec-Insp", supplier: "Westland Fasteners", product: "006420",
-        po: "PO-44849", sales: "SO-10236", received: 100, defective: 8,
-        defect: "Eight M12 ports have damaged threads and cannot achieve the specified engagement.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Closed",
-        events: [
-            { age: 16, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 15, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 12, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 8, user: "procurement@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
-        ],
-    },
-    {
-        number: "2026-006", age: 14, process: "WIP (Production Order)", supplier: null, product: "003318",
-        po: "PRD-00944", sales: "SO-10255", received: 6, defective: 1,
-        defect: "One discharge chute assembly is missing the specified stiffener plate.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 14, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 13, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 11, user: "engineering@firencr.com", action: "Updated", to: "Engineering" },
-        ],
-    },
-    {
-        number: "2026-007", age: 12, process: "Supplier or Rec-Insp", supplier: "Summit Fabrication", product: "007730",
-        po: "PO-44901", sales: "SO-10271", received: 18, defective: 2,
-        defect: "Two liner panels are bowed and exceed the flatness tolerance at the mating edge.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 12, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 11, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 9, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-        ],
-    },
-    {
-        number: "2026-008", age: 10, process: "Supplier or Rec-Insp", supplier: "Acme Steel", product: "004512",
-        po: "PO-44922", sales: "SO-10288", received: 20, defective: 2,
-        defect: "Protective coating is chipped on two plates; drawing and dimensions remain conforming.", marked: 1, engineering: 0, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 10, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 9, user: "quality@firencr.com", action: "Updated", to: "Quality" },
-            { age: 7, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Operations" },
-        ],
-    },
-    {
-        number: "2026-009", age: 8, process: "Supplier or Rec-Insp", supplier: "Northern Castings", product: "009105",
-        po: "PO-44940", sales: "SO-10302", received: 32, defective: 3,
-        defect: "Three brackets have casting porosity visible at the machined bearing face.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 8, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 7, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 5, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-        ],
-    },
-    {
-        number: "2026-010", age: 6, process: "WIP (Production Order)", supplier: null, product: "006420",
-        po: "PRD-00983", sales: "SO-10320", received: 10, defective: 1,
-        defect: "A manifold block port was tapped off-axis during in-house machining.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 6, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 5, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-        ],
-    },
-    {
-        number: "2026-011", age: 5, process: "Supplier or Rec-Insp", supplier: "Precision Components", product: "001284",
-        po: "PO-44966", sales: "SO-10331", received: 14, defective: 2,
-        defect: "Two shafts have excessive runout at the coupling end and cannot be corrected to tolerance.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Closed", replacement: "2026-012",
-        events: [
-            { age: 5, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 4, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 2, user: "engineering@firencr.com", action: "Updated", to: "Engineering" },
-            { age: 1, user: "quality@firencr.com", action: "Closed", from: "Engineering", fromStatus: "Active", toStatus: "Closed" },
-        ],
-    },
-    {
-        number: "2026-012", age: 2, process: "Supplier or Rec-Insp", supplier: "Precision Components", product: "001284",
-        po: "PO-44966-R", sales: "SO-10331", received: 12, defective: 2,
-        defect: "Replacement report for the two nonconforming drive shafts on PO-44966.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 2, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 1, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-        ],
-    },
-    {
-        number: "2026-013", age: 30, process: "Supplier or Rec-Insp", supplier: "Lakeshore Coatings", product: "300154",
-        po: "PO-44611", sales: "SO-10150", received: 40, defective: 5,
-        defect: "Five drums of powder coating are past the shelf-life date printed on the label.", marked: 1, engineering: 0, qualityUser: "quality@firencr.com", status: "Closed",
-        events: [
-            { age: 30, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 28, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Operations" },
-            { age: 25, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
-        ],
-    },
-    {
-        number: "2026-014", age: 27, process: "Supplier or Rec-Insp", supplier: "Bot & Nut Co.", product: "100146",
+        // Closed, all three sections, supplier NCR scrapped on site (no return)
+        number: "2026-003", process: "Supplier or Rec-Insp", supplier: "Bot & Nut Co.", product: "100146",
         po: "PO-44655", sales: "SO-10162", received: 500, defective: 25,
-        defect: "Twenty-five flange bolts fail the head marking check and are not Grade 8.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Closed",
+        defect: "Twenty-five flange bolts fail the head marking check and are not Grade 8.", marked: 1, engineering: 1,
         events: [
-            { age: 27, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 26, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 23, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 19, user: "procurement@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
-        ],
-    },
-    {
-        number: "2026-015", age: 25, process: "WIP (Production Order)", supplier: null, product: "003318",
-        po: "PRD-00871", sales: "SO-10170", received: 8, defective: 2,
-        defect: "Two discharge chutes were cut 6 mm short on the lower lip.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Closed",
-        events: [
-            { age: 25, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 24, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 21, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 17, user: "operations@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
-        ],
-    },
-    {
-        number: "2026-016", age: 21, process: "Supplier or Rec-Insp", supplier: "Niagara Castings", product: "500143",
-        po: "PO-44760", sales: "SO-10190", received: 15, defective: 3,
-        defect: "Three bearing housings have cracks near the lubrication port.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 21, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 20, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 17, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-        ],
-    },
-    {
-        number: "2026-017", age: 18, process: "Supplier or Rec-Insp", supplier: "Welland Polymers", product: "600132",
-        po: "PO-44795", sales: "SO-10200", received: 60, defective: 6,
-        defect: "Six UHMW wear strips are under the specified thickness.", marked: 1, engineering: 0, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 18, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 16, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Operations" },
-        ],
-    },
-    {
-        number: "2026-018", age: 15, process: "WIP (Production Order)", supplier: null, product: "004512",
-        po: "PRD-00925", sales: "SO-10241", received: 12, defective: 2,
-        defect: "Two side plates were laser cut with the slot pattern mirrored.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 15, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 14, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 12, user: "engineering@firencr.com", action: "Updated", to: "Engineering" },
-        ],
-    },
-    {
-        number: "2026-019", age: 13, process: "Supplier or Rec-Insp", supplier: "Northern Steel Supply", product: "200132",
-        po: "PO-44880", sales: "SO-10260", received: 25, defective: 4,
-        defect: "Four steel plates have surface laminations and fail the ultrasonic check.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Closed",
-        events: [
-            { age: 13, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 12, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 9, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-            { age: 6, user: "procurement@firencr.com", action: "Closed", from: "Operations", fromStatus: "Active", toStatus: "Closed" },
-        ],
-    },
-    {
-        number: "2026-020", age: 9, process: "Supplier or Rec-Insp", supplier: "Acme Fasteners", product: "400139",
-        po: "PO-44930", sales: "SO-10295", received: 300, defective: 18,
-        defect: "Eighteen lock nuts have stripped nylon inserts and do not hold torque.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 9, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 8, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-            { age: 6, user: "engineering@firencr.com", action: "Section completed", from: "Engineering", to: "Operations" },
-        ],
-    },
-    {
-        number: "2026-021", age: 7, process: "WIP (Production Order)", supplier: null, product: "007730",
-        po: "PRD-00968", sales: "SO-10310", received: 10, defective: 1,
-        defect: "One feeder hopper liner has a weld bead above the allowed height on the wear face.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 7, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 6, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-        ],
-    },
-    {
-        number: "2026-022", age: 4, process: "Supplier or Rec-Insp", supplier: "Summit Fabrication", product: "003318",
-        po: "PO-44975", sales: "SO-10338", received: 6, defective: 1,
-        defect: "One chute assembly arrived with a bent discharge flange.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 4, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 3, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Engineering" },
-        ],
-    },
-    {
-        number: "2026-023", age: 3, process: "Supplier or Rec-Insp", supplier: "Westland Fasteners", product: "100245",
-        po: "PO-44988", sales: "SO-10345", received: 200, defective: 10,
-        defect: "Ten stainless hex nuts show rust spots and fail the salt-spray sample.", marked: 1, engineering: 0, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 3, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-        ],
-    },
-    {
-        number: "2026-024", age: 1, process: "Supplier or Rec-Insp", supplier: "Acme Steel", product: "200269",
-        po: "PO-45002", sales: "SO-10352", received: 50, defective: 5,
-        defect: "Five angle iron lengths are twisted beyond the straightness tolerance.", marked: 1, engineering: 1, qualityUser: "quality@firencr.com", status: "Active",
-        events: [
-            { age: 1, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
+            { age: 63, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 62, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+            { age: 59, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
+            { age: 55, user: PROCUREMENT, action: A.sectionCompleted, from: "Operations" },
+            { age: 55, user: PROCUREMENT, action: A.closed, from: "Operations", fromStatus: "Active", toStatus: "Closed" },
         ],
     },
     {
         // Cancelled by an Administrator (B23): Closed with a cancel reason, the stage stays where it stopped
-        number: "2026-025", age: 11, process: "Supplier or Rec-Insp", supplier: "Welland Polymers", product: "600132",
+        number: "2026-004", process: "Supplier or Rec-Insp", supplier: "Welland Polymers", product: "600132",
         po: "PO-44890", sales: "SO-10288", received: 60, defective: 4,
-        defect: "Four UHMW wear strips are 3 mm under the ordered thickness.", marked: 1, engineering: 0, qualityUser: "quality@firencr.com", status: "Closed",
-        cancelReason: CANCEL_REASON_025,
+        defect: "Four UHMW wear strips are 3 mm under the ordered thickness.", marked: 1, engineering: 0,
+        cancelReason: CANCEL_REASON_004,
         events: [
-            { age: 11, user: "quality@firencr.com", action: "Created", to: "Quality", toStatus: "Active" },
-            { age: 10, user: "quality@firencr.com", action: "Section completed", from: "Quality", to: "Operations" },
-            { age: 9, user: "tumee@firencr.com", action: cancelledAction(CANCEL_REASON_025), from: "Operations", fromStatus: "Active", toStatus: "Closed" },
+            { age: 45, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 44, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Operations" },
+            { age: 43, user: ADMIN, action: cancelledAction(CANCEL_REASON_004), from: "Operations", fromStatus: "Active", toStatus: "Closed" },
+        ],
+    },
+    {
+        // Closed because the re-inspection failed: Purchasing's submit closed it and opened 2026-012 for Quality
+        number: "2026-005", process: "Supplier or Rec-Insp", supplier: "Precision Components", product: "001284",
+        po: "PO-44966", sales: "SO-10331", received: 14, defective: 2,
+        defect: "Two shafts have excessive runout at the coupling end and cannot be corrected to tolerance.", marked: 1, engineering: 1,
+        replacedBy: "2026-012",
+        events: [
+            { age: 30, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 29, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+            { age: 26, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
+            { age: 22, user: PROCUREMENT, action: A.purchasingDraftSaved },
+            { age: 6, hour: 14, user: PROCUREMENT, action: A.sectionCompleted, from: "Operations" },
+            { age: 6, hour: 14, user: PROCUREMENT, action: CLOSED_REINSPECTION_FAILED, from: "Operations", fromStatus: "Active", toStatus: "Closed" },
+        ],
+    },
+    {
+        // With Purchasing: supplier NCR, Engineering finished
+        number: "2026-006", process: "Supplier or Rec-Insp", supplier: "Northern Castings", product: "009105",
+        po: "PO-44940", sales: "SO-10302", received: 32, defective: 3,
+        defect: "Three brackets have casting porosity visible at the machined bearing face.", marked: 1, engineering: 1,
+        events: [
+            { age: 26, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 25, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+            { age: 21, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
+        ],
+    },
+    {
+        // With Purchasing: WIP, so Purchasing has no supplier return to fill in
+        number: "2026-007", process: "WIP (Production Order)", supplier: null, product: "006420",
+        po: "PRD-00983", sales: "SO-10320", received: 10, defective: 1,
+        defect: "A manifold block port was tapped off-axis during in-house machining.", marked: 1, engineering: 1,
+        events: [
+            { age: 20, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 19, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+            { age: 17, user: ENGINEER, action: A.engineeringDraftSaved },
+            { age: 15, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
+        ],
+    },
+    {
+        // With Purchasing: Engineering not required, so Quality sent it straight to Purchasing
+        number: "2026-008", process: "Supplier or Rec-Insp", supplier: "Lakeshore Coatings", product: "300154",
+        po: "PO-44611", sales: "SO-10150", received: 40, defective: 5,
+        defect: "Five drums of powder coating are past the shelf-life date printed on the label.", marked: 1, engineering: 0,
+        events: [
+            { age: 16, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 15, user: QUALITY, action: A.updated },
+            { age: 15, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Operations" },
+        ],
+    },
+    {
+        // With Purchasing, Purchasing draft saved: in the Procurement user's My drafts
+        number: "2026-009", process: "Supplier or Rec-Insp", supplier: "Acme Fasteners", product: "400139",
+        po: "PO-44930", sales: "SO-10295", received: 300, defective: 18,
+        defect: "Eighteen lock nuts have stripped nylon inserts and do not hold torque.", marked: 1, engineering: 1,
+        events: [
+            { age: 14, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 13, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+            { age: 11, user: ENGINEER, action: A.sectionCompleted, from: "Engineering", to: "Operations" },
+            { age: 3, user: PROCUREMENT, action: A.purchasingDraftSaved },
+        ],
+    },
+    {
+        // With Engineering, nothing started
+        number: "2026-010", process: "Supplier or Rec-Insp", supplier: "Westland Fasteners", product: "006420",
+        po: "PO-44849", sales: "SO-10236", received: 100, defective: 8,
+        defect: "Eight M12 ports have damaged threads and cannot achieve the specified engagement.", marked: 1, engineering: 1,
+        events: [
+            { age: 12, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 11, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+        ],
+    },
+    {
+        // With Engineering, Engineering draft saved: in the engineer's My drafts
+        number: "2026-011", process: "WIP (Production Order)", supplier: null, product: "003318",
+        po: "PRD-00944", sales: "SO-10255", received: 6, defective: 1,
+        defect: "One discharge chute assembly is missing the specified stiffener plate.", marked: 1, engineering: 1,
+        events: [
+            { age: 9, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 8, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+            { age: 6, user: ENGINEER, action: A.engineeringDraftSaved },
+        ],
+    },
+    {
+        // With Quality: the new NCR opened when 2026-005 failed re-inspection. closeNcr copies the Quality fields
+        // and the person who closed 2026-005 creates it (same time as that close)
+        number: "2026-012", replaces: "2026-005",
+        events: [
+            { age: 6, hour: 14, user: PROCUREMENT, action: A.created, to: "Quality", toStatus: "Active" },
+        ],
+    },
+    {
+        // With Engineering, nothing started
+        number: "2026-013", process: "Supplier or Rec-Insp", supplier: "Summit Fabrication", product: "007730",
+        po: "PO-44901", sales: "SO-10271", received: 18, defective: 2,
+        defect: "Two liner panels are bowed and exceed the flatness tolerance at the mating edge.", marked: 1, engineering: 1,
+        events: [
+            { age: 5, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 4, user: QUALITY, action: A.sectionCompleted, from: "Quality", to: "Engineering" },
+        ],
+    },
+    {
+        // With Quality
+        number: "2026-014", process: "Supplier or Rec-Insp", supplier: "Westland Fasteners", product: "100245",
+        po: "PO-44988", sales: "SO-10345", received: 200, defective: 10,
+        defect: "Ten stainless hex nuts show rust spots and fail the salt-spray sample.", marked: 1, engineering: 0,
+        events: [
+            { age: 4, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+        ],
+    },
+    {
+        // With Quality, edited once
+        number: "2026-015", process: "Supplier or Rec-Insp", supplier: "Acme Steel", product: "200269",
+        po: "PO-45002", sales: "SO-10352", received: 50, defective: 5,
+        defect: "Five angle iron lengths are twisted beyond the straightness tolerance.", marked: 1, engineering: 1,
+        events: [
+            { age: 3, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+            { age: 2, user: QUALITY, action: A.updated },
+        ],
+    },
+    {
+        // With Quality, WIP
+        number: "2026-016", process: "WIP (Production Order)", supplier: null, product: "004512",
+        po: "PRD-00925", sales: "SO-10241", received: 12, defective: 2,
+        defect: "Two side plates were laser cut with the slot pattern mirrored.", marked: 1, engineering: 1,
+        events: [
+            { age: 2, user: QUALITY, action: A.created, to: "Quality", toStatus: "Active" },
+        ],
+    },
+    {
+        // Draft: saved but Quality not submitted, so only some fields are filled in. In the Quality user's My drafts
+        number: "2026-017", draft: true, process: "Supplier or Rec-Insp", supplier: "Niagara Castings", product: "500143",
+        po: "PO-45021", sales: null, received: null, defective: null,
+        defect: "Cracks near the lubrication port on some housings. Count still to be confirmed.", marked: null, engineering: 1,
+        events: [
+            { age: 1, user: QUALITY, action: A.draftSaved, to: "Quality", toStatus: "Active" },
         ],
     },
 ];
 
-// == ENGINEERING SECTIONS, keyed by NCR number. Worked out from each NCR's history:
-// == "Section completed" out of Engineering (or Closed straight from it) = a finished section that passes the submit rules
-// == (steps for Repair/Rework, Updated Rev. when the drawing changes). An NCR still at Engineering only has a saved draft.
-// == 2026-008, 013, 017 and 025 do not need Engineering, and 010, 012, 021 and 022 are waiting at Engineering with nothing started, so those have no row. daysAgo is when the engineer signed it.
-const ENGINEER = "engineering@firencr.com";
+// == ENGINEERING SECTIONS, keyed by NCR number. Finished when the history has "Section completed" out of Engineering:
+// == then the engineer and the date are filled in from that row (and the revision date when the drawing changes).
+// == Otherwise it is a saved draft and keeps only what is written here.
 const engineering = {
-    "2026-001": { draft: true, disposition: "Rework", steps: "Re-drill the mounting holes to the drawing position and ream to size.", daysAgo: 18 },
-    "2026-002": { disposition: "Repair", steps: "Grind out the incomplete weld, re-weld the lower return flange and inspect with dye penetrant.", customerNotify: 0, drawingUpdate: 0, originalRev: "C", daysAgo: 16 },
-    "2026-003": { disposition: "Rework", steps: "Re-machine the keyway to the drawing width and depth, then check the fit with a gauge key.", customerNotify: 0, drawingUpdate: 1, originalRev: "B", updatedRev: "C", revisionDate: 15, daysAgo: 15 },
-    "2026-004": { disposition: "Use As Is", customerNotify: 0, drawingUpdate: 0, originalRev: "A", daysAgo: 14 },
-    "2026-005": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 0, originalRev: "D", daysAgo: 12 },
-    "2026-006": { draft: true, disposition: "Rework", steps: "Fit and weld the missing stiffener plate to the drawing.", daysAgo: 11 },
-    "2026-007": { disposition: "Repair", steps: "Press the panels flat in the fixture and re-check flatness at the mating edge.", customerNotify: 0, drawingUpdate: 1, originalRev: "B", updatedRev: "C", revisionDate: 9, daysAgo: 9 },
-    "2026-009": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 1, originalRev: "E", updatedRev: "F", revisionDate: 5, daysAgo: 5 },
-    "2026-011": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 0, originalRev: "A", daysAgo: 2 },
-    "2026-014": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 0, originalRev: "B", daysAgo: 23 },
-    "2026-015": { disposition: "Rework", steps: "Weld an extension strip to the lower lip and grind flush to the drawing length.", customerNotify: 0, drawingUpdate: 0, originalRev: "C", daysAgo: 21 },
-    "2026-016": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 0, originalRev: "A", daysAgo: 17 },
-    "2026-018": { draft: true, disposition: "Scrap", daysAgo: 12 },
-    "2026-019": { disposition: "Use As Is", customerNotify: 0, drawingUpdate: 0, originalRev: "A", daysAgo: 9 },
-    "2026-020": { disposition: "Repair", steps: "Sort the lot, replace the failing lock nuts from stock and re-torque test a sample.", customerNotify: 0, drawingUpdate: 1, originalRev: "A", updatedRev: "B", revisionDate: 6, daysAgo: 6 },
+    "2026-001": { disposition: "Rework", steps: "Re-drill the mounting holes to the drawing position and ream to size.", customerNotify: 0, drawingUpdate: 1, originalRev: "B", updatedRev: "C" },
+    "2026-002": { disposition: "Repair", steps: "Grind out the incomplete weld, re-weld the lower return flange and inspect with dye penetrant.", customerNotify: 0, drawingUpdate: 0, originalRev: "C" },
+    "2026-003": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 0, originalRev: "B" },
+    "2026-005": { disposition: "Rework", steps: "Straighten the shafts in the press and re-grind the coupling journal to size.", customerNotify: 0, drawingUpdate: 0, originalRev: "A" },
+    "2026-006": { disposition: "Scrap", customerNotify: 1, drawingUpdate: 1, originalRev: "E", updatedRev: "F" },
+    "2026-007": { disposition: "Rework", steps: "Plug the off-axis port, then re-drill and tap it with the corrected fixture offset.", customerNotify: 0, drawingUpdate: 0, originalRev: "D" },
+    "2026-009": { disposition: "Repair", steps: "Sort the lot, replace the failing lock nuts from stock and re-torque test a sample.", customerNotify: 0, drawingUpdate: 1, originalRev: "A", updatedRev: "B" },
+    "2026-011": { disposition: "Rework", steps: "Fit and weld the missing stiffener plate to the drawing." },
 };
+
+// == PURCHASING SECTIONS, keyed by NCR number. Finished when the history has "Section completed" out of Purchasing
+// == (stage "Operations"): then the Operations Manager, the inspector and both dates are filled in from that row.
+// == followUpIn / replacementIn are days after that sign-off. reinspect 0 = failed (the NCR was replaced).
+// == A WIP NCR leaves the supplier return empty. Otherwise it is a saved draft and keeps only what is written here.
+const purchasing = {
+    "2026-001": {
+        decision: "Return to Supplier (rework / replacement)", carRaised: 1, carNumber: "CAR-2026-004",
+        followUp: 1, followUpType: "Supplier audit of the drilling fixture", followUpIn: 30,
+        returnRequested: 1, rmaNumber: "RMA-NC-58120", carrierName: "Purolator Freight", carrierAccountNo: "PF-220481",
+        replacementIn: 14, sapReturnDone: 1, creditExpected: 1, billSupplier: 0, reinspect: 1,
+    },
+    "2026-002": { decision: "Rework In-House", carRaised: 0, followUp: 0, reinspect: 1 },
+    "2026-003": {
+        decision: "Scrap in House", carRaised: 1, carNumber: "CAR-2026-011", followUp: 0,
+        returnRequested: 0, disposeOnSite: 1, replacementIn: 10, sapReturnDone: 0, creditExpected: 1, billSupplier: 1, reinspect: 1,
+    },
+    "2026-005": {
+        decision: "Return to Supplier (rework / replacement)", carRaised: 1, carNumber: "CAR-2026-019",
+        followUp: 1, followUpType: "Re-inspect the replacement shafts on arrival", followUpIn: 10,
+        returnRequested: 1, rmaNumber: "RMA-PC-7731", carrierName: "Day & Ross", carrierAccountNo: "DR-88104",
+        replacementIn: 10, sapReturnDone: 1, creditExpected: 0, billSupplier: 1, reinspect: 0,
+    },
+    "2026-009": {
+        decision: "Return to Supplier (rework / replacement)", carRaised: 1, carNumber: "CAR-2026-027",
+        returnRequested: 1, rmaNumber: "RMA-AF-30215",
+    },
+};
+
+// == A notice nobody acted on counts as read after this many days
+const NOTICE_READ_AFTER = 16;
+
+// == The demo NCR is NOT seeded: it is typed in live during the presentation (docs/data-model.md -> Sample data)
 
 // == HELPER FUNCTIONS == //
 
 
 // == Helper Function to get ISO date used for the Requirement created_at and updated_at fields in the Database.
+// == A negative number of days is in the future (e.g. a follow-up date).
 function dateDaysAgo(days, hour = 9, minute = 0) {
     const date = new Date();
     date.setUTCDate(date.getUTCDate() - days);
@@ -367,10 +350,75 @@ function dateDaysAgo(days, hour = 9, minute = 0) {
     return date.toISOString();
 }
 
+// == The time of one history event (hour defaults to 13 + its place in the list, so a day's events stay in order)
+function eventTime(event, index) {
+    return dateDaysAgo(event.age, event.hour ?? 13 + index);
+}
+
+// == The "Section completed" event out of a stage, or undefined when that section was never finished
+function completedEvent(events, stage) {
+    return events.find((event) => event.action === ACTIONS.sectionCompleted && event.from === stage);
+}
+
 // == Helper Function to find id for the References for the NCR (table and column are fixed names from this file)
 async function lookupId(run, table, column, value) {
     const rows = await run(`SELECT Id FROM ${table} WHERE ${column} = $1`, [value]);
     return rows[0].Id;
+}
+
+// == Stops the seed when a finished section would not pass its submit check (server/lib/validation.js)
+function checkSection(section, number, data, isWip) {
+    const errors = validateSection(section, data, { isWip });
+    if (Object.keys(errors).length) {
+        throw new Error(`Seed NCR ${number}, ${section} section: ${JSON.stringify(errors)}`);
+    }
+}
+
+// == The engineering row for an NCR: a finished one is signed on the day it was completed
+async function engineeringRow(eng, events, userId) {
+    const done = completedEvent(events, "Engineering");
+    const signed = done ? eventTime(done, events.indexOf(done)).slice(0, 10) : null;
+    return {
+        engDisposition: eng.disposition ?? null,
+        engDispositionSteps: eng.steps ?? null,
+        engCustomerNotify: eng.customerNotify ?? null,
+        engDrawingUpdate: eng.drawingUpdate ?? null,
+        engOriginalRev: eng.originalRev ?? null,
+        engUpdatedRev: eng.updatedRev ?? null,
+        engRevisionDate: done && eng.drawingUpdate ? signed : null,
+        engEngineerUserId: done ? await userId(ENGINEER) : null,
+        engDate: signed,
+    };
+}
+
+// == The purchasing row for an NCR: a finished one is signed and re-inspected on the day it was completed
+async function purchasingRow(pur, events, userId) {
+    const done = completedEvent(events, "Operations");
+    const signedAge = done ? done.age : null;
+    const signed = done ? eventTime(done, events.indexOf(done)).slice(0, 10) : null;
+    const after = (days) => (done && days != null ? dateDaysAgo(signedAge - days).slice(0, 10) : null);
+    return {
+        purDecision: pur.decision ?? null,
+        purCARRaised: pur.carRaised ?? null,
+        purCARNumber: pur.carNumber ?? null,
+        purFollowUpRequired: pur.followUp ?? null,
+        purFollowUpType: pur.followUpType ?? null,
+        purFollowUpDate: after(pur.followUpIn),
+        purReturnRequested: pur.returnRequested ?? null,
+        purRMANumber: pur.rmaNumber ?? null,
+        purCarrierName: pur.carrierName ?? null,
+        purCarrierAccountNo: pur.carrierAccountNo ?? null,
+        purDisposeOnSite: pur.disposeOnSite ?? null,
+        purReplacementDate: after(pur.replacementIn),
+        purSapReturnDone: pur.sapReturnDone ?? null,
+        purCreditExpected: pur.creditExpected ?? null,
+        purBillSupplier: pur.billSupplier ?? null,
+        purManagerUserId: done ? await userId(OPERATIONS) : null,
+        purDate: signed,
+        purReinspectAcceptable: done ? pur.reinspect : null,
+        purInspectorUserId: done ? await userId(QUALITY) : null,
+        purInspectDate: signed,
+    };
 }
 
 
@@ -401,6 +449,14 @@ async function seedAuth() {
     }
 }
 
+// == Prints how many NCRs have each display status, so a fresh seed can be checked at a glance
+async function printSummary() {
+    const rows = await query(`SELECT ncr.ncrStatus, ncr.ncrIsDraft, ncr.ncrCancelReason, ${STAGE_SQL} AS ncrStage FROM ncr`);
+    const counts = Object.fromEntries(DISPLAY_STATUSES.map((status) => [status, 0]));
+    for (const row of rows) counts[displayStatus(row)] += 1;
+    console.log(Object.entries(counts).map(([status, n]) => `${status}: ${n}`).join(", "));
+}
+
 // == Seeds the database with Inital NCR Data. Safe to run twice: it skips when NCRs already exist
 export async function seedDatabase() {
     await applySchema();
@@ -416,7 +472,8 @@ export async function seedDatabase() {
     // == Transaction to ensure if Insert Failure no Updates are confirmed to the Database
     await transaction(async (run) => {
 
-        // == Below Insert all Supplier, User, Products into there Tables (Part of the Transaction to rollback if failure)
+        // == Below Insert all Supplier, User, Products and Groups into there Tables (Part of the Transaction to rollback if failure)
+        // == (the notices below go to groups, so the groups are needed here; seedAuth adds the members after)
         for (const [name] of suppliers) {
             await run("INSERT INTO supplier (supName) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
         }
@@ -425,6 +482,9 @@ export async function seedDatabase() {
         }
         for (const user of users) {
             await run("INSERT INTO app_user (usrFirstName, usrLastName, usrEmail, usrActive) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", user);
+        }
+        for (const name of groups) {
+            await run("INSERT INTO user_group (grpName) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
         }
 
         let isoDocumentId = (await run("SELECT Id FROM iso_document WHERE isoDocumentNo = $1 LIMIT 1", ["OPS-00011"]))[0]?.Id;
@@ -436,99 +496,101 @@ export async function seedDatabase() {
         }
 
         const userId = (email) => lookupId(run, "app_user", "usrEmail", email);
+        const byNumber = new Map(ncrs.map((ncr) => [ncr.number, ncr]));
 
         // == Inserts the NCRs and their histories into the database
         const idsByNumber = new Map();
 
-        // == Builds the NCRS and there respecitve values for the Database. The createdAt and updatedAt values are generated based on the age of the NCR and its events.
-        for (const ncr of ncrs) {
+        // == One NCR at a time, oldest first: the row, its sections, its history and its notices
+        for (const entry of ncrs) {
+            // A replacement NCR has the Quality fields of the one it replaces (closeNcr copies them)
+            const source = entry.replaces ? byNumber.get(entry.replaces) : entry;
+            const ncr = { ...source, ...entry };
             const events = ncr.events;
-            const createdAt = dateDaysAgo(ncr.age, 8, 30);
+            const firstEvent = events[0];
             const lastEvent = events[events.length - 1];
-            const updatedAt = dateDaysAgo(lastEvent.age, 15, 45);
-            const createdByUserId = await userId(ncr.qualityUser);
-            const [{ Id: ncrId }] = await run(`
-                INSERT INTO ncr (
-                    ncrNumber, ncrIsoDocumentId, ncrProcessType, ncrSupplierId, ncrProductId,
-                    ncrPOProductionNo, ncrSalesOrderNo, ncrQuantityReceived, ncrQuantityDefective,
-                    ncrDefectDescription, ncrItemMarked, ncrEngineeringRequired, ncrQualityUserId,
-                    ncrQualityDate, ncrStatus, ncrArchivedDate, ncrReplacementId,
-                    ncrCreatedAt, ncrCreatedByUserId, ncrUpdatedAt, ncrUpdatedByUserId, ncrCancelReason
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NULL, NULL, $16, $17, $18, $19, $20)
-                RETURNING Id
-            `, [
-                ncr.number,
-                isoDocumentId,
-                ncr.process,
-                ncr.supplier ? await lookupId(run, "supplier", "supName", ncr.supplier) : null,
-                await lookupId(run, "product", "prodSAPNumber", ncr.product),
-                ncr.po,
-                ncr.sales,
-                ncr.received,
-                ncr.defective,
-                ncr.defect,
-                ncr.marked,
-                ncr.engineering,
-                createdByUserId,
-                createdAt.slice(0, 10),
-                ncr.status,
-                createdAt,
-                createdByUserId,
-                updatedAt,
-                await userId(lastEvent.user),
-                ncr.cancelReason ?? null,
-            ]);
-            idsByNumber.set(ncr.number, ncrId);
+            const closed = events.some((event) => event.toStatus === "Closed");
+            // The Quality sign-off is the day Quality was submitted (copied from the old NCR for a replacement), or the day it was made
+            const qualityEvent = completedEvent(source.events, "Quality") ?? source.events[0];
+            const isWip = ncr.process === "WIP (Production Order)";
 
-            // == Engineering section. A draft keeps only the fields the engineer had filled in, a finished one fills them all.
-            const eng = engineering[ncr.number];
-            if (eng) {
-                const done = !eng.draft;
-                const signed = dateDaysAgo(eng.daysAgo, 15, 0).slice(0, 10);
-                await run(`
-                    INSERT INTO ncr_engineering (
-                        engNCRId, engDisposition, engDispositionSteps, engCustomerNotify, engDrawingUpdate,
-                        engOriginalRev, engUpdatedRev, engRevisionDate, engEngineerUserId, engDate
-                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-                `, [
-                    ncrId,
-                    eng.disposition ?? null,
-                    eng.steps ?? null,
-                    eng.customerNotify ?? null,
-                    eng.drawingUpdate ?? null,
-                    eng.originalRev ?? null,
-                    eng.updatedRev ?? null,
-                    eng.revisionDate != null ? dateDaysAgo(eng.revisionDate).slice(0, 10) : null,
-                    done ? await userId(ENGINEER) : null,
-                    done ? signed : null,
-                ]);
+            const row = {
+                ncrNumber: ncr.number,
+                ncrIsoDocumentId: isoDocumentId,
+                ncrProcessType: ncr.process,
+                ncrSupplierId: ncr.supplier ? await lookupId(run, "supplier", "supName", ncr.supplier) : null,
+                ncrProductId: await lookupId(run, "product", "prodSAPNumber", ncr.product),
+                ncrPOProductionNo: ncr.po,
+                ncrSalesOrderNo: ncr.sales,
+                ncrQuantityReceived: ncr.received,
+                ncrQuantityDefective: ncr.defective,
+                ncrDefectDescription: ncr.defect,
+                ncrItemMarked: ncr.marked,
+                ncrEngineeringRequired: ncr.engineering,
+                ncrQualityUserId: ncr.draft ? null : await userId(QUALITY),
+                ncrQualityDate: ncr.draft ? null : eventTime(qualityEvent, source.events.indexOf(qualityEvent)).slice(0, 10),
+                ncrStatus: closed ? "Closed" : "Active",
+                ncrIsDraft: ncr.draft ? 1 : 0,
+                ncrCreatedAt: eventTime(firstEvent, 0),
+                ncrCreatedByUserId: await userId(firstEvent.user),
+                ncrUpdatedAt: eventTime(lastEvent, events.length - 1),
+                ncrUpdatedByUserId: await userId(lastEvent.user),
+            };
+            if (!ncr.draft) checkSection("quality", ncr.number, row, isWip);
+            const ncrId = await InsertNcr(row, run);
+            idsByNumber.set(ncr.number, ncrId);
+            if (ncr.cancelReason) {
+                await run("UPDATE ncr SET ncrCancelReason = $1 WHERE Id = $2", [ncr.cancelReason, ncrId]);
             }
 
-            for (const event of events) {
-                await run(`
-                    INSERT INTO ncr_history (
-                        hstNCRId, hstUserId, hstAction, hstFromStage, hstToStage,
-                        hstFromStatus, hstToStatus, hstTimestamp
-                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                `, [
-                    ncrId,
-                    await userId(event.user),
-                    event.action,
-                    event.from ?? null,
-                    event.to ?? null,
-                    event.fromStatus ?? null,
-                    event.toStatus ?? null,
-                    dateDaysAgo(event.age, 10 + events.indexOf(event), 0),
-                ]);
+            // == Engineering and Purchasing sections. A draft keeps only the fields that were filled in, a finished one passes the submit check.
+            const eng = engineering[ncr.number] && await engineeringRow(engineering[ncr.number], events, userId);
+            if (eng) {
+                if (eng.engDate) checkSection("engineering", ncr.number, eng, isWip);
+                await SaveNcrEngineering(ncrId, eng, run);
+            }
+            if (purchasing[ncr.number]) {
+                const pur = await purchasingRow(purchasing[ncr.number], events, userId);
+                if (pur.purDate) checkSection("purchasing", ncr.number, pur, isWip);
+                await SaveNcrPurchasing(ncrId, pur, run);
+            }
+
+            // == History, and the notice each submit makes (the same messages the routes write, from server/lib/notices.js)
+            for (const [index, event] of events.entries()) {
+                const at = eventTime(event, index);
+                const eventUserId = await userId(event.user);
+                await appendHistory({
+                    ncrId, userId: eventUserId, action: event.action,
+                    fromStage: event.from, toStage: event.to, fromStatus: event.fromStatus, toStatus: event.toStatus, at,
+                }, run);
+
+                if (event.action !== ACTIONS.sectionCompleted) continue;
+                const named = { ncrNumber: ncr.number };
+                const notice = event.from === "Operations"
+                    ? closedNotice(named, ncr.replacedBy)
+                    : noticeFor(event.from === "Quality" ? "quality" : "engineering", named, { engDisposition: eng?.engDisposition }, event.to);
+                if (!notice) continue;
+                await saveNotice(notice, ncrId, eventUserId, run, at);
+                // == Read once someone worked on the NCR after it (a Purchasing close has nobody after it) or after
+                // == NOTICE_READ_AFTER days; the rest are still unread in the bell
+                const actedOn = event.from !== "Operations" && index < events.length - 1;
+                if (actedOn || event.age >= NOTICE_READ_AFTER) {
+                    await run("UPDATE notification SET notReadAt = $1::timestamptz + interval '1 hour' WHERE notNCRId = $2 AND notCreatedAt = $1",
+                        [at, ncrId]);
+                }
             }
         }
 
-        // == Updates the ncrReplacementId for the NCR 2026-011 to reference the replacement NCR 2026-012
-        await run("UPDATE ncr SET ncrReplacementId = $1 WHERE ncrNumber = $2", [idsByNumber.get("2026-012"), "2026-011"]);
+        // == Links each NCR that failed re-inspection to the NCR opened in its place
+        for (const ncr of ncrs.filter((entry) => entry.replacedBy)) {
+            await run("UPDATE ncr SET ncrReplacementId = $1 WHERE Id = $2", [idsByNumber.get(ncr.replacedBy), idsByNumber.get(ncr.number)]);
+        }
+
     });
 
     await seedAuth();
-    console.log(`Seeded ${ncrs.length} NCRs, ${users.length} users and their history`);
+    console.log(`Seeded ${ncrs.length} NCRs, ${users.length} users, their sections, history and notices`);
+    await printSummary();
 }
 
 await seedDatabase();

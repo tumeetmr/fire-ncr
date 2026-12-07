@@ -28,8 +28,9 @@ export function cancelledAction(reason) {
   return text.length <= MAX_ACTION ? text : `${text.slice(0, MAX_ACTION - 1).trimEnd()}…`;
 }
 
-// run is optional: pass the function from transaction() to save the row inside it
-export function appendHistory({ ncrId, userId, action, fromStage, toStage, fromStatus, toStatus }, run) {
+// run is optional: pass the function from transaction() to save the row inside it.
+// at is optional too: routes leave it out (now); the seed passes a date in the past.
+export function appendHistory({ ncrId, userId, action, fromStage, toStage, fromStatus, toStatus, at }, run) {
   return insertHistory({
     hstNCRId: ncrId,
     hstUserId: userId,
@@ -38,6 +39,6 @@ export function appendHistory({ ncrId, userId, action, fromStage, toStage, fromS
     hstToStage: toStage,
     hstFromStatus: fromStatus,
     hstToStatus: toStatus,
-    hstTimestamp: new Date().toISOString(),
+    hstTimestamp: at ?? new Date().toISOString(),
   }, run);
 }
