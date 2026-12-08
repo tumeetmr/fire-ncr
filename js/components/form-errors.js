@@ -44,10 +44,10 @@ function showSummary(form, fieldProblems, general) {
         item.append(link);
         list.append(item);
     }
-    for (const message of general) list.append(el("li", "", message));
+    // for (const message of general) list.append(el("li", "", message));
 
-    const body = el("div", "notice__body");
-    body.append(el("p", "notice__title", count ? `Fix ${count} ${count === 1 ? "field" : "fields"} to continue` : "Error"), list);
+    // const body = el("div", "notice__body");
+    // body.append(el("p", "notice__title", count ? `Fix ${count} ${count === 1 ? "field" : "fields"} to continue` : "Error"), list);
 
     const notice = el("div", "notice notice--error");
     notice.setAttribute("role", "alert");
