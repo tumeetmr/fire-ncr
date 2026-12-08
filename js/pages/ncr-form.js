@@ -772,18 +772,18 @@ async function init() {
     // The pickers need the lookups before the NCR can be shown in them
     const loadNcr = id ? getNcrById(id) : params.has("new") ? createEmptyDraft() : null;
     const [lookups, ncrResult, user] = await Promise.all([getLookups(), loadNcr, getCurrentUser()]);
-    // if (!ncrResult) {
-    //     showFormError(form, "No NCR was chosen. Open one from the NCR log, or choose New NCR.");
-    //     return;
-    // }
-    // if (!ncrResult.ok) {
-    //     showFormError(form, errorText(ncrResult, "NCR not found."));
-    //     return;
-    // }
-    // if (!lookups.ok) {
-    //     showFormError(form, "The supplier, product and user lists could not be loaded.");
-    //     return;
-    // }
+    if (!ncrResult) {
+        showFormError(form, "No NCR was chosen. Open one from the NCR log, or choose New NCR.");
+        return;
+    }
+    if (!ncrResult.ok) {
+        showFormError(form, errorText(ncrResult, "NCR not found."));
+        return;
+    }
+    if (!lookups.ok) {
+        showFormError(form, "The supplier, product and user lists could not be loaded.");
+        return;
+    }
 
     const ncr = ncrResult.data;
     const pickers = setupPickers(lookups.data);
