@@ -48,3 +48,8 @@ export const supplierLabel = (ncr) => ncr.supplier?.supName ?? "Not applicable (
 
 // "2026-012" -> "NCR 2026-012" (a draft without a number shows its Id)
 export const ncrLabel = (ncr) => `NCR ${ncr.ncrNumber ?? ncr.Id}`;
+
+// "YYYY-MM-DD" in local time, as date inputs expect
+export function isoDay(date = new Date()) {
+    return date.toLocaleDateString("en-CA");
+}

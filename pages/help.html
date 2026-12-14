@@ -53,6 +53,9 @@
                 </ul>
                 <p class="help-nav__group">Working with NCRs</p>
                 <ul>
+                    <li><a href="#purchasing">Complete the Purchasing section</a></li>
+                    <li><a href="#notifications">Notifications</a></li>
+                    <li><a href="#users">Manage users</a></li>
                     <li><a href="#find-an-ncr">Find an NCR</a></li>
                     <li><a href="#ncr-page">Read an NCR page</a></li>
                     <li><a href="#attach-files">Attach photos and files</a></li>
@@ -114,12 +117,11 @@
                 <article class="help-article" id="what-is-an-ncr" data-help-article aria-labelledby="what-is-an-ncr-title">
                     <h3 id="what-is-an-ncr-title">What is an NCR?</h3>
                     <p>An <strong>NCR (Non-Conformance Report)</strong> records a part or material that does not meet its requirements: what is wrong, how many are affected and what will be done about it.</p>
-                    <p>Each NCR moves through five stages, one team at a time:</p>
+                    <p>Each NCR moves through four stages, one team at a time:</p>
                     <ol class="help-stages">
                         <li><strong>Quality</strong> finds the problem and describes it.</li>
                         <li><strong>Engineering</strong> decides what to do with the part (only when Quality asks for it).</li>
-                        <li><strong>Operations</strong> carries out the decision.</li>
-                        <li><strong>Procurement</strong> handles anything with the supplier.</li>
+                        <li><strong>Purchasing</strong> carries out the decision and handles anything with the supplier.</li>
                         <li><strong>Quality close-out</strong> checks the work and closes the NCR.</li>
                     </ol>
                     <p>The row of steps at the top of every NCR shows which stage it is at.</p>
@@ -170,7 +172,7 @@
                         <div><dt>Identify Process Applicable</dt><dd>Choose <strong>WIP (Production Order)</strong> for parts made in-house. There is then no supplier to pick.</dd></div>
                         <div><dt>Supplier, item and people</dt><dd>Start typing a name or SAP number and pick it from the list.</dd></div>
                         <div><dt>Quantity Defective</dt><dd>Cannot be more than Quantity Received.</dd></div>
-                        <div><dt>Engineering required</dt><dd>Choose <strong>No</strong> if Engineering does not need to review it. The NCR then goes straight to Operations.</dd></div>
+                        <div><dt>Engineering required</dt><dd>Choose <strong>No</strong> if Engineering does not need to review it. The NCR then goes straight to Purchasing.</dd></div>
                     </dl>
                     <p>The <strong>Before you send</strong> box on the right lists anything still missing. Select an item to jump to that field.</p>
                     <div class="notice notice--info">
@@ -184,7 +186,7 @@
                     <ol class="help-steps">
                         <li>Check your answers. <strong>Before you send</strong> says <em>Ready to send</em> when nothing is missing.</li>
                         <li>Select <strong>Send to Engineering</strong> (or <strong>Send to Purchasing</strong> when Engineering is not required).</li>
-                        <li><strong>Check before you send</strong> opens with everything you filled in. Read it, tick <strong>I have checked this and it is ready to send</strong>, then select <strong>Send</strong>. <strong>Cancel</strong> takes you back to the form.</li>
+                        <li><strong>Check before you send</strong> opens with everything you filled in. Read it, tick <strong>I have checked this and it is ready to send</strong>, then select the <strong>Send to</strong> button. <strong>Cancel</strong> takes you back to the form.</li>
                     </ol>
                     <p>The next team gets a notification. Your section is then locked so it cannot be changed by mistake.</p>
                 </article>
@@ -217,7 +219,7 @@
                         <li>Open the NCR and select <strong>Start Engineering</strong> (or <strong>Continue Engineering</strong>).</li>
                         <li>Under <strong>Engineer information</strong>, choose yourself and the date.</li>
                         <li>Under <strong>Customer information and disposition</strong>, choose what happens to the part: Use As Is, Repair, Rework or Scrap.</li>
-                        <li>Select <strong>Send to Operations</strong>.</li>
+                        <li>Select <strong>Send to Purchasing</strong>.</li>
                     </ol>
                     <p>Some fields appear only when they apply:</p>
                     <ul>
@@ -230,6 +232,21 @@
             <!-- == Working with NCRs -->
             <section class="help-section" id="working-with-ncrs" data-help-section aria-labelledby="working-with-ncrs-title">
                 <h2 class="help-section__title" id="working-with-ncrs-title">Working with NCRs</h2>
+
+                <article class="help-article" id="purchasing" data-help-article aria-labelledby="purchasing-title">
+                    <h3 id="purchasing-title">Complete the Purchasing section</h3>
+                    <ol class="help-steps"><li>Open the NCR from <strong>My queue</strong> or a notification.</li><li>Select <strong>Start Purchasing</strong> (or <strong>Continue Purchasing</strong>) and fill in the section.</li><li>Select <strong>Send to Close-out</strong>. Quality then checks the work and closes the NCR.</li></ol>
+                </article>
+
+                <article class="help-article" id="notifications" data-help-article aria-labelledby="notifications-title">
+                    <h3 id="notifications-title">Notifications</h3>
+                    <p>The bell in the top bar shows how many notifications are new. Select one to open its NCR.</p>
+                </article>
+
+                <article class="help-article" id="users" data-help-article aria-labelledby="users-title">
+                    <h3 id="users-title">Manage users (Administrators)</h3>
+                    <ul><li>Open <strong>Users</strong> from the menu, then select <strong>Add user</strong>.</li><li>Choose every group the person works in. No group means read-only.</li><li>Give them the temporary password. They set their own when they first sign in.</li><li><strong>Edit</strong> changes groups, resets a password or turns an account off.</li></ul>
+                </article>
 
                 <article class="help-article" id="find-an-ncr" data-help-article aria-labelledby="find-an-ncr-title">
                     <h3 id="find-an-ncr-title">Find an NCR</h3>
@@ -288,8 +305,8 @@
                     <h3 id="statuses-title">What each status means</h3>
                     <dl class="help-terms">
                         <div><dt><span class="chip chip--amber">Draft</span></dt><dd>Started but not sent yet. Only the person who started it sees it.</dd></div>
-                        <div><dt><span class="chip chip--grey">With Quality</span></dt><dd>Waiting at that team. The same goes for With Engineering, With Operations and With Purchasing.</dd></div>
-                        <div><dt><span class="chip chip--amber">Awaiting Quality close-out</span></dt><dd>The work is done; Quality needs to check it and close it.</dd></div>
+                        <div><dt><span class="chip chip--grey">With Quality</span></dt><dd>Waiting at that team. The same goes for With Engineering and With Purchasing.</dd></div>
+                        <div><dt><span class="chip chip--amber">With Quality (close-out)</span></dt><dd>The work is done; Quality needs to check it and close it.</dd></div>
                         <div><dt><span class="chip chip--green">Closed</span></dt><dd>Finished. Nothing more can be changed.</dd></div>
                         <div><dt><span class="chip chip--grey">Cancelled</span></dt><dd>Stopped by an Administrator. The NCR page shows the reason.</dd></div>
                     </dl>
@@ -326,7 +343,7 @@
                     </details>
                     <details class="help-faq">
                         <summary>Engineering says "Not required". Is that a problem?</summary>
-                        <p>No. Quality chose that Engineering does not need to review this NCR, so it went straight to Operations.</p>
+                        <p>No. Quality chose that Engineering does not need to review this NCR, so it went straight to Purchasing.</p>
                     </details>
                     <details class="help-faq">
                         <summary>Why is the Send button greyed out?</summary>

@@ -16,7 +16,7 @@ import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group
 import { setupAutosave, readDraft, clearDraft } from "../components/draft-autosave.js";
 import { confirmDeleteDraft } from "../components/draft-prompt.js";
 import { showToast, showToastNextPage, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
-import { formatUserName, formatDate, formatDateTime, productLabel, ncrLabel } from "../utils/formatters.js";
+import { formatUserName, formatDate, formatDateTime, productLabel, ncrLabel, isoDay } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { el, button, errorText } from "../utils/dom.js";
 import { ncrDetailsUrl, ncrEditUrl } from "../utils/paths.js";
@@ -62,7 +62,7 @@ const CLOSEOUT_DESTINATION = "Complete and close the NCR";
 const formIsWip = () => form.querySelector(`[name="ncrProcessType"][value="${PROCESS_TYPES.wip}"]`)?.checked ?? false;
 
 // "YYYY-MM-DD" today in local time (toISOString would be tomorrow after 8 pm in Ontario)
-const today = () => new Date().toLocaleDateString("en-CA");
+const today = () => isoDay();
 
 const HELP_STORAGE_KEY = "fireNcr.formHelp";
 
