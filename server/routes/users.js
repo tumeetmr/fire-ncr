@@ -9,6 +9,7 @@ import { ADMINISTRATOR } from "../lib/access.js";
 import { validateNewUser, validateTemporaryPassword, groupsError, EMAIL_TAKEN } from "../lib/validation.js";
 import { emailExists, insertUser, listUsersWithGroups, getUserById, updateUserGroups, setUserActive, setPassword } from "../db/user-repo.js";
 import { deleteSessionsForUser } from "../db/session-repo.js";
+import { sendEmail, accountEmail } from "../lib/email.js";
 
 // An Administrator cannot lock themselves out; another Administrator has to do it
 const KEEP_OWN_ADMIN = "You cannot remove your own Administrator group. Ask another Administrator.";
@@ -55,6 +56,8 @@ export default async function userRoutes(app) {
         await updateUserGroups(userId, body.groups, run);
         return getUserById(userId, run);
       });
+      // Committed: tell them (#520). Never the temporary password; a failed email is only logged (email_log).
+      await sendEmail({ ...accountEmail(user), to: user.usrEmail });
       return reply.code(201).send(ok(user));
     } catch (error) {
       // Two adds with the same email at the same moment: the unique index lets only one in

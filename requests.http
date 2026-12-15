@@ -495,3 +495,31 @@ POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
 { "usrEmail": "dana@firencr.com", "password": "Temp-pass-456" }
+
+### ===== P3-7 Email. Run these in order. With no Gmail values in .env the emails go to Ethereal:
+### the preview links are in the server terminal and in GET /api/email-log.
+
+### Log in as an Administrator (the email log is admin only)
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "usrEmail": "tumee@firencr.com", "password": "admin123" }
+
+### Add a user — 201, and the new person gets "Your Fire-NCR account" (change the email if it is already used)
+POST http://localhost:3000/api/users
+Content-Type: application/json
+
+{ "usrFirstName": "Robin", "usrLastName": "Hale", "usrEmail": "robin@firencr.com", "groups": ["Quality"], "password": "Temp-pass-789" }
+
+### The email log — 200, newest first: the account email above with emlStatus "sent", emlNotificationId null and
+### (on Ethereal) an emlPreviewUrl. Submitting a section (the P3-1 and P3-12 requests above) adds one row per group member.
+GET http://localhost:3000/api/email-log
+
+### Failure case: a non-admin — 403 "You do not have access to this"
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "usrEmail": "engineering@firencr.com", "password": "admin123" }
+
+###
+GET http://localhost:3000/api/email-log

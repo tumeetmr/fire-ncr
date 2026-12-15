@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="../css/print.css" media="print">
     <script type="module" src="../js/app.js"></script>
     <script type="module" src="../js/pages/users.js"></script>
+    <script type="module" src="../js/pages/email-log.js"></script>
 </head>
 <body>
     <main id="main" class="dashboard-page">
@@ -20,52 +21,98 @@
             </div>
         </header>
 
-        <div class="catalog-toolbar" role="group" aria-label="Filter users">
-            <form class="search search--toolbar" role="search" data-search id="user-search">
-                <label class="sr-only" for="user-search-input">Search by name, email or group</label>
-                <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
-                <input class="search__input" id="user-search-input" type="search" name="q" placeholder="Search by name, email or group" autocomplete="off">
-                <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
-            </form>
-
-            <div>
-                <label class="sr-only" for="user-group-select">Group</label>
-                <select class="select" id="user-group-select" name="group">
-                    <option value="">All groups</option>
-                </select>
-            </div>
-            <div>
-                <label class="sr-only" for="user-status-select">Status</label>
-                <select class="select" id="user-status-select" name="status">
-                    <option value="">All statuses</option>
-                </select>
+        <div class="tabs" data-tabs id="users-tabs">
+            <div class="tabs__list" role="tablist" aria-label="Users page">
+                <button type="button" class="tabs__tab" role="tab" id="tab-people" aria-controls="panel-people" aria-selected="true">People</button>
+                <button type="button" class="tabs__tab" role="tab" id="tab-email" aria-controls="panel-email" aria-selected="false" tabindex="-1">Email log</button>
             </div>
 
-            <div class="catalog-toolbar__actions">
-                <button type="button" class="btn btn--primary" id="add-user" disabled>
-                    <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>
-                    Add user
-                </button>
-            </div>
-        </div>
+            <div class="tabs__panel" role="tabpanel" id="panel-people" aria-labelledby="tab-people" tabindex="0">
+                <div class="catalog-toolbar" role="group" aria-label="Filter users">
+                    <form class="search search--toolbar" role="search" data-search id="user-search">
+                        <label class="sr-only" for="user-search-input">Search by name, email or group</label>
+                        <svg class="icon icon--md search__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-search"></use></svg>
+                        <input class="search__input" id="user-search-input" type="search" name="q" placeholder="Search by name, email or group" autocomplete="off">
+                        <button type="button" class="search__clear" aria-label="Clear search" hidden><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-close"></use></svg></button>
+                    </form>
 
-        <div class="log-table catalog-table">
-            <div class="log-table__scroll">
-                <table class="log-table__table" id="user-table">
-                    <caption class="sr-only">Users. Use the column header buttons to sort.</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col"><button type="button" class="sort-btn" data-sort="name">Name</button></th>
-                            <th scope="col"><button type="button" class="sort-btn" data-sort="email">Email</button></th>
-                            <th scope="col">Groups</th>
-                            <th scope="col"><button type="button" class="sort-btn" data-sort="status">Status</button></th>
-                            <th scope="col"><span class="sr-only">Actions</span></th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
+                    <div>
+                        <label class="sr-only" for="user-group-select">Group</label>
+                        <select class="select" id="user-group-select" name="group">
+                            <option value="">All groups</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="sr-only" for="user-status-select">Status</label>
+                        <select class="select" id="user-status-select" name="status">
+                            <option value="">All statuses</option>
+                        </select>
+                    </div>
+
+                    <div class="catalog-toolbar__actions">
+                        <button type="button" class="btn btn--primary" id="add-user" disabled>
+                            <svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-plus"></use></svg>
+                            Add user
+                        </button>
+                    </div>
+                </div>
+
+                <div class="log-table catalog-table">
+                    <div class="log-table__scroll">
+                        <table class="log-table__table" id="user-table">
+                            <caption class="sr-only">Users. Use the column header buttons to sort.</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col"><button type="button" class="sort-btn" data-sort="name">Name</button></th>
+                                    <th scope="col"><button type="button" class="sort-btn" data-sort="email">Email</button></th>
+                                    <th scope="col">Groups</th>
+                                    <th scope="col"><button type="button" class="sort-btn" data-sort="status">Status</button></th>
+                                    <th scope="col"><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="log-table__footer"><div id="pager"></div></div>
+                </div>
             </div>
-            <div class="log-table__footer"><div id="pager"></div></div>
+
+            <!-- P3-7: the last 50 emails the app sent (GET /api/email-log), loaded when the tab is first opened -->
+            <div class="tabs__panel" role="tabpanel" id="panel-email" aria-labelledby="tab-email" tabindex="0" hidden>
+                <div class="catalog-toolbar" role="group" aria-label="Filter emails">
+                    <div>
+                        <label class="sr-only" for="email-status-select">Email status</label>
+                        <select class="select" id="email-status-select" name="emailStatus">
+                            <option value="">Sent and failed</option>
+                            <option value="sent">Sent</option>
+                            <option value="failed">Failed</option>
+                        </select>
+                    </div>
+                    <p class="hint" id="email-log-hint">The last 50 emails, newest first. An email with a preview went to the Ethereal test inbox.</p>
+                    <div class="catalog-toolbar__actions">
+                        <button type="button" class="btn btn--secondary" id="email-log-refresh">Refresh</button>
+                    </div>
+                </div>
+
+                <div class="log-table catalog-table">
+                    <div class="log-table__scroll">
+                        <table class="log-table__table" id="email-table" aria-describedby="email-log-hint">
+                            <caption class="sr-only">Emails sent by Fire-NCR. Use the column header buttons to sort.</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col"><button type="button" class="sort-btn" data-sort="time">Time</button></th>
+                                    <th scope="col"><button type="button" class="sort-btn" data-sort="to">To</button></th>
+                                    <th scope="col">Subject</th>
+                                    <th scope="col"><button type="button" class="sort-btn" data-sort="status">Status</button></th>
+                                    <th scope="col">Preview</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="log-table__footer"><div id="email-pager"></div></div>
+                </div>
+            </div>
         </div>
 
         <dialog class="modal" id="add-user-modal" aria-labelledby="add-user-title" aria-modal="true">

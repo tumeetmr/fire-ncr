@@ -8,6 +8,7 @@ import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength, isDate, isRequired, isYes, LABELS } from "../lib/validation.js";
 import { STAGES, STAGE_LABEL, STATUSES, PROCESS_TYPES, DISPOSITIONS, PURCHASING_DECISIONS, SECTION_STAGE, DISPLAY_STATUSES, nextStage, displayStatus as workOutDisplayStatus } from "../lib/workflow.js";
 import { noticeFor, closedNotice, saveNotice, REINSPECTION_FAILED } from "../lib/notices.js";
+import { sendNoticeEmails } from "../lib/notify.js";
 import { requireRoles, hasRole } from "../lib/access.js";
 import { toCsv, csvDateTime, todayInOntario } from "../lib/csv.js";
 
@@ -531,6 +532,7 @@ export default async function ncrRoutes(app) {
     // Save, history, close and notice in one transaction: the history row is what moves the stage,
     // so the NCR can never move on (or close) without its data being saved too
     let replacementId = null;
+    let savedNotices = [];
     try {
       await transaction(async (run) => {
         if (closes) {
@@ -551,15 +553,18 @@ export default async function ncrRoutes(app) {
           const replacementNumber = replacementId
             ? await getNcrNumber(run, replacementId)
             : null;
-          notice = closedNotice(ncr, replacementNumber);
+          notice = closedNotice(ncr, replacementNumber, replacementId);
         }
         // The notice is saved with the history row, so both happen or neither does
-        if (notice) await saveNotice(notice, id, userId, run);
+        if (notice) savedNotices = await saveNotice(notice, ncr, userId, run);
       });
     } catch (error) {
       if (error instanceof Refused) return reply.code(400).send(fail({ _form: error.message }));
       throw error;
     }
+
+    // Committed: now the emails. A failed email is logged (email_log) and never undoes the submit.
+    await sendNoticeEmails(savedNotices);
 
     const result = { ...(await getNcrById(id)), ncrStage: await getNcrStage(id) };
     if (closes) {

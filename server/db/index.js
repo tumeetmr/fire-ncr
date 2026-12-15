@@ -34,6 +34,7 @@ const CAMEL_NAMES = [
 	"cloNCRId", "cloReinspectAcceptable", "cloInspectorUserId", "cloInspectDate",
 	"notNCRId", "notGroupId", "notType", "notMessage", "notCreatedByUserId", "notCreatedAt", "notReadAt",
 	"hstNCRId", "hstUserId", "hstAction", "hstFromStage", "hstToStage", "hstFromStatus", "hstToStatus", "hstTimestamp",
+	"emlNotificationId", "emlTo", "emlSubject", "emlStatus", "emlPreviewUrl", "emlError", "emlCreatedAt",
 	"attNCRId", "attType", "attFileName", "attLocation", "attDescription", "attUploadedByUserId", "attUploadedDate",
 	// aliases used in the repo queries
 	"ncrId", "ncrStage", "ncrClosedAt", "supId", "prodId", "usrId", "repId", "repNumber", "replacedId", "replacedNumber", "userId",

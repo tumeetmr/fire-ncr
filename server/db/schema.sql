@@ -301,3 +301,20 @@ CREATE INDEX IF NOT EXISTS notification_group_created ON notification (notGroupI
 -- with no hstToStage); the API counts those as closed out (CLOSEOUT_COMPLETE_SQL in ncr-repo.js).
 UPDATE ncr_history SET hstToStage = 'Operations' WHERE hstToStage = 'Procurement';
 UPDATE ncr_history SET hstFromStage = 'Operations' WHERE hstFromStage = 'Procurement';
+
+-- P3-7: every email the app sends, sent or failed (server/lib/email.js). Written after the save is
+-- committed, so a failed email never undoes an NCR. emlNotificationId is empty for an email that is
+-- not about a notice (a new account). emlTo is who it was meant for, even when EMAIL_REDIRECT_TO sent
+-- it somewhere else. emlPreviewUrl is the Ethereal link when there is one.
+CREATE TABLE IF NOT EXISTS email_log (
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    emlNotificationId INTEGER,
+    emlTo VARCHAR(100) NOT NULL,
+    emlSubject VARCHAR(255) NOT NULL,
+    emlStatus TEXT NOT NULL CHECK (emlStatus IN ('sent', 'failed')),
+    emlPreviewUrl VARCHAR(500),
+    emlError VARCHAR(500),
+    emlCreatedAt TIMESTAMPTZ NOT NULL,
+    FOREIGN KEY (emlNotificationId) REFERENCES notification(Id)
+);
+CREATE INDEX IF NOT EXISTS email_log_created ON email_log (emlCreatedAt);

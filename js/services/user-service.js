@@ -15,3 +15,6 @@ export function generateTemporaryPassword() {
     const values = crypto.getRandomValues(new Uint32Array(TEMPORARY_LENGTH));
     return Array.from(values, (value) => PASSWORD_LETTERS[value % PASSWORD_LETTERS.length]).join("");
 }
+
+// The Users page Email log tab (P3-7): the last 50 emails, newest first. Administrators only.
+export const listEmailLog = () => get("/api/email-log");
