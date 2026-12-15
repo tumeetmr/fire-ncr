@@ -2,7 +2,7 @@ import { Pool, types } from "@neondatabase/serverless";
 
 // == Connects to Neon (hosted Postgres). DATABASE_URL comes from .env locally and from Vercel in production
 if (!process.env.DATABASE_URL) {
-	throw new Error("DATABASE_URL is not set. Copy the Neon connection string into .env (see README.md).");
+	throw new Error("DATABASE_URL is not set. Copy the Neon connection string into .env (see docs/setup.md).");
 }
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });

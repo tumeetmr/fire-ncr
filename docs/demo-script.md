@@ -8,7 +8,7 @@ Practise it twice before the presentation.
 - `.env` has `DEMO_MODE=true` (on Vercel: the project's environment variables).
   Only then is the floating **Demo** button (bottom-right) shown. Check: `GET /api/config` answers `"demoMode": true`.
 - The database has the sample data, including the supplier **Elexar Inc.**
-  (README → *To load the sample NCRs again*). If quick fill says a name is
+  ([setup.md](setup.md#database-setup) → *To load the sample NCRs again*). If quick fill says a name is
   "not in the database", reload the sample data.
 - Sign out, open the sign-in page, and open the Demo panel once (it stays open from page to page).
 

@@ -5,7 +5,7 @@
 //   noticeEmail(notice, user)                               { subject, text, html } for one notice and one person
 //   accountEmail(user)                                      { subject, text, html } for a new account
 //
-// Env (README.md -> Email): GMAIL_USER and GMAIL_APP_PASSWORD send through the team Gmail account;
+// Env (docs/setup.md -> Email): GMAIL_USER and GMAIL_APP_PASSWORD send through the team Gmail account;
 // without them every email goes to a throwaway Ethereal inbox (the preview link is in email_log).
 // EMAIL_REDIRECT_TO sends every email to that one inbox instead. APP_URL is the start of every link.
 
