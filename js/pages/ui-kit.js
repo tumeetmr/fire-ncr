@@ -14,7 +14,7 @@ import { createTableControls } from "../components/table-controls.js";
 import { buildNcrRow } from "../components/ncr-log-row.js";
 import { STAGES, STAGE_DISPLAY_STATUS, DISPLAY_STATUSES } from "../utils/workflow.js";
 import { initReportPreviews } from "../components/report-preview.js";
-import { fillReport } from "../components/report-fields.js";
+import { renderReport } from "../components/report-pages.js";
 import { initAttachmentsPanel } from "../components/attachments-panel.js";
 import { createDemoAttachmentService } from "../services/fake-upload-service.js";
 import { buildCatalog, buildCatalogRow, matchesCatalog, exportCatalogCsv } from "../components/catalog-row.js";
@@ -42,7 +42,7 @@ initReportPreviews();
 // C-048: a completed Supplier NCR that failed re-inspection, so every report box is filled
 const reportSample = document.querySelector("#c-048-report-page-paper .report-preview__pages");
 if (reportSample) {
-    fillReport(reportSample, {
+    renderReport(reportSample, {
         Id: 3,
         ncrNumber: "2026-003",
         ncrStatus: "Closed",
@@ -103,7 +103,11 @@ if (reportSample) {
             cloInspectDate: "2026-12-04"
         },
         replacement: { ncrNumber: "2026-031" }
-    });
+    }, [
+        { Id: 1, attType: "Picture", attFileName: "shaft-runout.jpg", attLocation: new URL("/assets/images/crossfire-logo.png", location.href).href, attDescription: "Dial indicator at the coupling end", attUploadedDate: "2026-12-01T15:00:00Z" },
+        { Id: 2, attType: "Document", attFileName: "inspection-report.pdf", attLocation: "https://example.com/files/inspection-report.pdf", attUploadedDate: "2026-12-01T15:05:00Z" },
+        { Id: 3, attType: "Video Link", attLocation: "https://www.example.com/watch?v=runout-test", attUploadedDate: "2026-12-02T14:00:00Z" }
+    ]);
 }
 initAttachmentsPanel(document.querySelector("[data-attachments-panel]"), { service: createDemoAttachmentService() });
 document.querySelectorAll("[data-menu]").forEach(initMenu);

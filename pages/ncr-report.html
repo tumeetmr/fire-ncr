@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="../css/main.css">
-    <link rel="stylesheet" href="../css/pages/ncr-report.css">
     <link rel="stylesheet" href="../css/print.css" media="print">
     <script type="module" src="../js/app.js"></script>
     <script type="module" src="../js/pages/ncr-report.js"></script>
@@ -30,93 +29,8 @@
             <p id="report-loading">Loading report…</p>
             <p id="report-error" class="notice notice--error" role="alert" hidden></p>
 
-            <div class="report-preview__pages" data-report-content hidden>
-                <article class="report-preview__page">
-                    <div class="report-page">
-                        <header class="report-page__header report-page__iso-header">
-                            <div>
-                                <img class="report-page__logo" src="/assets/images/crossfire-wordmark.png" alt="Crossfire">
-                                <h2 class="report-page__title">Non-Conformance Report</h2>
-                            </div>
-                            <dl class="report-page__identifiers">
-                                <dt>Document No.</dt><dd class="mono" data-report-field="isoDocumentNo"></dd>
-                                <dt>Title</dt><dd data-report-field="isoTitle"></dd>
-                                <dt>Revision</dt><dd data-report-field="isoRevisionNo"></dd>
-                                <dt>Document date</dt><dd data-report-field="isoDocumentDate"></dd>
-                                <dt>Revision date</dt><dd data-report-field="isoRevisionDate"></dd>
-                                <dt>Approved by</dt><dd data-report-field="isoApprovedBy"></dd>
-                            </dl>
-                        </header>
-
-                        <section class="report-page__section">
-                            <h3 class="report-page__section-title">1 / Quality Representative</h3>
-                            <dl class="report-page__facts report-page__facts--form">
-                                <div><dt>Identify Process Applicable</dt><dd class="report-page__choices" data-report-choice="ncrProcessType"></dd></div>
-                                <div><dt>Supplier Name</dt><dd data-report-field="supplier"></dd></div>
-                                <div><dt>NCR No.</dt><dd class="mono" data-report-field="ncrNumber"></dd></div>
-                                <div><dt>Description of Item (including SAP No.)</dt><dd data-report-field="item"></dd></div>
-                                <div><dt>PO or Prod. No.</dt><dd class="mono" data-report-field="ncrPOProductionNo"></dd></div>
-                                <div><dt>Sales Order No.</dt><dd class="mono" data-report-field="ncrSalesOrderNo"></dd></div>
-                                <div><dt>Quantity Received</dt><dd data-report-field="ncrQuantityReceived"></dd></div>
-                                <div><dt>Quantity Defective</dt><dd data-report-field="ncrQuantityDefective"></dd></div>
-                                <div class="report-page__fact--full"><dt>Description of Defect (in as much detail as possible)</dt><dd class="report-page__description" data-report-field="ncrDefectDescription"></dd></div>
-                                <div><dt>Item marked Nonconforming</dt><dd class="report-page__choices" data-report-choice="ncrItemMarked"></dd></div>
-                                <div><dt>Engineering required</dt><dd class="report-page__choices" data-report-choice="ncrEngineeringRequired"></dd></div>
-                                <div><dt>Quality Representative's Name</dt><dd data-report-field="qualityUser"></dd></div>
-                                <div><dt>Date</dt><dd data-report-field="ncrQualityDate"></dd></div>
-                            </dl>
-                        </section>
-
-                        <footer class="report-page__footer">
-                            <span>NCR <span data-report-field="ncrNumber"></span> · Page 1 of 2 · Printed <time data-report-printed-date></time></span>
-                        </footer>
-                    </div>
-                </article>
-
-                <article class="report-preview__page">
-                    <div class="report-page">
-                        <header class="report-page__header">
-                            <h2 class="report-page__title">Non-Conformance Report</h2>
-                            <p class="mono">NCR <span data-report-field="ncrNumber"></span></p>
-                        </header>
-
-                        <section class="report-page__section">
-                            <h3 class="report-page__section-title">2 / Engineering</h3>
-                            <p class="report-page__not-required" data-engineering-not-required hidden>Engineering not required</p>
-                            <p class="report-page__not-required" data-engineering-pending hidden>Engineering section not completed</p>
-                            <div data-engineering-content>
-                                <div class="report-page__box-grid report-page__box-grid--engineering">
-                                    <section data-engineering-box data-report-group="engineer"></section>
-                                    <section data-engineering-box data-report-group="disposition"></section>
-                                </div>
-                            </div>
-                        </section>
-
-                        <section class="report-page__section">
-                            <h3 class="report-page__section-title">3 / Purchasing</h3>
-                            <p class="report-page__not-required" data-purchasing-pending hidden>Purchasing section not completed</p>
-                            <div class="report-page__box-grid report-page__box-grid--purchasing" data-purchasing-content>
-                                <section data-purchasing-box data-report-group="decision"></section>
-                                <section data-purchasing-box data-report-group="return"></section>
-                                <section data-purchasing-box data-report-group="signoff"></section>
-                            </div>
-                        </section>
-
-                        <section class="report-page__section">
-                            <h3 class="report-page__section-title">4 / Quality close-out</h3>
-                            <p class="report-page__not-required" data-closeout-pending hidden>Close-out section not completed</p>
-                            <div data-closeout-content>
-                                <section data-closeout-box data-report-group="reinspection"></section>
-                            </div>
-                            <p class="report-page__replaced-by" data-report-replaced-by hidden></p>
-                        </section>
-
-                        <footer class="report-page__footer">
-                            <span>NCR <span data-report-field="ncrNumber"></span> · Page 2 of 2 · Printed <time data-report-printed-date></time></span>
-                        </footer>
-                    </div>
-                </article>
-            </div>
+            <!-- Built by js/components/report-pages.js -->
+            <div class="report-preview__pages" data-report-content hidden></div>
         </section>
     </main>
 </body>

@@ -188,6 +188,7 @@ Fire-NCR/
 │   ├── app.js                         # Every app page: sign-in guard and the app shell
 │   ├── components/                    # One file per UI component (menu, stepper, rail cards, ...)
 │   ├── pages/                         # One file per page
+│   ├── vendor/                        # Third-party code kept as is (qrcode-generator, MIT)
 │   ├── services/                      # API calls (api-client, ncr, auth, attachments) and page access
 │   └── utils/
 │       ├── dom.js                     # el(), button(), errorText(), focusAndScroll()

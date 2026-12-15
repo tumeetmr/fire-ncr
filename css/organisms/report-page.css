@@ -1,121 +1,177 @@
-/* The report's spacing. Paper measurements are in mm (not the --space-* screen scale)
-   so the paper form fits on two Letter sheets; css/print.css tightens them for printing. */
+/* Report page (organism, C-048): one US Letter sheet of the NCR report, built by
+   js/components/report-pages.js. The PDF uses these same rules (css/print.css only hides the
+   app around the sheet), so the preview and the PDF always match. Change the look here, never in
+   print.css. Sizes are paper units (mm, pt), not the --space-* screen scale. */
 .report-page {
     --report-page-padding: 12mm;
-    --report-header-gap: var(--space-4);
-    --report-title-gap: var(--space-3);
-    --report-identifiers-gap: var(--space-1) var(--space-3);
     --report-section-gap: 5mm;
-    --report-section-title-gap: var(--space-2);
-    --report-section-title-padding: var(--space-1);
-    --report-footer-gap: 3mm;
-
-    /* A field: its gap to the next field, its padding, the gap under its label, its value's height */
-    --report-facts-gap: var(--space-3);
-    --report-field-gap: 2mm;
-    --report-field-padding: 2mm;
-    --report-label-gap: 1mm;
-    --report-value-height: 1.5em;
-    --report-choice-gap: var(--space-2) var(--space-3);
-    --report-choice-padding: var(--space-2);
-    --report-choice-height: 10mm;
-    --report-description-padding: var(--space-3);
-    --report-description-height: 34mm;
-
-    /* The boxes inside Engineering and Purchasing */
-    --report-box-gap: 2mm;
-    --report-box-padding: 2mm;
-    --report-box-title-gap: 2mm;
-    --report-box-field-gap: 1.5mm;
-    --report-box-field-padding: 1.5mm;
-    --report-box-label-gap: 0.5mm;
-    --report-box-description-padding: 1.5mm;
-    --report-box-description-height: 12mm;
+    --report-gap: 1.5mm;
+    --report-cell-padding: 1.2mm 2mm;
 
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     width: var(--report-page-width);
-    min-height: var(--report-page-height);
+    /* 1px short of the sheet: a rounding error would print an empty page */
+    min-height: calc(var(--report-page-height) - 1px);
     margin: 0 auto;
     padding: var(--report-page-padding);
     background: var(--surface);
     color: var(--ink);
+    font-size: 9.5pt;
+    line-height: 1.35;
     box-shadow: var(--shadow-md);
+    zoom: var(--report-zoom, 1);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    /* Very long text runs onto another sheet: keep the margins there too */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
 }
 
 .report-page__header {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--report-header-gap);
-    align-items: start;
-    padding-bottom: var(--report-header-gap);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6mm;
+    padding-bottom: 3mm;
     border-bottom: 2px solid var(--navy);
 }
 
 .report-page__logo {
+    display: block;
     width: 150px;
+    margin-bottom: 3mm;
 }
 
 .report-page__title {
-    margin: var(--report-title-gap) 0 0;
+    margin: 0;
     color: var(--navy);
-    font-size: var(--font-size-xl);
+    font-size: 16pt;
+    line-height: 1.2;
+}
+
+.report-page__number {
+    margin: 0;
+    font-weight: var(--font-weight-semibold);
 }
 
 .report-page__identifiers {
     display: grid;
     grid-template-columns: auto auto;
-    gap: var(--report-identifiers-gap);
+    align-items: baseline;
+    gap: 0.5mm 4mm;
     margin: 0;
-    text-align: right;
+    font-size: 8.5pt;
 }
 
-.report-page__identifiers dt {
+.report-page__identifiers dt,
+.report-page__facts dt {
     color: var(--muted);
-    font-size: var(--font-size-sm);
+    font-size: 8pt;
 }
 
-.report-page__identifiers dd {
+.report-page__identifiers dd,
+.report-page__facts dd {
     margin: 0;
     font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
 }
 
 .report-page__section {
     margin-top: var(--report-section-gap);
-    break-inside: avoid;
 }
 
 .report-page__section-title {
-    margin: 0 0 var(--report-section-title-gap);
-    padding-bottom: var(--report-section-title-padding);
-    border-bottom: var(--border-width) solid var(--line-strong);
+    margin: 0 0 2mm;
     color: var(--navy);
-    font-size: var(--font-size-md);
+    font-size: 11.5pt;
+    line-height: 1.2;
+    break-after: avoid;
 }
 
+/* Plain label and value pairs */
 .report-page__facts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--report-facts-gap);
+    gap: 3mm;
     margin: 0;
 }
 
-.report-page__facts dt {
-    color: var(--muted);
-    font-size: var(--font-size-sm);
+/* The paper form's ruled cells: six columns, so a field can be a half, a third or the full width */
+.report-page__facts--form {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--report-gap);
 }
 
-.report-page__facts dd {
+.report-page__facts--form > div {
+    grid-column: span 3;
+    min-width: 0;
+    padding: var(--report-cell-padding);
+    border: var(--border-width) solid var(--line-strong);
+    break-inside: avoid;
+}
+
+.report-page__facts--form > .report-page__fact--third {
+    grid-column: span 2;
+}
+
+.report-page__facts--form > .report-page__fact--full {
+    grid-column: 1 / -1;
+    break-inside: auto;
+}
+
+.report-page__facts .report-page__long-text {
+    min-height: 3lh;
+    font-weight: var(--font-weight-normal);
+    white-space: pre-wrap;
+}
+
+.report-page__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 4mm;
+}
+
+.report-page__facts .report-page__choices {
+    font-weight: var(--font-weight-normal);
+}
+
+.report-page__choices .is-selected {
+    font-weight: var(--font-weight-bold);
+}
+
+/* The boxes inside Engineering, Purchasing and Close-out */
+.report-page__boxes {
+    display: grid;
+    gap: 3mm;
+}
+
+.report-page__box-title {
+    margin: 0 0 1mm;
+    font-size: 9pt;
+    line-height: 1.2;
+    break-after: avoid;
+}
+
+.report-page__not-required {
     margin: 0;
+    padding: 3mm;
+    border: var(--border-width) solid var(--line-strong);
+    background: var(--field-readonly);
+    font-weight: var(--font-weight-semibold);
+    text-align: center;
+}
+
+.report-page__replaced-by {
+    margin: 3mm 0 0;
     font-weight: var(--font-weight-semibold);
 }
 
 .report-page__description {
-    min-height: var(--report-description-height);
     margin: 0;
-    padding: var(--report-description-padding);
-    border: var(--border-width) solid var(--line);
+    padding: 3mm;
+    border: var(--border-width) solid var(--line-strong);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -123,179 +179,146 @@
 .report-page__evidence-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
+    gap: 3mm;
 }
 
 .report-page__evidence {
     display: grid;
     place-items: center;
     min-height: 55mm;
-    padding: var(--space-2);
+    padding: 2mm;
     border: var(--border-width) solid var(--line-strong);
     background: var(--page);
     color: var(--muted);
     text-align: center;
+    break-inside: avoid;
 }
 
-.report-page__evidence img {
-    width: 100%;
-    min-height: 45mm;
-    object-fit: cover;
-}
-
-.report-page__not-required {
-    margin: 0;
-    padding: var(--space-4);
-    border: var(--border-width) solid var(--line);
-    background: var(--field-readonly);
-    font-weight: var(--font-weight-semibold);
-    text-align: center;
-}
-
-.report-page__engineering-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--space-3);
-    margin-top: var(--space-3);
-}
-
-.report-page__engineering-row--three {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.report-page__engineering-row--two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.report-page__engineering-row--signoff {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-}
-
-.report-page__field-label {
-    margin: 0 0 var(--space-1);
+.report-page__hint {
+    margin: 0 0 3mm;
     color: var(--muted);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-normal);
 }
 
-.report-page__choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--report-choice-gap);
-    min-height: var(--report-choice-height);
-    align-items: center;
-    padding: var(--report-choice-padding);
-    border: var(--border-width) solid var(--line);
-}
-
-.report-page__choices .is-selected {
-    font-weight: var(--font-weight-semibold);
-}
-
-.report-page__box-grid {
+/* The attachments sheet: pictures with their name below, other files as a QR code beside their name.
+   A sheet fits five rows of codes, and a row of pictures counts as two (ROWS_PER_PAGE in
+   js/components/report-pages.js), so the heights are fixed and long names are cut. */
+.report-page__attachments {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--report-box-gap);
+    gap: 3mm;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.report-page__box {
-    min-width: 0;
-    padding: var(--report-box-padding);
+.report-page__attachment {
+    display: flex;
+    align-items: center;
+    gap: 2mm;
+    padding: 1mm;
     border: var(--border-width) solid var(--line-strong);
     break-inside: avoid;
 }
 
-.report-page__box-title {
-    margin: 0 0 var(--report-box-title-gap);
-    font-size: var(--font-size-sm);
+.report-page__attachment > svg {
+    flex: none;
+    width: 34mm;
+    height: 34mm;
 }
 
-.report-page__box .report-page__facts {
-    gap: var(--report-box-field-gap);
+/* Two code rows (2 x 36mm) and the gap between them */
+.report-page__attachment--picture {
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 75mm;
+    padding: 2mm;
 }
 
-.report-page__box .report-page__facts--form > div {
+.report-page__attachment-image {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    object-fit: contain;
+}
+
+.report-page__attachment--picture .report-page__attachment-text {
+    flex: none;
+    gap: 0;
+    width: 100%;
+}
+
+.report-page__attachment--picture .report-page__attachment-name,
+.report-page__attachment--picture .report-page__attachment-description {
+    -webkit-line-clamp: 1;
+}
+
+/* An odd last picture leaves its other half empty, so the codes start on their own row */
+.report-page__attachment--picture + .report-page__attachment:not(.report-page__attachment--picture) {
+    grid-column-start: 1;
+}
+
+.report-page__attachment-text {
+    display: grid;
+    gap: 1mm;
     min-width: 0;
-    padding: var(--report-box-field-padding);
+    color: var(--muted);
+    font-size: 8pt;
 }
 
-.report-page__box .report-page__facts--form dt {
-    margin-bottom: var(--report-box-label-gap);
-}
-
-.report-page__box .report-page__facts dd {
+.report-page__attachment-name,
+.report-page__attachment-description {
+    display: -webkit-box;
+    overflow: hidden;
     overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
 }
 
-.report-page__box .report-page__description {
-    min-height: var(--report-box-description-height);
-    padding: var(--report-box-description-padding);
-}
-
-/* Sign-off spans both columns */
-.report-page__box-grid--purchasing [data-report-group="signoff"] {
-    grid-column: 1 / -1;
-}
-
-.report-page__box-grid--purchasing .report-page__facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.report-page__replaced-by {
-    margin: var(--report-box-gap) 0 0;
+.report-page__attachment-name {
+    color: var(--ink);
+    font-size: 9.5pt;
     font-weight: var(--font-weight-semibold);
-}
-
-.report-page__value-box {
-    min-height: 10mm;
-    margin: 0;
-    padding: var(--space-2);
-    border: var(--border-width) solid var(--line);
-    white-space: pre-wrap;
-}
-
-.report-page__value-box--steps {
-    min-height: 24mm;
 }
 
 .report-page__footer {
     display: flex;
     justify-content: space-between;
     margin-top: auto;
-    padding-top: var(--report-footer-gap);
-    border-top: var(--border-width) solid var(--line-strong);
+    /* Always a gap above the rule, also when the sheet is full */
+    border-top: 4mm solid transparent;
     color: var(--muted);
-    font-size: var(--font-size-sm);
+    font-size: 8pt;
 }
 
-@media (max-width: 800px) {
+.report-page__footer > span {
+    flex: 1;
+    padding-top: 2mm;
+    border-top: var(--border-width) solid var(--line-strong);
+}
+
+.report-page__footer > span:last-child:not(:only-child) {
+    text-align: right;
+}
+
+/* Screen only: a printed sheet can be narrower than 800px (A4) and must keep the form's layout */
+@media screen and (max-width: 800px) {
     .report-page {
-        --report-page-padding: var(--space-4);
+        --report-page-padding: var(--space-3);
         width: 100%;
         min-height: 0;
     }
 
-    .report-page__header,
-    .report-page__facts {
-        grid-template-columns: 1fr;
+    .report-page__header {
+        flex-direction: column;
+        align-items: flex-start;
     }
 
-    .report-page__identifiers {
-        text-align: left;
+    .report-page__facts--form > div,
+    .report-page__facts--form > .report-page__fact--third {
+        grid-column: 1 / -1;
     }
 
-    .report-page__engineering-row,
-    .report-page__engineering-row--three,
-    .report-page__engineering-row--two,
-    .report-page__engineering-row--signoff {
-        grid-template-columns: 1fr;
-    }
-
-    .report-page__box-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .report-page__box-grid--purchasing [data-report-group="signoff"] {
-        grid-column: auto;
+    .report-page__attachments {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
