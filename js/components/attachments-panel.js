@@ -10,7 +10,7 @@
 
 import { initUploadZone } from "./upload-zone.js";
 import { iconHtml } from "../utils/icons.js";
-import { formatDate, formatUserName } from "../utils/formatters.js";
+import { attachmentName, formatDate, formatUserName } from "../utils/formatters.js";
 
 const CATEGORY_BY_TYPE = { Picture: "images", Document: "documents", "Video Link": "videos" };
 
@@ -24,20 +24,12 @@ function firstError(result, fallback) {
     return messages.length ? messages.join(" ") : fallback;
 }
 
-function linkName(url) {
-    try {
-        return new URL(url).hostname.replace(/^www\./, "");
-    } catch {
-        return url;
-    }
-}
-
 function savedItem(attachment, service) {
     const isLink = attachment.attType === "Video Link";
     return {
         key: `saved-${attachment.Id}`,
         attachment,
-        name: isLink ? linkName(attachment.attLocation) : (attachment.attFileName || `Attachment ${attachment.Id}`),
+        name: attachmentName(attachment),
         href: service.fileUrl(attachment),
         category: CATEGORY_BY_TYPE[attachment.attType] ?? "documents",
         meta: [
@@ -98,8 +90,15 @@ export function initAttachmentsPanel(root, { service, readOnly = false } = {}) {
         list.replaceChildren();
         const saved = items.filter(item => item.state !== "uploading" && item.state !== "failed").length;
         count.textContent = loadState === "ready" ? `${saved} file${saved === 1 ? "" : "s"}` : "";
-        // The page can show the number elsewhere too (the Files tab on the details page)
-        root.dispatchEvent(new CustomEvent("attachmentscount", { bubbles: true, detail: { count: loadState === "ready" ? saved : null } }));
+        // The page can use these elsewhere too (the details page: the number on the Files tab, the report's QR codes)
+        root.dispatchEvent(new CustomEvent("attachmentscount", {
+            bubbles: true,
+            detail: {
+                count: loadState === "ready" ? saved : null,
+                // Oldest first, as the server sends them
+                attachments: items.filter(item => item.attachment).map(item => item.attachment).reverse()
+            }
+        }));
 
         if (loadState === "loading") return list.append(message("Loading attachments…"));
         if (loadState === "error") return list.append(errorMessage());

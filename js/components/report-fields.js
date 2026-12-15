@@ -1,5 +1,4 @@
-/* Fills an NCR report (the details page's Report tab and pages/ncr-report.html)
-   from an NCR the API returned. The markup says where each value goes:
+/* Fills an NCR report (built by js/components/report-pages.js) from an NCR the API returned. The markup says where each value goes:
      <dd data-report-field="ncrSalesOrderNo">—</dd>                    the value as text
      <dd data-report-choice="ncrItemMarked"></dd>                       one tick box per option of that field
      <section data-engineering-box data-report-group="engineer">        one box of a section, built from its field list
@@ -14,6 +13,20 @@ import {
 import { isWip } from "../utils/workflow.js";
 
 const EMPTY = "Not provided";
+
+// How wide a section's field is on the page: half by default, long text always the full width
+const FULL_WIDTH = new Set(["engDisposition", "purDecision"]);
+const THIRD_WIDTH = new Set([
+    "engOriginalRev", "engUpdatedRev", "engRevisionDate",
+    "purFollowUpRequired", "purFollowUpType", "purFollowUpDate",
+    ...PURCHASING_FIELDS.filter((field) => field.group === "return").map((field) => field.name),
+    ...CLOSEOUT_FIELDS.map((field) => field.name)
+]);
+
+function widthClass(field) {
+    if (field.type === "textarea" || FULL_WIDTH.has(field.name)) return "report-page__fact--full";
+    return THIRD_WIDTH.has(field.name) ? "report-page__fact--third" : "";
+}
 
 const dateOrNull = (iso) => iso && formatDate(iso);
 const isBlank = (value) => value === null || value === undefined || value === "";
@@ -33,7 +46,8 @@ function fieldValues(ncr) {
         ncrStatus: ncr.ncrStatus,
         ncrStage: ncr.ncrStage,
         ncrProcessType: ncr.ncrProcessType,
-        supplier: supplierLabel(ncr),
+        // A draft can have no supplier yet, which is not the same as a WIP NCR
+        supplier: ncr.supplier || isWip(ncr) ? supplierLabel(ncr) : null,
         item: productLabel(ncr.product),
         ncrPOProductionNo: ncr.ncrPOProductionNo,
         ncrSalesOrderNo: ncr.ncrSalesOrderNo,
@@ -43,7 +57,7 @@ function fieldValues(ncr) {
         ncrQuantityDefective: ncr.ncrQuantityDefective,
         ncrItemMarked: yesNo(ncr.ncrItemMarked),
         ncrEngineeringRequired: yesNo(ncr.ncrEngineeringRequired),
-        qualityUser: formatUserName(ncr.qualityUser)
+        qualityUser: ncr.qualityUser && formatUserName(ncr.qualityUser)
     };
 }
 
@@ -80,9 +94,8 @@ function factText(field, record) {
 function renderReportFacts(fields, record) {
     const facts = el("dl", "report-page__facts report-page__facts--form");
     for (const field of fields) {
-        const isLongText = field.type === "textarea";
-        const row = el("div", isLongText ? "report-page__fact--full" : "");
-        const detail = el("dd", isLongText ? "report-page__description" : "");
+        const row = el("div", widthClass(field));
+        const detail = el("dd", field.type === "textarea" ? "report-page__long-text" : "");
         if (field.type === "choice") {
             fillChoice(detail, field, record[field.name]);
         } else {

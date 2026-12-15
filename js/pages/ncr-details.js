@@ -17,7 +17,7 @@ import { renderSummary, setSummaryFiles, renderActivity } from "../components/ra
 import { initTabs } from "../components/tabs.js";
 import { initMenu } from "../components/menu.js";
 import { initAttachmentsPanel } from "../components/attachments-panel.js";
-import { fillReport } from "../components/report-fields.js";
+import { renderReport } from "../components/report-pages.js";
 import { initReportPreviews } from "../components/report-preview.js";
 import { createNcrAttachmentService } from "../services/attachment-service.js";
 import { openModal, closeModal } from "../components/modal.js";
@@ -61,6 +61,13 @@ const page = {
 
 // The number of files, once the Files tab has loaded them (shown on the tab and in At a glance)
 let filesCount = null;
+// The NCR and its saved attachments, for the report. Either can load first.
+let reportNcr = null;
+let reportFiles = [];
+
+function showReport() {
+    if (reportNcr) renderReport($("#panel-report [data-report-content]"), reportNcr, reportFiles);
+}
 
 // Selects a tab (form, files, activity, report) and moves focus to it, as a click on it would
 function openTab(name) {
@@ -322,7 +329,8 @@ function render(ncr, user) {
     showHistory(ncr, events);
 
     // Report tab
-    fillReport($("#panel-report"), ncr);
+    reportNcr = ncr;
+    showReport();
     $("#open-report-link").href = ncrReportUrl(ncr.Id);
 
     showActions(ncr, user);
@@ -490,6 +498,12 @@ initCollapseAll($("[data-collapse-all]"), stageCards);
 document.addEventListener("attachmentscount", (event) => {
     filesCount = event.detail.count;
     page.filesCount.textContent = filesCount ?? "";
+    // This also runs on every step of an upload, so the report is only built again when a file came or went
+    const files = event.detail.attachments;
+    if (files.map((file) => file.Id).join() !== reportFiles.map((file) => file.Id).join()) {
+        reportFiles = files;
+        showReport();
+    }
     // Before the NCR has loaded the summary is still empty; render() adds the row then
     if (page.summary.children.length) setSummaryFiles(page.summary, filesCount, () => openTab("files"));
 });

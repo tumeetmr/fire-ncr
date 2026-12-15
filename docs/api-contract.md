@@ -1397,7 +1397,9 @@ question 7: there is still no third status. A cancelled NCR is `Closed` with
 No new endpoint. `pages/ncr-report.html?id=12` calls `GET /api/ncrs/:id` and
 lays out the Quality and Engineering portions like form OPS-00011. *Save as
 PDF* uses the browser's print dialog (`window.print()` with `css/print.css`),
-so no PDF library is needed. Storing generated PDFs (`NCRReport`) is
+so no PDF library is needed. It also calls `GET /api/ncrs/:id/attachments` and
+adds extra pages with the pictures themselves and a QR code of the `attLocation` of every
+other file or video link (the stored file's public address, so it opens without signing in). Storing generated PDFs (`NCRReport`) is
 Prototype 3.
 
 ---

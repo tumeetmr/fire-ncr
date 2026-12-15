@@ -482,6 +482,17 @@ async function seedAuth() {
     }
 }
 
+// == Suppliers and products for the pickers. Only adds the missing ones, so a supplier added to the list
+// == above also reaches a database whose NCRs were seeded before (the demo's Good data needs Elexar Inc.)
+async function seedCatalog(run = query) {
+    for (const [name] of suppliers) {
+        await run("INSERT INTO supplier (supName) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
+    }
+    for (const product of products) {
+        await run("INSERT INTO product (prodSAPNumber, prodDescription) VALUES ($1, $2) ON CONFLICT DO NOTHING", product);
+    }
+}
+
 // == Prints how many NCRs have each display status, so a fresh seed can be checked at a glance
 async function printSummary() {
     const rows = await query(`SELECT ncr.ncrStatus, ncr.ncrIsDraft, ncr.ncrCancelReason, ${STAGE_SQL} AS ncrStage FROM ncr`);
@@ -497,8 +508,9 @@ export async function seedDatabase() {
     // == if there are values return already seeded
     const count = (await query("SELECT COUNT(*)::int AS n FROM ncr"))[0].n;
     if (count > 0) {
+        await seedCatalog();
         await seedAuth();
-        console.log("Already seeded (groups and logins checked)");
+        console.log("Already seeded (suppliers, products, groups and logins checked)");
         return;
     }
 
@@ -507,12 +519,7 @@ export async function seedDatabase() {
 
         // == Below Insert all Supplier, User, Products and Groups into there Tables (Part of the Transaction to rollback if failure)
         // == (the notices below go to groups, so the groups are needed here; seedAuth adds the members after)
-        for (const [name] of suppliers) {
-            await run("INSERT INTO supplier (supName) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
-        }
-        for (const product of products) {
-            await run("INSERT INTO product (prodSAPNumber, prodDescription) VALUES ($1, $2) ON CONFLICT DO NOTHING", product);
-        }
+        await seedCatalog(run);
         for (const user of users) {
             await run("INSERT INTO app_user (usrFirstName, usrLastName, usrEmail, usrActive) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", user);
         }

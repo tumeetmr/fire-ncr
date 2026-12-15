@@ -49,6 +49,16 @@ export const supplierLabel = (ncr) => ncr.supplier?.supName ?? "Not applicable (
 // "2026-012" -> "NCR 2026-012" (a draft without a number shows its Id)
 export const ncrLabel = (ncr) => `NCR ${ncr.ncrNumber ?? ncr.Id}`;
 
+// What an attachment is called: the file's name, or the site a video link goes to ("youtube.com")
+export function attachmentName(attachment) {
+    if (attachment.attType !== "Video Link") return attachment.attFileName || `Attachment ${attachment.Id}`;
+    try {
+        return new URL(attachment.attLocation).hostname.replace(/^www\./, "");
+    } catch {
+        return attachment.attLocation;
+    }
+}
+
 // "YYYY-MM-DD" in local time, as date inputs expect
 export function isoDay(date = new Date()) {
     return date.toLocaleDateString("en-CA");
