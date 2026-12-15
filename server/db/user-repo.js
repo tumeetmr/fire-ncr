@@ -97,3 +97,16 @@ export async function setPassword(userId, passwordHash, mustChange, run = query)
         [userId, passwordHash, mustChange ? 1 : 0]
     );
 }
+
+// == Emails (server/lib/notify.js): the active users in one group (by user_group.Id), sorted by name.
+// == Only what an email needs: no groups, never the password hash.
+export function listActiveUsersInGroup(groupId, run = query) {
+    return run(
+        `SELECT app_user.Id, app_user.usrFirstName, app_user.usrLastName, app_user.usrEmail
+         FROM app_user
+         JOIN user_group_member ON user_group_member.ugmUserId = app_user.Id
+         WHERE user_group_member.ugmGroupId = $1 AND app_user.usrActive = 1
+         ORDER BY app_user.usrLastName, app_user.usrFirstName`,
+        [groupId]
+    );
+}

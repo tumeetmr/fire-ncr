@@ -608,7 +608,7 @@ export async function seedDatabase() {
                     ? closedNotice(named, ncr.replacedBy)
                     : noticeFor(SECTION_BY_STAGE[event.from], named, { engDisposition: eng?.engDisposition }, event.to);
                 if (!notice) continue;
-                await saveNotice(notice, ncrId, eventUserId, run, at);
+                await saveNotice(notice, { Id: ncrId, ncrNumber: ncr.number }, eventUserId, run, at);
                 // == Read once someone worked on the NCR after it (a close-out close has nobody after it) or after
                 // == NOTICE_READ_AFTER days; the rest are still unread in the bell
                 const actedOn = event.from !== CLOSEOUT && index < events.length - 1;

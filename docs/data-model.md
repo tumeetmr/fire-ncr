@@ -54,6 +54,7 @@ table, so a column name never clashes in a join.
 | `ncr_closeout` | `NCRCloseout` | `clo` | Quality close-out (re-inspection and close), 0 or 1 per NCR |
 | `ncr_history` | `NCRHistory` | `hst` | Who did what to an NCR, when (audit, append-only) |
 | `ncr_attachment` | `Attachment` | `att` | Pictures, video links and documents of an NCR |
+| `email_log` | `EmailLog` | `eml` | Every email the app sent, sent or failed |
 | `notification` | `Notification` | `not` | Notices in the app (the bell), sent to a group |
 | `app_user` | `User` | `usr` | Everyone who signs in |
 | `user_group` | `UserGroup` | `grp` | The roles |
@@ -404,6 +405,32 @@ bell's "newest first for my group" query.
 | notCreatedByUserId | int | Yes | FK → `User.Id`. Who caused it. |
 | notCreatedAt | datetime | Yes | Set by the server. |
 | notReadAt | datetime | No | Empty until someone in the group opens it. One read flag per notice is enough for the prototype; a per-user read table can come later. |
+
+---
+
+## EmailLog (`email_log`)
+
+**Built in:** Prototype 3 (P3-7).
+
+Every email the app sends: one row per email, sent or failed. Each notice is
+emailed to every active member of its group after the save has committed, so a
+failed email never undoes an NCR (`server/lib/notify.js`, `server/lib/email.js`).
+A new account (`POST /api/users`) also gets one email. An Administrator sees
+the last 50 on the Users page, **Email log** tab (`GET /api/email-log`).
+Index `email_log_created` on (`emlCreatedAt`) serves "newest first".
+
+| Column | Type | Required? | Notes |
+|---|---|---|---|
+| Id | int | Yes | PK, auto-increment. |
+| emlNotificationId | int | No | FK → `Notification.Id`. The notice the email is about. Empty for a new-account email. |
+| emlTo | varchar(100) | Yes | Who it was meant for. Still the real person when `EMAIL_REDIRECT_TO` sent it to the demo inbox. |
+| emlSubject | varchar(255) | Yes | E.g. `NCR 2026-012 is ready for Purchasing`. |
+| emlStatus | enum | Yes | `sent` or `failed` (CHECK). |
+| emlPreviewUrl | varchar(500) | No | The Ethereal preview link, when the email went to Ethereal (no Gmail account set). |
+| emlError | varchar(500) | No | Why it failed. Empty when sent. |
+| emlCreatedAt | datetime | Yes | Set by the server. |
+
+**ERD:** `Notification` 1 ── 0..* `EmailLog` (one notice is emailed to everyone in its group).
 
 ---
 

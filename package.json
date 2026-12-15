@@ -26,6 +26,7 @@
     "@fastify/static": "^10.1.5",
     "@neondatabase/serverless": "^1.2.0",
     "@vercel/blob": "^2.8.2",
-    "fastify": "^5.12.7"
+    "fastify": "^5.12.7",
+    "nodemailer": "^10.6.7"
   }
 }

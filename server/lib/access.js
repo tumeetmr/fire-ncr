@@ -30,6 +30,7 @@ export const ROLE_RULES = [
   { prefix: "/api/ncrs", methods: WRITE, roles: ANY_GROUP },
   { prefix: "/api/notifications", methods: WRITE, roles: ANY_GROUP },
   { prefix: "/api/users", roles: [ADMINISTRATOR] },
+  { prefix: "/api/email-log", roles: [ADMINISTRATOR] },
 ];
 
 export const NOT_SIGNED_IN = "Not signed in";

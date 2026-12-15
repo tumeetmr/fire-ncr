@@ -86,6 +86,36 @@ choose **Reset from parent** (or delete the dev branch and create it again from
 main), then run `npm run seed`. A reset copies main's NCRs, so the seed skips
 them; empty the NCR tables first (above) if you want the sample NCRs.
 
+## Email
+
+When an NCR moves to the next group, everyone active in that group gets an
+email (and the bell still works as before). A new account gets one too. The
+email uses the Crossfire logo and colours; the template is in
+`server/lib/email.js`. Every email is listed on **Users → Email log**
+(Administrators).
+
+| `.env` value | What it does |
+|---|---|
+| `GMAIL_USER` | The team Gmail address the emails come from. |
+| `GMAIL_APP_PASSWORD` | That account's 16-letter App password (not its normal password). **Never commit it.** |
+| `EMAIL_REDIRECT_TO` | Sends **every** email to this one inbox instead. Set it for the demo: the seeded `@firencr.com` addresses are not real. |
+| `APP_URL` | The start of every link in an email, e.g. `https://fire-ncr.vercel.app`. Empty = the Vercel address, or `http://localhost:3000` locally. |
+
+With no Gmail values the server uses a free throwaway
+[Ethereal](https://ethereal.email) inbox: nothing is delivered, and each
+email's preview link is printed in the server terminal and shown on the Email
+log tab.
+
+**Making the App password** (one person, then share it in the team chat):
+
+1. Sign in to the team Gmail account. Google Account → **Security** → turn on
+   **2-Step Verification**.
+2. Google Account → **Security** → **App passwords** → create one called
+   `Fire-NCR`. Copy the 16 letters (spaces do not matter).
+3. Put `GMAIL_USER` and `GMAIL_APP_PASSWORD` in your `.env`, and in Vercel
+   (Project → Settings → Environment Variables) with `EMAIL_REDIRECT_TO` and
+   `APP_URL`. Redeploy after changing them.
+
 ## Run locally
 
 From the project root:

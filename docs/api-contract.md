@@ -176,6 +176,7 @@ it.
 | `GET` | `/api/lookups` | Suppliers, products, users and fixed lists for dropdowns. |
 | `GET` | `/api/stats` | Numbers for the dashboard cards. |
 | `GET` | `/api/config` | Settings the browser needs before sign-in (`demoMode`). Open to everyone. |
+| `GET` | `/api/email-log` | The last 50 emails the app sent, sent or failed. Administrators only. |
 
 ---
 
@@ -1279,6 +1280,57 @@ and `Procurement`):
 | `closeout` (re-inspection failed) | `Quality` | `Closed` | `NCR 2026-012 failed re-inspection. Start NCR 2026-031` |
 
 `PATCH` (drafts and edits) never makes a notice.
+
+### Emails
+
+P3-7. Every notice above is also emailed to **every active member** of its
+group, after the transaction has committed (`server/lib/notify.js`:
+`notifyGroup` saves the notice, `sendNoticeEmails` sends after the commit).
+Someone in both `Operations` and `Procurement` gets one email, not two.
+`POST /api/users` also emails the new person (subject `Your Fire-NCR account`;
+never the temporary password).
+
+- **A failed email never fails the request.** The NCR is still saved, the
+  bell still shows the notice, and the failure goes to the server log and to
+  `email_log` with `emlStatus` `failed`.
+- Subject is the notice without the detail, e.g. `NCR 2026-012 is ready for
+  Purchasing`. The body adds the supplier, quantity and item, the detail line
+  (`Engineering: Rework.`), a link to `APP_URL` + `/pages/ncr-edit.html?id=12`
+  (a closed NCR links to its details page; a failed re-inspection links to the
+  new NCR) and `You get this email because you are in the Operations group.`
+- One HTML template for every email, in the Crossfire colours, with a plain
+  text copy (`server/lib/email.js`). The paths are written once there.
+- `EMAIL_REDIRECT_TO` set: every email goes to that one inbox instead, with a
+  "Demo copy. This email was meant for ..." line on top. `email_log.emlTo`
+  still says who it was meant for.
+
+### GET /api/email-log
+
+P3-7. The last 50 emails, newest first, for the Users page **Email log** tab.
+**Administrators only** (`ROLE_RULES`); everyone else gets `403`
+`You do not have access to this`. Code: `server/routes/email-log.js`.
+
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "Id": 7,
+      "emlNotificationId": 41,
+      "emlTo": "dana@firencr.com",
+      "emlSubject": "NCR 2026-012 is ready for Purchasing",
+      "emlStatus": "sent",
+      "emlPreviewUrl": "https://ethereal.email/message/ZmlyZS1uY3I...",
+      "emlError": null,
+      "emlCreatedAt": "2026-12-15T14:05:00.000Z"
+    }
+  ]
+}
+```
+
+`emlNotificationId` is `null` for an email that is not about a notice (a new
+account). `emlPreviewUrl` is only there when the email went to Ethereal (no
+Gmail account set); `emlError` only when `emlStatus` is `failed`.
 
 ### POST /api/ncrs/:id/close
 
