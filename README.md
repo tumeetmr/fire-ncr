@@ -130,3 +130,8 @@ We worked from GitHub issues, with feature branches and pull requests.
 | [KingJT17](https://github.com/KingJT17) | Base styles, NCR details page, Engineering and Purchasing forms, WBS automation |
 | [Nomkwk](https://github.com/Nomkwk) | Quality form, printable report, user administration |
 | [ncirone](https://github.com/ncirone) | Dashboard, filters and sorting, notification bell, drafts list, help page |
+
+## License
+
+The code is available under the [MIT License](LICENSE). CrossFire's name, logo and documents
+belong to CrossFire and are not covered by this license.
