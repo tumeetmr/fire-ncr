@@ -131,7 +131,7 @@
                         </li>
                     </ul>
 
-                    <h4>Stage colours (Q, E, O, P, C)</h4>
+                    <h4>Stage colours (stages 1 to 4, then Closed)</h4>
                     <ul class="kit-swatches">
                         <li class="kit-swatch">
                             <span class="kit-swatch__chip" style="--swatch: var(--stage-q)"></span>
@@ -149,13 +149,13 @@
                             <span class="kit-swatch__chip" style="--swatch: var(--stage-o)"></span>
                             <code>--stage-o</code>
                             <span class="kit-swatch__value mono" data-token="--stage-o"></span>
-                            <span class="kit-swatch__note">Operations</span>
+                            <span class="kit-swatch__note">Purchasing</span>
                         </li>
                         <li class="kit-swatch">
                             <span class="kit-swatch__chip" style="--swatch: var(--stage-p)"></span>
                             <code>--stage-p</code>
                             <span class="kit-swatch__value mono" data-token="--stage-p"></span>
-                            <span class="kit-swatch__note">Procurement</span>
+                            <span class="kit-swatch__note">Close-out</span>
                         </li>
                         <li class="kit-swatch">
                             <span class="kit-swatch__chip" style="--swatch: var(--stage-c)"></span>
@@ -824,8 +824,8 @@
                     <div class="kit-row kit-demo">
                         <span class="chip chip--quality">Quality</span>
                         <span class="chip chip--engineering">Engineering</span>
-                        <span class="chip chip--operations">Operations</span>
-                        <span class="chip chip--procurement">Procurement</span>
+                        <span class="chip chip--operations">Purchasing</span>
+                        <span class="chip chip--grey">Close-out</span>
                         <span class="chip chip--closed">Closed</span>
                     </div>
                 </section>
@@ -838,28 +838,27 @@
     &lt;span class="sr-only"&gt;Stage 2, Engineering&lt;/span&gt;
 &lt;/span&gt;</code></pre>
 
-                    <h4>Stages 1 to 5</h4>
+                    <h4>Stages 1 to 4</h4>
                     <div class="kit-row kit-demo">
                         <span class="stage-num stage-num--n1"><span aria-hidden="true">1</span><span class="sr-only">Stage 1, Quality</span></span>
                         <span class="stage-num stage-num--n2"><span aria-hidden="true">2</span><span class="sr-only">Stage 2, Engineering</span></span>
-                        <span class="stage-num stage-num--n3"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Operations</span></span>
-                        <span class="stage-num stage-num--n4"><span aria-hidden="true">4</span><span class="sr-only">Stage 4, Procurement</span></span>
-                        <span class="stage-num stage-num--n5"><span aria-hidden="true">5</span><span class="sr-only">Stage 5, Closed</span></span>
+                        <span class="stage-num stage-num--n3"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Purchasing</span></span>
+                        <span class="stage-num stage-num--n4"><span aria-hidden="true">4</span><span class="sr-only">Stage 4, Close-out</span></span>
                     </div>
 
                     <h4>Done, locked and skipped</h4>
                     <div class="kit-row kit-demo">
                         <span class="stage-num stage-num--done"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg><span class="sr-only">Stage 2, Engineering, done</span></span>
-                        <span class="stage-num stage-num--locked"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg><span class="sr-only">Stage 4, Procurement, locked</span></span>
+                        <span class="stage-num stage-num--locked"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg><span class="sr-only">Stage 4, Close-out, locked</span></span>
                         <span class="stage-num stage-num--skipped"><span aria-hidden="true">&ndash;</span><span class="sr-only">Stage 2, Engineering, not required</span></span>
                     </div>
 
                     <h4>Sizes</h4>
                     <p><code>.stage-num--sm</code> (24px), default (32px), <code>.stage-num--lg</code> (40px).</p>
                     <div class="kit-row kit-demo">
-                        <span class="stage-num stage-num--n3 stage-num--sm"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Operations</span></span>
-                        <span class="stage-num stage-num--n3"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Operations</span></span>
-                        <span class="stage-num stage-num--n3 stage-num--lg"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Operations</span></span>
+                        <span class="stage-num stage-num--n3 stage-num--sm"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Purchasing</span></span>
+                        <span class="stage-num stage-num--n3"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Purchasing</span></span>
+                        <span class="stage-num stage-num--n3 stage-num--lg"><span aria-hidden="true">3</span><span class="sr-only">Stage 3, Purchasing</span></span>
                     </div>
                 </section>
 
@@ -1219,10 +1218,10 @@
                     <pre class="kit-code"><code>&lt;label for="storage"&gt;Storage used: 62%&lt;/label&gt;
 &lt;progress id="storage" class="progress" max="100" value="62"&gt;62%&lt;/progress&gt;
 
-&lt;ol class="progress-steps" aria-label="Turnaround: stage 2 of 5"&gt;
+&lt;ol class="progress-steps" aria-label="Turnaround: stage 2 of 4"&gt;
     &lt;li class="progress-steps__item is-done"&gt;&lt;span class="sr-only"&gt;Stage 1, Quality, done&lt;/span&gt;&lt;/li&gt;
     &lt;li class="progress-steps__item is-current"&gt;&lt;span class="sr-only"&gt;Stage 2, Engineering, current&lt;/span&gt;&lt;/li&gt;
-    &lt;li class="progress-steps__item"&gt;&lt;span class="sr-only"&gt;Stage 3, Operations, upcoming&lt;/span&gt;&lt;/li&gt;
+    &lt;li class="progress-steps__item"&gt;&lt;span class="sr-only"&gt;Stage 3, Purchasing, upcoming&lt;/span&gt;&lt;/li&gt;
 &lt;/ol&gt;</code></pre>
 
                     <h4>Linear: upload, storage, SLA</h4>
@@ -1244,26 +1243,23 @@
                     </div>
 
                     <h4>Stage segments: turnaround</h4>
-                    <ol class="progress-steps kit-demo" aria-label="Turnaround: stage 2 of 5">
+                    <ol class="progress-steps kit-demo" aria-label="Turnaround: stage 2 of 4">
                         <li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li>
                         <li class="progress-steps__item is-current"><span class="sr-only">Stage 2, Engineering, current</span></li>
-                        <li class="progress-steps__item"><span class="sr-only">Stage 3, Operations, upcoming</span></li>
-                        <li class="progress-steps__item"><span class="sr-only">Stage 4, Procurement, upcoming</span></li>
-                        <li class="progress-steps__item"><span class="sr-only">Stage 5, Closed, upcoming</span></li>
+                        <li class="progress-steps__item"><span class="sr-only">Stage 3, Purchasing, upcoming</span></li>
+                        <li class="progress-steps__item"><span class="sr-only">Stage 4, Close-out, upcoming</span></li>
                     </ol>
-                    <ol class="progress-steps kit-demo" aria-label="Turnaround: stage 4 of 5">
+                    <ol class="progress-steps kit-demo" aria-label="Turnaround: stage 4 of 4">
                         <li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li>
                         <li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li>
-                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Operations, done</span></li>
-                        <li class="progress-steps__item is-current"><span class="sr-only">Stage 4, Procurement, current</span></li>
-                        <li class="progress-steps__item"><span class="sr-only">Stage 5, Closed, upcoming</span></li>
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Purchasing, done</span></li>
+                        <li class="progress-steps__item is-current"><span class="sr-only">Stage 4, Close-out, current</span></li>
                     </ol>
-                    <ol class="progress-steps kit-demo" aria-label="Turnaround: all 5 stages done">
+                    <ol class="progress-steps kit-demo" aria-label="Turnaround: all 4 stages done">
                         <li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li>
                         <li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li>
-                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Operations, done</span></li>
-                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 4, Procurement, done</span></li>
-                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 5, Closed, done</span></li>
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Purchasing, done</span></li>
+                        <li class="progress-steps__item is-done"><span class="sr-only">Stage 4, Close-out, done</span></li>
                     </ol>
                 </section>
 
@@ -1631,9 +1627,9 @@
                     <h3 id="c-026-stage-stepper-title">Stage stepper <span class="kit-id mono">C-026</span></h3>
                     <p>An ordered list in <code>css/molecules/stepper.css</code> that uses the stage number atom. Compact pills on phones, a row of cards from 700px (resize the window to see both). The active step has <code>aria-current="step"</code>; locked and skipped steps say so in text.</p>
 
-                    <h4>Active at Operations</h4>
+                    <h4>Active at Purchasing</h4>
                     <div class="kit-demo">
-                        <ol class="stepper" aria-label="NCR progress, at Operations">
+                        <ol class="stepper" aria-label="NCR progress, at Purchasing">
                                 <li class="stepper__step stepper__step--done">
                                     <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
                                     <span class="stepper__name">Quality</span>
@@ -1646,17 +1642,12 @@
                                 </li>
                                 <li class="stepper__step stepper__step--active" aria-current="step">
                                     <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
-                                    <span class="stepper__name">Operations</span>
+                                    <span class="stepper__name">Purchasing</span>
                                     <span class="stepper__state">Current</span>
                                 </li>
                                 <li class="stepper__step stepper__step--locked">
                                     <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
-                                    <span class="stepper__name">Procurement</span>
-                                    <span class="stepper__state">Locked</span>
-                                </li>
-                                <li class="stepper__step stepper__step--locked">
-                                    <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
-                                    <span class="stepper__name">Quality Close-out</span>
+                                    <span class="stepper__name">Close-out</span>
                                     <span class="stepper__state">Locked</span>
                                 </li>
                         </ol>
@@ -1677,17 +1668,12 @@
                                 </li>
                                 <li class="stepper__step stepper__step--active" aria-current="step">
                                     <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
-                                    <span class="stepper__name">Operations</span>
+                                    <span class="stepper__name">Purchasing</span>
                                     <span class="stepper__state">Current</span>
                                 </li>
                                 <li class="stepper__step stepper__step--locked">
                                     <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
-                                    <span class="stepper__name">Procurement</span>
-                                    <span class="stepper__state">Locked</span>
-                                </li>
-                                <li class="stepper__step stepper__step--locked">
-                                    <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
-                                    <span class="stepper__name">Quality Close-out</span>
+                                    <span class="stepper__name">Close-out</span>
                                     <span class="stepper__state">Locked</span>
                                 </li>
                         </ol>
@@ -1708,17 +1694,12 @@
                                 </li>
                                 <li class="stepper__step stepper__step--done">
                                     <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
-                                    <span class="stepper__name">Operations</span>
+                                    <span class="stepper__name">Purchasing</span>
                                     <span class="stepper__state">Done</span>
                                 </li>
                                 <li class="stepper__step stepper__step--done">
                                     <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
-                                    <span class="stepper__name">Procurement</span>
-                                    <span class="stepper__state">Done</span>
-                                </li>
-                                <li class="stepper__step stepper__step--done">
-                                    <span class="stage-num stage-num--done" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg></span>
-                                    <span class="stepper__name">Quality Close-out</span>
+                                    <span class="stepper__name">Close-out</span>
                                     <span class="stepper__state">Done</span>
                                 </li>
                         </ol>
@@ -1813,11 +1794,11 @@
                                 <p class="stat-card__value">7</p>
                             </div>
                             <div class="stat-card stat-card--operations">
-                                <h4 class="stat-card__label">With Operations</h4>
+                                <h4 class="stat-card__label">With Purchasing</h4>
                                 <p class="stat-card__value">5</p>
                             </div>
                             <div class="stat-card stat-card--procurement">
-                                <h4 class="stat-card__label">With Procurement</h4>
+                                <h4 class="stat-card__label">With Quality (close-out)</h4>
                                 <p class="stat-card__value">6</p>
                             </div>
                             <div class="stat-card stat-card--closed">
@@ -1862,8 +1843,8 @@
                                             <td data-label="Mono ID link"><div class="cell-id"><a class="link-id" href="#c-032-table-row-cell-types">2026-013</a></div></td>
                                             <td data-label="Name + detail"><div class="cell-main"><strong class="cell-main__title">Lakeshore Coatings</strong><span class="cell-main__detail">Powder coat primer &middot; SAP 6200115</span></div></td>
                                             <td data-label="Text"><div class="cell-text">12 of 80<br>Primer viscosity out of range</div></td>
-                                            <td data-label="Stage bar"><div class="cell-stage"><ol class="progress-steps" aria-label="Stage 3 of 5"><li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li><li class="progress-steps__item is-current"><span class="sr-only">Stage 3, Operations, current</span></li><li class="progress-steps__item"><span class="sr-only">Stage 4, Procurement, upcoming</span></li><li class="progress-steps__item"><span class="sr-only">Stage 5, Quality Close-out, upcoming</span></li></ol><span class="cell-stage__label">3 &middot; Operations</span></div></td>
-                                            <td data-label="Chips"><div class="cell-chips"><span class="chip chip--grey">With Operations</span></div></td>
+                                            <td data-label="Stage bar"><div class="cell-stage"><ol class="progress-steps" aria-label="Stage 3 of 4"><li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li><li class="progress-steps__item is-current"><span class="sr-only">Stage 3, Purchasing, current</span></li><li class="progress-steps__item"><span class="sr-only">Stage 4, Close-out, upcoming</span></li></ol><span class="cell-stage__label">3 &middot; Purchasing</span></div></td>
+                                            <td data-label="Chips"><div class="cell-chips"><span class="chip chip--grey">With Purchasing</span></div></td>
                                             <td data-label="Date"><div class="cell-date">Sep 20, 2026</div></td>
                                             <td><div class="cell-actions"><a class="cell-open" href="#c-032-table-row-cell-types">Open <span aria-hidden="true">&rarr;</span><span class="sr-only"> NCR 2026-013</span></a></div></td>
                                         </tr>
@@ -1872,7 +1853,7 @@
                                             <td data-label="Mono ID link"><div class="cell-id"><a class="link-id" href="#c-032-table-row-cell-types">2026-014</a><span class="chip chip--red"><svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-alert"></use></svg>P1 Critical</span></div></td>
                                             <td data-label="Name + detail"><div class="cell-main"><strong class="cell-main__title">Acme Fasteners Inc.</strong><span class="cell-main__detail">M8 hex bolt, zinc plated &middot; SAP 4001872</span></div></td>
                                             <td data-label="Text"><div class="cell-text">42 of 500<br>Thread pitch out of tolerance</div></td>
-                                            <td data-label="Stage bar"><div class="cell-stage"><ol class="progress-steps" aria-label="Closed, all 5 stages done"><li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Operations, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 4, Procurement, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 5, Quality Close-out, done</span></li></ol><span class="cell-stage__label">Closed</span></div></td>
+                                            <td data-label="Stage bar"><div class="cell-stage"><ol class="progress-steps" aria-label="Closed, all 4 stages done"><li class="progress-steps__item is-done"><span class="sr-only">Stage 1, Quality, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 2, Engineering, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 3, Purchasing, done</span></li><li class="progress-steps__item is-done"><span class="sr-only">Stage 4, Close-out, done</span></li></ol><span class="cell-stage__label">Closed</span></div></td>
                                             <td data-label="Chips"><div class="cell-chips"><span class="chip chip--amber">Awaiting sign-off</span></div></td>
                                             <td data-label="Date"><div class="cell-date">Sep 23, 2026</div></td>
                                             <td><div class="cell-actions"><a class="icon-btn" href="#c-032-table-row-cell-types" aria-label="Edit NCR 2026-014"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-edit"></use></svg></a><a class="icon-btn" href="#c-032-table-row-cell-types" aria-label="Download NCR 2026-014"><svg class="icon icon--md" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-download"></use></svg></a></div></td>
@@ -2201,7 +2182,7 @@
                     <header class="ncr-header">
                         <div class="ncr-header__main">
                             <h4 class="ncr-header__number mono">NCR 2026-0007</h4>
-                            <div class="ncr-header__chips"><span class="chip chip--green">Closed</span> <span class="chip chip--closed">Quality Close-out</span></div>
+                            <div class="ncr-header__chips"><span class="chip chip--green">Closed</span> <span class="chip chip--grey">Close-out</span></div>
                             <dl class="ncr-header__meta">
                                 <div><dt>Supplier</dt><dd>Not applicable (WIP)</dd></div>
                                 <div><dt>PO</dt><dd class="mono">PROD-3301</dd></div>
@@ -2277,12 +2258,12 @@
                         <section class="stage-card" data-state="locked" aria-labelledby="kit-stage-locked-title">
                             <header class="stage-card__header">
                                 <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
-                                <h4 class="stage-card__title" id="kit-stage-locked-title">Procurement</h4>
+                                <h4 class="stage-card__title" id="kit-stage-locked-title">Close-out</h4>
                                 <span class="stage-card__form-id mono"><span class="sr-only">Form ID </span>OPS-00011</span>
                                 <span class="chip chip--grey" data-stage-status>Locked</span>
                             </header>
                             <div class="stage-card__body">
-                                <p>This stage opens when Operations is done.</p>
+                                <p>This stage opens when Purchasing is done.</p>
                             </div>
                         </section>
                     </div>
@@ -2353,7 +2334,7 @@
                             <section class="rail-card rail-card--checklist" aria-labelledby="kit-rail-checklist-title">
                                 <h4 class="rail-card__title" id="kit-rail-checklist-title">Before you send</h4>
                                 <div class="rail-card__body">
-                                    <p class="rail-checklist__lead">2 fields to fill in before sending to Engineering</p>
+                                    <p class="rail-checklist__lead">2 fields to fill in before you can send to Engineering</p>
                                     <ul class="rail-checklist">
                                         <li><button type="button" class="rail-card__link">Sales Order No.</button></li>
                                         <li><button type="button" class="rail-card__link">Quantity Defective: Must be 40 or fewer</button></li>
@@ -2370,7 +2351,7 @@
                                 <h4 class="rail-card__title" id="kit-rail-summary-title">At a glance</h4>
                                 <div class="rail-card__body">
                                     <dl class="kv">
-                                        <div class="kv__row"><dt>Status</dt><dd>With Operations</dd></div>
+                                        <div class="kv__row"><dt>Status</dt><dd>With Purchasing</dd></div>
                                         <div class="kv__row"><dt>Open for</dt><dd>12 days</dd></div>
                                         <div class="kv__row"><dt>Raised</dt><dd>Jordan Lee, Oct 14, 2026</dd></div>
                                         <div class="kv__row"><dt>Defective</dt><dd>4 of 40</dd></div>

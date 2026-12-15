@@ -505,3 +505,14 @@ export async function DeleteNcr(id, run = query) {
     await run("DELETE FROM ncr WHERE Id = $1", [n]);
     return attachments;
 }
+
+// Sets who changed the NCR last. run comes from transaction().
+export function touchNcr(run, ncrId, userId) {
+    return run("UPDATE ncr SET ncrUpdatedAt = $1, ncrUpdatedByUserId = $2 WHERE Id = $3",
+        [new Date().toISOString(), userId, Number(ncrId)]);
+}
+
+export async function getNcrNumber(run, ncrId) {
+    const rows = await run("SELECT ncrNumber FROM ncr WHERE Id = $1", [ncrId]);
+    return rows[0].ncrNumber;
+}

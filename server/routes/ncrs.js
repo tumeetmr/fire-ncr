@@ -3,7 +3,7 @@
 import { ok, fail } from "../lib/respond.js";
 import { del } from "@vercel/blob";
 import { query, transaction } from "../db/index.js";
-import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNcrPurchasing, getNcrCloseout, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, SaveNcrPurchasing, SaveNcrCloseout, ClearNcrDraft, DeleteNcr, lockNcrForClose, closeNcr, cancelNcr, MAX_CLOSE_REASON } from "../db/ncr-repo.js";
+import { listNcrs, getNcrById, getNcrDetail, getNcrStage, getNcrEngineering, getNcrPurchasing, getNcrCloseout, getNextNcrNumber, InsertNcr, UpdateNcr, SaveNcrEngineering, SaveNcrPurchasing, SaveNcrCloseout, ClearNcrDraft, DeleteNcr, lockNcrForClose, closeNcr, cancelNcr, MAX_CLOSE_REASON, touchNcr, getNcrNumber } from "../db/ncr-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { validateSection, maxLength, isDate, isRequired, isYes, LABELS } from "../lib/validation.js";
 import { STAGES, STAGE_LABEL, STATUSES, PROCESS_TYPES, DISPOSITIONS, PURCHASING_DECISIONS, SECTION_STAGE, DISPLAY_STATUSES, nextStage, displayStatus as workOutDisplayStatus } from "../lib/workflow.js";
@@ -173,8 +173,7 @@ async function saveSectionFields(id, section, body, userId, run) {
     await UpdateNcr(id, fields, userId, run);
   } else {
     await SECTION_TABLES[section].save(id, body, run);
-    await run("UPDATE ncr SET ncrUpdatedAt = $1, ncrUpdatedByUserId = $2 WHERE Id = $3",
-      [new Date().toISOString(), userId, Number(id)]);
+    await touchNcr(run, id, userId);
   }
 }
 
@@ -552,7 +551,7 @@ export default async function ncrRoutes(app) {
           if (!closed.ok) throw new Refused("This NCR cannot be closed");
           replacementId = closed.replacementId;
           const replacementNumber = replacementId
-            ? (await run("SELECT ncrNumber FROM ncr WHERE Id = $1", [replacementId]))[0].ncrNumber
+            ? await getNcrNumber(run, replacementId)
             : null;
           notice = closedNotice(ncr, replacementNumber, replacementId);
         }

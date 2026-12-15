@@ -272,11 +272,13 @@ function showActions(ncr, user) {
     // The whole footer is gated here so other groups never see an empty bar (the link's data-roles matches)
     if (hasRole(user, ["Operations", "Procurement", "Administrator"]) && open && !ncr.ncrIsDraft && ncr.ncrStage === "Operations") {
         page.purchasingLink.href = ncrEditUrl(ncr.Id);
+        page.purchasingLink.textContent = ncr.purchasing ? "Continue Purchasing" : "Start Purchasing";
         page.purchasingActions.hidden = false;
     }
 
     if (hasRole(user, ["Quality", "Administrator"]) && open && !ncr.ncrIsDraft && ncr.ncrStage === "Quality Close-out") {
         page.closeoutLink.href = ncrEditUrl(ncr.Id);
+        page.closeoutLink.textContent = ncr.closeout ? "Continue Close-out" : "Start Close-out";
         page.closeoutActions.hidden = false;
     }
 }
@@ -398,7 +400,8 @@ closeDialog.form.addEventListener("submit", async (event) => {
 
     closeModal();
     const replacement = replace ? result.data.replacement : null;
-    showToastNextPage(replacement ? "NCR closed and replacement created" : "NCR closed");
+    const closed = `${page.heading.textContent} closed`;
+    showToastNextPage(replacement?.ncrNumber ? `${closed}. Now fill in NCR ${replacement.ncrNumber}` : closed);
     if (replacement) window.location.href = ncrEditUrl(replacement.Id);
     else window.location.reload();
 });
