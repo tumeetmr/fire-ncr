@@ -51,7 +51,7 @@ your browser, and you paste the code in.
 The app stores its data in Neon, a free hosted Postgres database, so you do not
 install a database. Each person uses the **dev** branch through a `.env` file;
 the deployed site uses **main**. The steps to fill `.env` and run `npm run seed`
-are in the README under "Database setup".
+are in [setup.md](setup.md#database-setup).
 
 ### Signing in during development
 
@@ -246,7 +246,7 @@ Open the console with `F12` → Console tab. Read the first red line. It usually
 names the file and line number. A blank page is almost always one typo.
 
 **"DATABASE_URL is not set"**
-You have no `.env` file yet. Follow "Database setup" in the README (copy
+You have no `.env` file yet. Follow "Database setup" in [setup.md](setup.md) (copy
 `.env.example` to `.env` and paste the Neon **dev** connection string).
 
 **The data looks wrong or the database is broken**

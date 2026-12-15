@@ -78,7 +78,7 @@ export function addQuickFill({ section, label, lookups, fill }) {
     const fillWith = (kind) => () => {
         const { record, missing } = withPickerIds(DEMO_SECTIONS[section][kind], lookups);
         fill(record);
-        if (missing.length) showToast(`Not in the database, so left empty: ${missing.join(", ")}. Reload the sample data (README).`, "error");
+        if (missing.length) showToast(`Not in the database, so left empty: ${missing.join(", ")}. Reload the sample data (docs/setup.md).`, "error");
         else showToast(`${label} filled with ${kind} data`, "success");
     };
     addDemoGroup({
