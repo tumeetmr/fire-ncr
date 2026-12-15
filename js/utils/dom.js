@@ -30,3 +30,11 @@ export function focusAndScroll(target, block = "start") {
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block });
 }
+
+// A table cell; the label names it when rows stack on narrow screens
+export function cell(label, content) {
+    const td = document.createElement("td");
+    if (label) td.dataset.label = label;
+    td.append(content);
+    return td;
+}

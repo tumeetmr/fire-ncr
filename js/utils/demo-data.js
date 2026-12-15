@@ -5,6 +5,7 @@
 //
 // Picker fields hold a name, never an Id: a supplier name, a SAP number or a user's email.
 // demo-tools.js looks the Id up in GET /api/lookups.
+import { isoDay } from "./formatters.js";
 import { PROCESS_TYPES, PURCHASING_DECISIONS } from "./workflow.js";
 
 export const DEMO_PASSWORD = "admin123";
@@ -20,7 +21,7 @@ export const DEMO_USERS = [
 function dayFromToday(days = 0) {
     const date = new Date();
     date.setDate(date.getDate() + days);
-    return date.toLocaleDateString("en-CA");
+    return isoDay(date);
 }
 
 export const DEMO_SECTIONS = {

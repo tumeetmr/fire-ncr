@@ -5,7 +5,7 @@
    buildUserRow(user, onEdit)        onEdit(user, editButton) runs when Edit is pressed
    matchesUser(user, { search, status, group })
    userStatus(user) -> "Active" | "Must set password" | "Turned off" */
-import { el, button } from "../utils/dom.js";
+import { el, button, cell } from "../utils/dom.js";
 
 export const USER_STATUSES = {
     active: "Active",
@@ -27,13 +27,6 @@ export const fullName = (user) => `${user.usrFirstName} ${user.usrLastName}`;
 export function userStatus(user) {
     if (user.usrActive !== 1) return USER_STATUSES.off;
     return user.usrMustChangePassword === 1 ? USER_STATUSES.mustSetPassword : USER_STATUSES.active;
-}
-
-function cell(label, content) {
-    const td = document.createElement("td");
-    td.dataset.label = label;
-    td.append(content);
-    return td;
 }
 
 function groupChips(groups) {

@@ -16,7 +16,7 @@ import { initChoiceGroups, refreshChoiceGroup } from "../components/choice-group
 import { setupAutosave, readDraft, clearDraft } from "../components/draft-autosave.js";
 import { confirmDeleteDraft } from "../components/draft-prompt.js";
 import { showToast, showToastNextPage, showPendingToast, showInlineAlert, showSaveStatus, SAVE_STATUS } from "../components/notifications.js";
-import { formatUserName, formatDate, formatDateTime, productLabel, ncrLabel } from "../utils/formatters.js";
+import { formatUserName, formatDate, formatDateTime, productLabel, ncrLabel, isoDay } from "../utils/formatters.js";
 import { validateSection } from "../utils/validation.js";
 import { el, button, errorText } from "../utils/dom.js";
 import { ncrDetailsUrl, ncrEditUrl } from "../utils/paths.js";
@@ -55,14 +55,11 @@ const SECTION_LABEL = {
 const PURCHASING_ROLES = ["Operations", "Procurement", "Administrator"];
 const CLOSEOUT_ROLES = ["Quality", "Administrator"];
 
-// Close-out is the last stage, so completing it closes the NCR instead of sending it on
-const CLOSEOUT_DESTINATION = "Complete and close the NCR";
-
 // True while the form's process type is WIP (it can still change while Quality is current)
 const formIsWip = () => form.querySelector(`[name="ncrProcessType"][value="${PROCESS_TYPES.wip}"]`)?.checked ?? false;
 
 // "YYYY-MM-DD" today in local time (toISOString would be tomorrow after 8 pm in Ontario)
-const today = () => new Date().toLocaleDateString("en-CA");
+const today = () => isoDay();
 
 const HELP_STORAGE_KEY = "fireNcr.formHelp";
 
@@ -377,7 +374,7 @@ const checkSection = (section, data) => validateSection(section, data, { isWip: 
    (js/components/send-confirm.js), then sends it; the server checks it again.
    send(data) resolves to { ok, data } or { ok: false, errors }; onDone(res) runs on success.
    Resolves true once sent, false when it was stopped by an error or Cancel. */
-async function sendSection({ section, sendButton, destination, confirmationMessage, send, onDone }) {
+async function sendSection({ section, sendButton, destination, closes, confirmationMessage, send, onDone }) {
     const data = readSection(section);
     const errors = checkSection(section, data);
     if (Object.keys(errors).length) {
@@ -390,6 +387,7 @@ async function sendSection({ section, sendButton, destination, confirmationMessa
     const confirmed = await confirmSend({
         section: SECTION_LABEL[section],
         destination,
+        closes,
         items: summarizeSection(section),
         opener: sendButton,
         message: confirmationMessage
@@ -561,7 +559,7 @@ function setupCloseout(ncr, pickers) {
         sendSection({
             section: "closeout",
             sendButton: submit,
-            destination: CLOSEOUT_DESTINATION,
+            closes: true,
             confirmationMessage: failedReinspection ? `This closes ${ncrLabel(ncr)} and opens a new NCR for Quality.` : undefined,
             send: (data) => submitSection(id, "closeout", data),
             onDone: (res) => {
@@ -608,12 +606,12 @@ function mySection(ncr, user) {
     return null;
 }
 
-// Where each section is sent, as the checklist names it
-const SECTION_DESTINATION = {
-    quality: qualityDestination,
-    engineering: () => STAGE_LABEL.Operations,
-    purchasing: () => SECTION_LABEL.closeout,
-    closeout: () => CLOSEOUT_DESTINATION
+// What each section's button does, as the checklist says it. Close-out is the last stage, so it closes the NCR.
+const SECTION_ACTION = {
+    quality: () => `send to ${qualityDestination()}`,
+    engineering: () => `send to ${STAGE_LABEL.Operations}`,
+    purchasing: () => `send to ${SECTION_LABEL.closeout}`,
+    closeout: () => "close the NCR"
 };
 
 /* Before you send: for the section that is this user's to send (mySection).
@@ -627,7 +625,7 @@ function setupChecklist(section) {
         watch: sectionRoot(section),
         check: () => checkSection(section, readSection(section)),
         labels: Object.fromEntries(SECTION_FIELDS[section].map((field) => [field.name, field.label])),
-        destination: SECTION_DESTINATION[section]
+        action: SECTION_ACTION[section]
     });
 }
 

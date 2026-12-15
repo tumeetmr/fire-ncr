@@ -6,16 +6,9 @@
    { kind: "Product", name: "Vibrating screen side plate", sap: "004512", usedWith: ["Acme Steel"], ncrCount: 2 }
    { kind: "Supplier", name: "Acme Steel", sap: "", usedWith: [], ncrCount: 5 } */
 
-import { el } from "../utils/dom.js";
+import { el, cell } from "../utils/dom.js";
 
 export const CATEGORIES = ["Product", "Supplier"];
-
-function cell(label, content) {
-    const td = document.createElement("td");
-    td.dataset.label = label;
-    td.append(content);
-    return td;
-}
 
 // Products and suppliers in one list. A product is "used with" the suppliers of
 // the NCRs raised against it; a supplier has no such list.

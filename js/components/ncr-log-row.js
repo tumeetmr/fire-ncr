@@ -3,20 +3,13 @@
    fake rows on pages/ui-kit.html. textContent only: supplier names and defect
    text come from users. */
 import { formatDate, ncrLabel } from "../utils/formatters.js";
-import { el, button } from "../utils/dom.js";
+import { el, button, cell } from "../utils/dom.js";
 import { icon } from "../utils/icons.js";
 import { STAGES, STAGE_LABEL, isWip } from "../utils/workflow.js";
 import { ncrUrl, ncrDetailsUrl } from "../utils/paths.js";
 import { isClosedEarly } from "./ncr-stages.js";
 
 const STATUS_CHIP_COLOUR = { Draft: "amber", Closed: "green" };
-
-function cell(label, content) {
-    const td = el("td");
-    if (label) td.dataset.label = label;
-    td.append(content);
-    return td;
-}
 
 // Where the NCR is: the stage number (1 to STAGES.length)
 function stageNumber(ncr) {

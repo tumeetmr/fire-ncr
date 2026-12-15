@@ -11,7 +11,8 @@
 
    Resolves true when Send is pressed, false when the dialog is closed any
    other way (Cancel, the close button, Esc, the dark layer). long puts the
-   value under its label (css/atoms/kv.css, kv__row--stacked). */
+   value under its label (css/atoms/kv.css, kv__row--stacked).
+   closes: true (instead of a destination) is for Close-out, which closes the NCR. */
 import { buildModal, openModal, closeModal } from "./modal.js";
 import { el, button } from "../utils/dom.js";
 
@@ -29,31 +30,52 @@ function buildSummary(items) {
     return list;
 }
 
-function buildTickBox(destination) {
+// Every sentence that differs between sending a section on and closing the NCR
+function wording(section, destination, closes) {
+    if (closes) {
+        return {
+            title: `Complete ${section} and close the NCR?`,
+            warning: "Once closed, the NCR can no longer be edited.",
+            tick: "I have checked this and the NCR is ready to close.",
+            locked: "The button is locked until the box is ticked.",
+            confirm: "Complete and close NCR"
+        };
+    }
+    return {
+        title: `Send ${section} to ${destination}?`,
+        warning: `Once sent, the ${section} section can no longer be edited.`,
+        tick: `I have checked this and it is ready to send to ${destination}.`,
+        locked: "Send is locked until the box is ticked.",
+        confirm: `Send to ${destination}`
+    };
+}
+
+function buildTickBox(text) {
     const tick = el("input", "choice__input");
     tick.type = "checkbox";
     tick.setAttribute("autofocus", ""); // the one thing to do before sending
     const label = el("label", "choice");
-    label.append(tick, `I have checked this and it is ready to send to ${destination}.`);
+    label.append(tick, text);
     return { label, tick };
 }
 
-export function confirmSend({ section, destination, items, opener, message }) {
+export function confirmSend({ section, destination, closes = false, items, opener, message }) {
     return new Promise((resolve) => {
         let confirmed = false;
-        const { dialog, panel, body } = buildModal(`Send ${section} to ${destination}?`, TITLE_ID);
+        const words = wording(section, destination, closes);
+        const { dialog, panel, body } = buildModal(words.title, TITLE_ID);
 
         // message: an optional first sentence for a send with a side effect (a failed re-inspection opens a new NCR)
-        const intro = el("p", "", `${message ? `${message} ` : ""}Check what you entered. Once sent, the ${section} section can no longer be edited.`);
-        const { label, tick } = buildTickBox(destination);
+        const intro = el("p", "", `${message ? `${message} ` : ""}Check what you entered. ${words.warning}`);
+        const { label, tick } = buildTickBox(words.tick);
         // A locked button always says why, and the reason is linked to it
-        const locked = el("p", "hint", "Send is locked until the box is ticked.");
+        const locked = el("p", "hint", words.locked);
         locked.id = LOCKED_ID;
         body.append(intro, buildSummary(items), label, locked);
 
         const cancel = button("Cancel", "btn btn--secondary");
         cancel.setAttribute("data-modal-close", "");
-        const send = button(`Send to ${destination}`, "btn btn--primary", () => {
+        const send = button(words.confirm, "btn btn--primary", () => {
             confirmed = true;
             closeModal();
         });

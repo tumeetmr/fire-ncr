@@ -15,7 +15,7 @@
    </span>
 
    Stage chips use the stage colours: chip--quality, chip--engineering,
-   chip--operations, chip--procurement, chip--closed. */
+   chip--operations (Purchasing), chip--closed. Close-out uses chip--grey. */
 .chip {
     /* Each colour sets these; the dot reads --chip-dot */
     --chip-bg: var(--soft);
@@ -66,8 +66,8 @@
     --chip-fg: var(--on-navy);
 }
 
-/* Stage colours. Quality and Procurement are darkened a little so white
-   text reaches 4.5:1; Engineering and Operations use dark text. */
+/* Stage colours. Quality is darkened a little so white text
+   reaches 4.5:1; Engineering and Purchasing (operations) use dark text. */
 .chip--quality {
     --chip-bg: color-mix(in srgb, var(--stage-q) 80%, black);
     --chip-fg: var(--on-navy);
@@ -81,11 +81,6 @@
 .chip--operations {
     --chip-bg: var(--stage-o);
     --chip-fg: var(--ink);
-}
-
-.chip--procurement {
-    --chip-bg: color-mix(in srgb, var(--stage-p) 80%, black);
-    --chip-fg: var(--on-navy);
 }
 
 .chip--closed {

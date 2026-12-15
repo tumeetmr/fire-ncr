@@ -76,6 +76,11 @@
                   <span class="stepper__name">Purchasing</span>
                   <span class="stepper__state">Current</span>
                 </li>
+                <li class="stepper__step stepper__step--locked">
+                  <span class="stage-num stage-num--locked" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg></span>
+                  <span class="stepper__name">Close-out</span>
+                  <span class="stepper__state">Locked</span>
+                </li>
             </ol>
             <div class="notice notice--success">
               <svg class="icon icon--md notice__icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-check"></use></svg>
@@ -120,7 +125,7 @@
       <section class="landing-section landing-section--alt" id="workflow">
         <div class="landing-wrap">
           <header class="landing-section__head">
-            <h2>One report, three sections, zero lost emails</h2>
+            <h2>One report, four sections, zero lost emails</h2>
             <p>Each NCR moves through the same path as the paper form, with the paperwork taken out.</p>
           </header>
           <ol class="flow">
@@ -136,8 +141,13 @@
           </li>
           <li class="card flow__step">
             <span class="stage-num stage-num--n3" aria-hidden="true">3</span>
-            <h3>Purchasing closes it</h3>
-            <p>Sets the purchasing decision and any CAR, follows up with the supplier, and closes the NCR. If re-inspection fails, a new NCR is opened.</p>
+            <h3>Purchasing acts on it</h3>
+            <p>Sets the purchasing decision and any CAR, and follows up with the supplier.</p>
+          </li>
+          <li class="card flow__step">
+            <span class="stage-num stage-num--n4" aria-hidden="true">4</span>
+            <h3>Quality closes it</h3>
+            <p>Re-inspects the parts, signs off and closes the NCR. If re-inspection fails, a new NCR is opened.</p>
           </li>
           </ol>
         </div>
@@ -190,9 +200,9 @@
             <p>People are assigned to user groups, and one person can belong to several. Anyone outside a group, such as Finance, can still look up an NCR in read-only mode.</p>
           </header>
           <ul class="roles g g--3">
-            <li class="card role"><span class="chip chip--quality">Quality</span><p>Raises the NCR</p></li>
+            <li class="card role"><span class="chip chip--quality">Quality</span><p>Raises the NCR, then re-inspects and closes it</p></li>
             <li class="card role"><span class="chip chip--engineering">Engineering</span><p>Disposition and drawing updates</p></li>
-            <li class="card role"><span class="chip chip--operations">Purchasing</span><p>Purchasing decision, CAR and close-out</p></li>
+            <li class="card role"><span class="chip chip--operations">Purchasing</span><p>Purchasing decision, CAR and supplier follow-up</p></li>
             <li class="card role"><span class="chip chip--closed">Administrator</span><p>Reads and edits every section</p></li>
             <li class="card role"><span class="chip chip--grey">Everyone else</span><p>Read-only lookup</p></li>
           </ul>
@@ -207,8 +217,8 @@
             <p class="stat-card__value">1</p>
           </div>
           <div class="stat-card stat-card--engineering">
-            <h3 class="stat-card__label">sections, each owned by its own group</h3>
-            <p class="stat-card__value">3</p>
+            <h3 class="stat-card__label">sections, each owned by one group</h3>
+            <p class="stat-card__value">4</p>
           </div>
           <div class="stat-card stat-card--operations">
             <h3 class="stat-card__label">statuses: Active and Closed</h3>

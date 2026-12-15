@@ -97,8 +97,8 @@ export function renderActivity(card, ncr, onSeeAll) {
    watch:       the element whose edits should refresh the list (the section)
    check():     { fieldName: message } for every problem, like validateSection()
    labels:      { fieldName: "Field label" }, to name each field in the list
-   destination: () => where Send goes ("Engineering"), for the ready message */
-export function initSendChecklist({ card, form, watch, check, labels, destination }) {
+   action:      () => what the button does ("send to Engineering", "close the NCR"), for the messages */
+export function initSendChecklist({ card, form, watch, check, labels, action }) {
     const body = card.querySelector(".rail-card__body");
 
     // A missing field is named; any other problem says what is wrong with it
@@ -109,7 +109,7 @@ export function initSendChecklist({ card, form, watch, check, labels, destinatio
         const problems = Object.entries(check());
         if (!problems.length) {
             const ready = el("p", "rail-checklist__ready");
-            ready.append(icon("check", "icon--sm"), `Ready to send to ${destination()}`);
+            ready.append(icon("check", "icon--sm"), `Ready to ${action()}`);
             body.replaceChildren(ready);
             return;
         }
@@ -127,7 +127,7 @@ export function initSendChecklist({ card, form, watch, check, labels, destinatio
             list.append(item);
         }
         const count = problems.length;
-        body.replaceChildren(el("p", "rail-checklist__lead", `${count} ${count === 1 ? "field" : "fields"} to fill in before sending to ${destination()}`), list);
+        body.replaceChildren(el("p", "rail-checklist__lead", `${count} ${count === 1 ? "field" : "fields"} to fill in before you can ${action()}`), list);
     }
 
     watch.addEventListener("input", render);

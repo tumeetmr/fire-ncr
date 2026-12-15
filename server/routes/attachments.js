@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { put, del } from "@vercel/blob";
 import { ok, fail } from "../lib/respond.js";
 import { transaction } from "../db/index.js";
-import { getNcrById } from "../db/ncr-repo.js";
+import { getNcrById, touchNcr } from "../db/ncr-repo.js";
 import { listAttachmentsForNCR, getAttachment, insertAttachment, deleteAttachment } from "../db/attachment-repo.js";
 import { appendHistory, ACTIONS } from "../lib/audit.js";
 import { maxLength } from "../lib/validation.js";
@@ -71,12 +71,6 @@ function cleanFileName(value) {
 
 function notFound(reply, id) {
   return reply.code(404).send(fail({ _form: `NCR ${id} was not found` }));
-}
-
-// Sets who changed the NCR last, like saving a section does
-function touchNcr(run, ncrId, userId) {
-  return run("UPDATE ncr SET ncrUpdatedAt = $1, ncrUpdatedByUserId = $2 WHERE Id = $3",
-    [new Date().toISOString(), userId, Number(ncrId)]);
 }
 
 export default async function attachmentRoutes(app) {
