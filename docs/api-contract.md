@@ -1292,7 +1292,10 @@ never the temporary password).
 
 - **A failed email never fails the request.** The NCR is still saved, the
   bell still shows the notice, and the failure goes to the server log and to
-  `email_log` with `emlStatus` `failed`.
+  `email_log` with `emlStatus` `failed`. A mail server that does not answer
+  counts as failed after 10 seconds.
+- With Gmail set and no `EMAIL_REDIRECT_TO`, an email to a seeded
+  `@firencr.com` address is not sent and is logged as `failed`.
 - Subject is the notice without the detail, e.g. `NCR 2026-012 is ready for
   Purchasing`. The body adds the supplier, quantity and item, the detail line
   (`Engineering: Rework.`), a link to `APP_URL` + `/pages/ncr-edit.html?id=12`

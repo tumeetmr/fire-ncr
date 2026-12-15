@@ -98,7 +98,7 @@ email uses the Crossfire logo and colours; the template is in
 |---|---|
 | `GMAIL_USER` | The team Gmail address the emails come from. |
 | `GMAIL_APP_PASSWORD` | That account's 16-letter App password (not its normal password). **Never commit it.** |
-| `EMAIL_REDIRECT_TO` | Sends **every** email to this one inbox instead. Set it for the demo: the seeded `@firencr.com` addresses are not real. |
+| `EMAIL_REDIRECT_TO` | Sends **every** email to this one inbox instead. Set it for the demo: the seeded `@firencr.com` addresses are not real, so with Gmail set and this empty, emails to them are not sent (`failed` in the Email log). |
 | `APP_URL` | The start of every link in an email, e.g. `https://fire-ncr.vercel.app`. Empty = the Vercel address, or `http://localhost:3000` locally. |
 
 With no Gmail values the server uses a free throwaway

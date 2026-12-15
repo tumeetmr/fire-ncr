@@ -62,6 +62,22 @@ export function appUrl() {
 
 export const ncrLink = (id, page = "ncrEdit") => `${appUrl()}${PATHS[page]}?${new URLSearchParams({ id })}`;
 
+// == The request waits for its emails, so a mail server that does not answer must not hold it for long
+// == (Nodemailer's own limits are minutes). SEND_LIMIT covers the whole send, making the Ethereal inbox too.
+const TIMEOUTS = { connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 8000 };
+const SEND_LIMIT = 10000;
+
+function withinLimit(promise) {
+    let timer;
+    const limit = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`The mail server did not answer within ${SEND_LIMIT / 1000} seconds`)), SEND_LIMIT);
+    });
+    return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+// == The seeded people's addresses are not real: never send real email there
+const SAMPLE_DOMAIN = "@firencr.com";
+
 // == Transport: made once and reused. Gmail when the team account is set up, otherwise Ethereal.
 let transportPromise = null;
 
@@ -71,6 +87,7 @@ async function makeTransport() {
             from: `"Fire-NCR" <${process.env.GMAIL_USER}>`,
             transport: nodemailer.createTransport({
                 service: "gmail",
+                ...TIMEOUTS,
                 auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },
             }),
         };
@@ -80,7 +97,7 @@ async function makeTransport() {
     return {
         from: `"Fire-NCR" <${test.user}>`,
         transport: nodemailer.createTransport({
-            host: "smtp.ethereal.email", port: 587, auth: { user: test.user, pass: test.pass },
+            host: "smtp.ethereal.email", port: 587, auth: { user: test.user, pass: test.pass }, ...TIMEOUTS,
         }),
     };
 }
@@ -102,6 +119,25 @@ function getLogo() {
     return logoPromise;
 }
 
+// == Hands one email to the mail server. Throws when it cannot
+async function deliver({ to, subject, text, html }) {
+    if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD && to.toLowerCase().endsWith(SAMPLE_DOMAIN)) {
+        throw new Error(`Not sent: ${SAMPLE_DOMAIN} addresses are not real. Set EMAIL_REDIRECT_TO`);
+    }
+    const [{ transport, from }, logo] = await Promise.all([getTransport(), getLogo()]);
+    return transport.sendMail({
+        from,
+        to,
+        subject,
+        text,
+        // html is a function of the logo's address, so the template does not care where it comes from
+        html: html(logo ? `cid:${LOGO_CID}` : `${appUrl()}${PATHS.logo}`),
+        attachments: logo
+            ? [{ filename: "crossfire.png", content: logo, cid: LOGO_CID, contentDisposition: "inline" }]
+            : [],
+    });
+}
+
 // == Sends one email and writes it to email_log. Never throws: a failed email must not undo a save.
 // == Returns { ok, previewUrl, error }.
 export async function sendEmail({ to, subject, text, html, notificationId = null }) {
@@ -110,18 +146,7 @@ export async function sendEmail({ to, subject, text, html, notificationId = null
     let result;
 
     try {
-        const [{ transport, from }, logo] = await Promise.all([getTransport(), getLogo()]);
-        const info = await transport.sendMail({
-            from,
-            to: redirectTo || to,
-            subject,
-            text,
-            // html is a function of the logo's address, so the template does not care where it comes from
-            html: html(logo ? `cid:${LOGO_CID}` : `${appUrl()}${PATHS.logo}`),
-            attachments: logo
-                ? [{ filename: "crossfire.png", content: logo, cid: LOGO_CID, contentDisposition: "inline" }]
-                : [],
-        });
+        const info = await withinLimit(deliver({ to: redirectTo || to, subject, text, html }));
         const previewUrl = nodemailer.getTestMessageUrl(info) || null;
         if (previewUrl) console.log(`Email to ${to}: ${previewUrl}`);
         result = { ok: true, previewUrl, error: null };
@@ -293,8 +318,9 @@ ${facts.length ? `
 }
 
 // == The plain-text copy, for clients that do not show HTML (and for spam filters)
-function plainText({ greeting, lead, url, reason }) {
-    return [greeting, "", ...lead, "", `Open the NCR: ${url}`, "", reason, "", "-- ", "Fire-NCR, non-conformance reports for Crossfire"].join("\n");
+function plainText({ greeting, lead, linkLabel, url, reason, redirect }) {
+    const demoNote = redirect ? [`Demo copy. This email was meant for ${redirect}.`, ""] : [];
+    return [...demoNote, greeting, "", ...lead, "", `${linkLabel}: ${url}`, "", reason, "", "-- ", "Fire-NCR, non-conformance reports for Crossfire"].join("\n");
 }
 
 const firstName = (user) => user.usrFirstName || "there";
@@ -321,7 +347,7 @@ export function noticeEmail(notice, user) {
     const number = `NCR ${ncr.ncrNumber}`;
     const summary = ncrSummary(ncr);
     // "NCR 2026-012 is ready for Purchasing" -> "NCR 2026-012 (Elexar Inc., 4 of 40 ...) is ready for Purchasing."
-    const sentence = `${summary ? notice.title.replace(number, `${number} (${summary})`) : notice.title}.`;
+    const sentence = `${summary ? notice.title.replace(number, () => `${number} (${summary})`) : notice.title}.`;
     const lead = notice.detail ? [sentence, `${notice.detail}.`] : [sentence];
 
     const linkId = notice.linkNcrId ?? ncr.Id;
@@ -346,7 +372,7 @@ export function noticeEmail(notice, user) {
 
     return {
         subject: notice.title,
-        text: plainText({ greeting, lead, url, reason }),
+        text: plainText({ greeting, lead, linkLabel: buttonLabel, url, reason, redirect: redirectNote(user) }),
         html: layout({
             preheader: lead.join(" "),
             eyebrow: `${number} · ${notice.type}`,
@@ -376,7 +402,7 @@ export function accountEmail(user) {
 
     return {
         subject: "Your Fire-NCR account",
-        text: plainText({ greeting, lead, url, reason }).replace("Open the NCR:", "Sign in:"),
+        text: plainText({ greeting, lead, linkLabel: "Sign in", url, reason, redirect: redirectNote(user) }),
         html: layout({
             preheader: "Your Fire-NCR account is ready. Sign in with the temporary password from your Administrator.",
             eyebrow: "Welcome",
