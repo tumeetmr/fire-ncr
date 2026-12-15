@@ -1,5 +1,5 @@
 /* C-009 Stage number. A circle with the stage's number, in the stage's colour:
-   n1 Quality, n2 Engineering, n3 Operations, n4 Procurement, n5 Closed.
+   n1 Quality, n2 Engineering, n3 Purchasing, n4 Close-out.
    Done turns green with a check, locked turns grey with a lock, and skipped
    gets a dashed outline for a stage that is not required.
 
@@ -18,7 +18,7 @@
 
    <span class="stage-num stage-num--locked">
        <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#icon-lock"></use></svg>
-       <span class="sr-only">Stage 4, Procurement, locked</span>
+       <span class="sr-only">Stage 4, Close-out, locked</span>
    </span> */
 .stage-num {
     --stage-num-size: 32px;
@@ -42,7 +42,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Quality and Procurement are darkened a little so white text reaches 4.5:1 */
+/* Quality and Close-out are darkened a little so white text reaches 4.5:1 */
 .stage-num--n1 {
     --stage-num-bg: color-mix(in srgb, var(--stage-q) 80%, black);
     --stage-num-fg: var(--on-navy);
@@ -60,11 +60,6 @@
 
 .stage-num--n4 {
     --stage-num-bg: color-mix(in srgb, var(--stage-p) 80%, black);
-    --stage-num-fg: var(--on-navy);
-}
-
-.stage-num--n5 {
-    --stage-num-bg: var(--stage-c);
     --stage-num-fg: var(--on-navy);
 }
 

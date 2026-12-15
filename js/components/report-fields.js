@@ -6,7 +6,7 @@
      <time data-report-printed-date></time>                             today's date (fillPrintedDate)
    Every key below can be used on any report page; a page only shows the ones it has. */
 import { el } from "../utils/dom.js";
-import { formatDate, formatUserName, yesNo, productLabel, supplierLabel } from "../utils/formatters.js";
+import { formatDate, formatUserName, yesNo, productLabel, supplierLabel, isoDay } from "../utils/formatters.js";
 import {
     QUALITY_FIELDS, ENGINEERING_FIELDS, ENGINEERING_GROUPS, PURCHASING_FIELDS, PURCHASING_GROUPS,
     CLOSEOUT_FIELDS, CLOSEOUT_GROUPS, PICKER_RECORDS
@@ -120,17 +120,9 @@ function fillReplacedBy(root, ncr) {
     note.hidden = !number;
 }
 
-// Today as YYYY-MM-DD in local time (toISOString would give the UTC day)
-function todayIso() {
-    const today = new Date();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-    return `${today.getFullYear()}-${month}-${day}`;
-}
-
 // The "Printed 2026-12-06" date in each page footer
 export function fillPrintedDate(root) {
-    const printed = todayIso();
+    const printed = isoDay();
     for (const date of root.querySelectorAll("[data-report-printed-date]")) {
         date.dateTime = printed;
         date.textContent = printed;
